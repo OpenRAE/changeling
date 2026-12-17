@@ -35,7 +35,7 @@ const (
 	// mainHelperEnv makes the test binary run main with its arguments.
 	mainHelperEnv = "GO_TEST_MAIN_HELPER"
 	// mainHelperLimit bounds the lifetime of one helper process.
-	mainHelperLimit = 2 * time.Minute
+	mainHelperLimit = 4 * time.Minute
 	unleashCmd      = "unleash"
 	// oneLivedOutput is the report line of a run with one LIVED mutant.
 	oneLivedOutput = "Killed: 0, Lived: 1"
@@ -68,6 +68,11 @@ func TestMain(m *testing.M) {
 		log.Fatalf("go env GOCACHE: %v", err)
 	}
 	testBuildCache = strings.TrimSpace(string(out))
+	warmCmd := exec.CommandContext(context.Background(), "go", "build", "-cover", "testing")
+	warmCmd.Env = helperEnv()
+	if out, err := warmCmd.CombinedOutput(); err != nil {
+		log.Fatalf("warm GOCACHE for -cover stdlib: %v\n%s", err, out)
+	}
 	os.Exit(m.Run()) // skipcq: RVV-A0003
 }
 

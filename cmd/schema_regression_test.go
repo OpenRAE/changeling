@@ -58,6 +58,7 @@ type schemaNode struct {
 	Minimum    *float64              `json:"minimum"`
 	Maximum    *float64              `json:"maximum"`
 	Type       string                `json:"type"`
+	Enum       []string              `json:"enum"`
 	Required   []string              `json:"required"`
 }
 

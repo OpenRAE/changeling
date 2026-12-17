@@ -161,6 +161,26 @@
             "output.json"
           ]
         },
+        "output-format": {
+          "title": "Output format",
+          "description": "The JSON format for output: json writes the legacy format, and json-v1 writes version 1 of the structured report with persistent mutant IDs. Non-default values require output",
+          "type": "string",
+          "default": "json",
+          "enum": [
+            "json",
+            "json-v1"
+          ],
+          "examples": [
+            "json",
+            "json-v1"
+          ]
+        },
+        "output-edit-text": {
+          "title": "Output edit text",
+          "description": "Includes the original range text and semantic replacement text in json-v1 mutant records. Requires output and output-format set to json-v1",
+          "type": "boolean",
+          "default": false
+        },
         "html-report": {
           "title": "HTML report",
           "description": "The file for the HTML report. Empty writes no HTML report. The report contains the source of each file that has a mutant",

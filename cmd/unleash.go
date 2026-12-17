@@ -64,6 +64,8 @@ const (
 	paramOutputStatuses     = "output-statuses"
 	paramOutputDiffStatuses = "output-diff-statuses"
 	paramOutput             = "output"
+	paramOutputFormat       = "output-format"
+	paramOutputEditText     = "output-edit-text"
 	paramHTMLReport         = "html-report"
 	paramIntegrationMode    = "integration"
 	paramSchemata           = "schemata"
@@ -486,6 +488,14 @@ func unleashFlags() []*flags.Flag {
 			Usage: "set the output file for machine readable results",
 		},
 		{
+			Name: paramOutputFormat, CfgKey: configuration.UnleashOutputFormatKey, DefaultV: configuration.OutputFormatJSON,
+			Usage: "set the JSON output format for --output: 'json' or 'json-v1'",
+		},
+		{
+			Name: paramOutputEditText, CfgKey: configuration.UnleashOutputEditTextKey, DefaultV: false,
+			Usage: "include original and replacement edit text in --output-format=json-v1 records",
+		},
+		{
 			Name: paramHTMLReport, CfgKey: configuration.UnleashHTMLReportKey, DefaultV: "",
 			Usage: "write an HTML report to this file. It contains the source of each file with a mutant",
 		},
@@ -517,6 +527,14 @@ func unleashFlags() []*flags.Flag {
 			Name: paramIncludeFunctions, CfgKey: configuration.UnleashIncludeFunctionsKey, DefaultV: []string(nil),
 			Usage: "include only functions or methods (Type.Method) whose name matches a Go regular expression",
 		},
+	}
+	fls = append(fls, unleashLimitFlags()...)
+
+	return append(fls, mutantTypeFlags()...)
+}
+
+func unleashLimitFlags() []*flags.Flag {
+	return []*flags.Flag{
 		{
 			Name: paramThresholdEfficacy, CfgKey: configuration.UnleashThresholdEfficacyKey, DefaultV: float64(0),
 			Usage: "threshold for code-efficacy percent",
@@ -551,8 +569,6 @@ func unleashFlags() []*flags.Flag {
 				"(default: the smaller of 1G and half of the available memory)",
 		},
 	}
-
-	return append(fls, mutantTypeFlags()...)
 }
 
 // mutantTypeFlags returns one enable flag for each mutant type.

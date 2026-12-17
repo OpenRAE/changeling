@@ -68,6 +68,8 @@ unleash:
   coverage-elapsed: ""
   coverage-peak-memory: ""
   output: ""
+  output-format: "json"
+  output-edit-text: false
   html-report: ""
   diff: ""
   output-statuses: ""

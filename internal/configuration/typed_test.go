@@ -240,6 +240,9 @@ func bindFlags(t *testing.T, args []string) {
 	fs.Int("timeout-coefficient", 0, "")
 	fs.Int("timeout-safety-margin", 0, "")
 	fs.String("timeout-min", "", "")
+	fs.String("output", "", "")
+	fs.String("output-format", OutputFormatJSON, "")
+	fs.Bool("output-edit-text", false, "")
 	fs.String("coverage-profile", "", "")
 	fs.String("coverage-elapsed", "", "")
 	fs.String("coverage-peak-memory", "", "")
@@ -258,6 +261,9 @@ func bindFlags(t *testing.T, args []string) {
 		UnleashTimeoutCoefficientKey:  "timeout-coefficient",
 		UnleashTimeoutSafetyMarginKey: "timeout-safety-margin",
 		UnleashTimeoutMinKey:          "timeout-min",
+		UnleashOutputKey:              "output",
+		UnleashOutputFormatKey:        "output-format",
+		UnleashOutputEditTextKey:      "output-edit-text",
 		UnleashCoverageProfileKey:     "coverage-profile",
 		UnleashCoverageElapsedKey:     "coverage-elapsed",
 		UnleashCoveragePeakMemoryKey:  "coverage-peak-memory",

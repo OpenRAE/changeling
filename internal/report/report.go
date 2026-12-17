@@ -34,7 +34,6 @@ import (
 	"github.com/hako/durafmt"
 
 	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
-	"github.com/OpenRAE/go-rae-gremlins/internal/execution"
 	"github.com/OpenRAE/go-rae-gremlins/internal/log"
 	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
 	"github.com/OpenRAE/go-rae-gremlins/internal/report/internal"
@@ -52,10 +51,16 @@ var (
 // It carries only the data needed to aggregate and render reports, without
 // retaining syntax trees, file sets, worker directories, or execution state.
 type Completed struct {
+	Edit             *EditText
+	Function         *string
+	ID               string
+	ModuleFile       string
+	EquivalentReason string
+	Execution        Execution
 	Source           mutator.Source
 	Position         token.Position
 	EndPosition      token.Position
-	EquivalentReason string
+	Range            Range
 	Type             mutator.Type
 	Status           mutator.Status
 }
@@ -87,10 +92,12 @@ func compareCompleted(a, b Completed) int {
 // and the time it took to discover and test them. SourceDir is the scanned
 // directory. The source files of the mutants are relative to it.
 type Results struct {
-	Module    string
-	SourceDir string
-	Mutants   []Completed
-	Elapsed   time.Duration
+	Module     string
+	ModuleRoot string
+	SourceDir  string
+	Mutants    []Completed
+	Scope      Scope
+	Elapsed    time.Duration
 }
 
 type fileGroup struct {
@@ -102,10 +109,13 @@ type fileGroup struct {
 type reportStatus struct {
 	files []fileGroup
 
-	elapsed   *durafmt.Durafmt
-	module    string
-	sourceDir string
-	mutants   []Completed
+	elapsed    *durafmt.Durafmt
+	module     string
+	moduleRoot string
+	sourceDir  string
+	mutants    []Completed
+	scope      Scope
+	rawElapsed time.Duration
 
 	killed     int
 	lived      int
@@ -124,18 +134,20 @@ type reportStatus struct {
 }
 
 func newReport(results Results) (*reportStatus, bool) {
+	rep := &reportStatus{
+		module:     results.Module,
+		moduleRoot: results.ModuleRoot,
+		sourceDir:  results.SourceDir,
+		scope:      results.Scope,
+		rawElapsed: results.Elapsed,
+		elapsed:    durafmt.Parse(results.Elapsed).LimitFirstN(2),
+	}
 	if len(results.Mutants) == 0 {
-		return nil, false
+		return rep, false
 	}
 	sorted := slices.Clone(results.Mutants)
 	slices.SortStableFunc(sorted, compareCompleted)
-
-	rep := &reportStatus{
-		module:    results.Module,
-		sourceDir: results.SourceDir,
-		mutants:   sorted,
-		elapsed:   durafmt.Parse(results.Elapsed).LimitFirstN(2),
-	}
+	rep.mutants = sorted
 	groupIndex := make(map[string]int)
 	for _, m := range sorted {
 		displayName := m.Position.Filename
@@ -240,16 +252,16 @@ func (*reportStatus) isDryRun() bool {
 	return configuration.Get[bool](configuration.UnleashDryRunKey)
 }
 
-func (r *reportStatus) reportFindings() error {
+func (r *reportStatus) reportFindings(format string, assessment internal.V1Assessment) error {
 	if r.isDryRun() {
 		r.dryRunReport()
 	} else {
 		r.fullRunReport()
 	}
-	if err := r.checkDestinations(); err != nil {
+	if err := r.checkDestinations(format); err != nil {
 		return err
 	}
-	if err := r.fileReport(); err != nil {
+	if err := r.fileReport(format, assessment); err != nil {
 		return err
 	}
 
@@ -258,10 +270,13 @@ func (r *reportStatus) reportFindings() error {
 
 // fileReport writes the JSON report to the configured output path.
 // It returns nil when no output path is configured.
-func (r *reportStatus) fileReport() error {
+func (r *reportStatus) fileReport(format string, assessment internal.V1Assessment) error {
 	output := configuration.Get[string](configuration.UnleashOutputKey)
 	if output == "" {
 		return nil
+	}
+	if format == configuration.OutputFormatJSONV1 {
+		return r.v1FileReport(output, assessment)
 	}
 	files := make([]internal.OutputFile, 0, len(r.files))
 	for _, g := range r.files {
@@ -398,52 +413,40 @@ func (r *reportStatus) equivalentReport() {
 	}
 }
 
-func (r *reportStatus) assess(tEfficacy, rCoverage float64) error {
-	if r.isDryRun() {
-		return nil
-	}
-
-	et := configuration.Get[float64](configuration.UnleashThresholdEfficacyKey)
-	if et > 0 && tEfficacy < et {
-		return execution.NewExitErr(execution.EfficacyThreshold)
-	}
-	ct := configuration.Get[float64](configuration.UnleashThresholdMCoverageKey)
-	if ct > 0 && rCoverage < ct {
-		return execution.NewExitErr(execution.MutantCoverageThreshold)
-	}
-
-	return nil
-}
-
 // Do generates the report of the Results received.
 // This function uses the log package in gremlins to write to the
 // chosen io.Writer, so it is necessary to call log.Init before
 // the report generation.
 //
-// An empty Results skips the threshold assessment and always returns nil,
-// since there are no mutants to compute an efficacy or coverage percent from.
-// Results with only skipped and equivalent mutants also skip it. The efficacy
-// and coverage percents do not count equivalent mutants.
+// An empty Results skips the threshold assessment and returns nil. Under the
+// default json format it writes no file; under json-v1 it validates the
+// destination and writes a fresh empty report. Results with only skipped and
+// equivalent mutants also skip threshold assessment. The efficacy and coverage
+// percents do not count equivalent mutants.
 //
-// Do returns an error when the configured JSON output file or HTML report
-// cannot be created, written, or closed. It returns an error, and writes no
-// report file, when the HTML report would write the JSON output file or a
-// reported source file.
+// Do returns an error when a configured report file cannot be created,
+// written, or closed, or when a report destination collides with another
+// report or a protected source or module file.
 func Do(results Results) error {
+	format, err := effectiveOutputFormat()
+	if err != nil {
+		return err
+	}
 	rep, ok := newReport(results)
 	if !ok {
 		log.Infoln("\nNo results to report.")
+		if format == configuration.OutputFormatJSONV1 {
+			return rep.writeEmptyV1Report()
+		}
 
 		return nil
 	}
-	if err := rep.reportFindings(); err != nil {
+	decision := rep.decideAssessment()
+	if err := rep.reportFindings(format, decision.wire); err != nil {
 		return err
 	}
-	if rep.skipped+rep.equivalent == len(results.Mutants) {
-		return nil
-	}
 
-	return rep.assess(rep.tEfficacy, rep.mCovered)
+	return decision.err
 }
 
 // Mutant logs a mutator.Mutator.

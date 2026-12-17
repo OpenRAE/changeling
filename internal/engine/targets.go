@@ -22,6 +22,7 @@ import (
 	"go/ast"
 	"regexp"
 	"regexp/syntax"
+	"slices"
 
 	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
 )
@@ -32,8 +33,10 @@ var ErrInvalidTarget = errors.New("invalid target expression")
 // Targets holds the compiled regular-expression filters for file and function
 // selection during mutant discovery. The zero value disables both filters.
 type Targets struct {
-	files     []*regexp.Regexp
-	functions []*regexp.Regexp
+	files            []*regexp.Regexp
+	functions        []*regexp.Regexp
+	includeFiles     []string
+	includeFunctions []string
 }
 
 // NewTargets compiles the file and function target regular expressions. An
@@ -47,7 +50,22 @@ func NewTargets(includeFiles, includeFunctions []string) (Targets, error) {
 		return Targets{}, err
 	}
 
-	return Targets{files: files, functions: funcs}, nil
+	return Targets{
+		files:            files,
+		functions:        funcs,
+		includeFiles:     slices.Clone(includeFiles),
+		includeFunctions: slices.Clone(includeFunctions),
+	}, nil
+}
+
+// IncludeFiles returns a copy of the configured file-inclusion expressions.
+func (t Targets) IncludeFiles() []string {
+	return slices.Clone(t.includeFiles)
+}
+
+// IncludeFunctions returns a copy of the configured function-inclusion expressions.
+func (t Targets) IncludeFunctions() []string {
+	return slices.Clone(t.includeFunctions)
 }
 
 func compileTargetList(key string, exprs []string) ([]*regexp.Regexp, []error) {

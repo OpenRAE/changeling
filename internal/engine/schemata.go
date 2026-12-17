@@ -326,10 +326,10 @@ func (m MutantExecutorDealer) testBinaryArgs(timeout time.Duration) []string {
 // a part of the test suite of pkg, so the timeout of pkg also bounds it.
 func (m MutantExecutorDealer) runBinary(
 	ctx context.Context, pkg, bin, dir string, env []string, out *headWriter, extra ...string,
-) (mutator.Status, error) {
+) (mutator.Status, time.Duration, error) {
 	release, err := m.memory.reserve(ctx)
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
 	defer release()
 
@@ -352,25 +352,25 @@ func (m MutantExecutorDealer) runBinary(
 	elapsed := time.Since(start)
 
 	if usage.OverLimit {
-		return mutator.MemoryError, nil
+		return mutator.MemoryError, elapsed, nil
 	}
 	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-		return mutator.TimedOut, nil
+		return mutator.TimedOut, elapsed, nil
 	}
 	var exitErr *exec.ExitError
 	if errors.As(err, &exitErr) {
 		if !exitErr.Exited() {
-			return 0, fmt.Errorf("failed to run the test binary of %s: %w: %w", pkg, errSignaled, exitErr)
+			return 0, 0, fmt.Errorf("failed to run the test binary of %s: %w: %w", pkg, errSignaled, exitErr)
 		}
 
-		return mutator.Killed, nil
+		return mutator.Killed, elapsed, nil
 	}
 	if err != nil {
-		return 0, fmt.Errorf("failed to run the test binary of %s: %w", pkg, err)
+		return 0, 0, fmt.Errorf("failed to run the test binary of %s: %w", pkg, err)
 	}
 	m.schemaTimeouts.record(pkg, elapsed)
 
-	return mutator.Lived, nil
+	return mutator.Lived, elapsed, nil
 }
 
 // schemataNullRun returns the null run of Prepare. It runs a test binary
@@ -395,7 +395,7 @@ func (m MutantExecutorDealer) schemataNullRun(ctx context.Context) schemata.Null
 			return err
 		}
 		out := &headWriter{limit: nullRunOutputLimit}
-		status, err := m.runBinary(ctx, pkg, bin, dir, m.schemaEnv(overlay, 0), out)
+		status, _, err := m.runBinary(ctx, pkg, bin, dir, m.schemaEnv(overlay, 0), out)
 		switch {
 		case err != nil:
 			return err
@@ -436,72 +436,80 @@ func (s *schemaExecutor) Start(ctx context.Context, w *workerpool.Worker) {
 	if ctx.Err() != nil {
 		return
 	}
-	err := s.execute(ctx, fmt.Sprintf("%s-%d", w.Name, w.ID))
+	exec, err := s.execute(ctx, fmt.Sprintf("%s-%d", w.Name, w.ID))
 	if ctx.Err() != nil {
 		return
 	}
-	s.outCh <- ExecutorResult{Mutant: s.mutant, Err: err}
+	s.outCh <- ExecutorResult{Mutant: s.mutant, Err: err, Execution: exec}
 }
 
 // execute takes the snippets of the mutant, runs its test binary, and sets
 // its status. A package without test files passes, as go test passes it.
 // When ctx is done, execute does not set the status.
-func (s *schemaExecutor) execute(ctx context.Context, workerName string) error {
+func (s *schemaExecutor) execute(ctx context.Context, workerName string) (report.Execution, error) {
 	d := s.dealer
 	rootDir, err := d.wdDealer.Get(workerName)
 	if err != nil {
-		return fmt.Errorf("get working directory for worker %s: %w", workerName, err)
+		return report.Execution{}, fmt.Errorf("get working directory for worker %s: %w", workerName, err)
 	}
 	s.mutant.SetWorkdir(filepath.Join(rootDir, d.mod.CallingDir))
 	if s.mutant.Status() != mutator.Runnable {
-		return nil
+		return executionNotRun(), nil
 	}
 	if err := s.mutant.takeSnippets(); err != nil {
-		return fmt.Errorf("take the snippets of mutation at %s: %w", s.mutant.Position(), err)
+		return report.Execution{}, fmt.Errorf("take the snippets of mutation at %s: %w", s.mutant.Position(), err)
 	}
 
-	status, err := s.run(ctx, rootDir)
+	status, exec, err := s.run(ctx, rootDir)
 	if err != nil {
-		return fmt.Errorf("run tests of mutation at %s: %w", s.mutant.Position(), err)
+		return report.Execution{}, fmt.Errorf("run tests of mutation at %s: %w", s.mutant.Position(), err)
 	}
 	if ctx.Err() == nil {
 		s.mutant.SetStatus(status)
 	}
 
-	return nil
+	return exec, nil
 }
 
 // run runs the test binary of the package of the mutant, with the mutant
 // active, in the directory of the file of the mutant in the module copy at
 // rootDir: the directory where go test runs the binary. With test selection,
 // the binary runs only the covering tests of the mutant.
-func (s *schemaExecutor) run(ctx context.Context, rootDir string) (mutator.Status, error) {
+func (s *schemaExecutor) run(ctx context.Context, rootDir string) (mutator.Status, report.Execution, error) {
 	d := s.dealer
 	pkg := s.mutant.Pkg()
 	if s.build.NoTests[pkg] {
-		return mutator.Lived, nil
+		return mutator.Lived, executionNotRun(), nil
 	}
 	bin, ok := s.build.Binaries[pkg]
 	if !ok {
-		return 0, fmt.Errorf("no schema test binary of %s", pkg)
+		return 0, report.Execution{}, fmt.Errorf("no schema test binary of %s", pkg)
 	}
 	root, err := schemata.RealDir(rootDir)
 	if err != nil {
-		return 0, err
+		return 0, report.Execution{}, err
 	}
 	dir := filepath.Join(root, d.mod.CallingDir, filepath.FromSlash(s.mutant.fileDir()))
 	overlay, err := d.overlays.get(s.build, root, d.wdDealer.WorkDir())
 	if err != nil {
-		return 0, err
+		return 0, report.Execution{}, err
 	}
 
+	selRun := testRun{pkgs: []string{pkg}}
 	var extra []string
 	if run := d.selection.plan(s.mutant); run.pattern() != "" {
 		s.mutant.SetTestsRun(run.names)
+		selRun.tests = run.tests
+		selRun.names = run.names
 		extra = append(extra, "-test.run="+run.pattern())
 	}
 
-	return d.runBinary(ctx, pkg, bin, dir, d.schemaEnv(overlay, s.id), nil, extra...)
+	status, elapsed, err := d.runBinary(ctx, pkg, bin, dir, d.schemaEnv(overlay, s.id), nil, extra...)
+	if err != nil {
+		return 0, report.Execution{}, err
+	}
+
+	return status, executionForRun(report.ExecutionSchemata, elapsed, selRun), nil
 }
 
 // overlayCache holds, for each schema build and module copy, the overlay

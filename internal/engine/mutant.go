@@ -124,6 +124,7 @@ type mutant struct {
 	origFile         []byte
 	origSnippet      []byte
 	mutatedSnippet   []byte
+	id               mutantIdentity
 	status           mutator.Status
 	mt               mutator.Type
 }

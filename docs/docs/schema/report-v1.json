@@ -1,0 +1,642 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://gremlins.dev/schema/report-v1.json",
+  "title": "Gremlins JSON report v1",
+  "description": "Version 1 of the structured Gremlins mutation testing JSON report.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "go_module",
+    "elapsed_seconds",
+    "scope",
+    "assessment",
+    "counts",
+    "mutants"
+  ],
+  "properties": {
+    "schema_version": {
+      "description": "Major version of this JSON report schema.",
+      "type": "integer",
+      "const": 1
+    },
+    "go_module": {
+      "description": "Declared module path from go.mod.",
+      "type": "string",
+      "minLength": 1
+    },
+    "elapsed_seconds": {
+      "description": "Elapsed seconds for mutant discovery and execution.",
+      "type": "number",
+      "minimum": 0
+    },
+    "scope": {
+      "$ref": "#/definitions/scope"
+    },
+    "assessment": {
+      "$ref": "#/definitions/assessment"
+    },
+    "counts": {
+      "$ref": "#/definitions/counts"
+    },
+    "mutants": {
+      "description": "Selected mutants ordered by physical file, start offset, mutation type, and end offset.",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/mutant"
+      }
+    }
+  },
+  "definitions": {
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scan_dir",
+        "include_files",
+        "include_functions",
+        "exclude_files",
+        "mutation_types",
+        "diff",
+        "tags",
+        "cover_packages",
+        "dry_run",
+        "descartes",
+        "integration",
+        "schemata",
+        "test_selection",
+        "cross_package"
+      ],
+      "properties": {
+        "scan_dir": {
+          "description": "Slash-separated directory scanned for mutants, relative to the module root (\".\" at the root).",
+          "type": "string",
+          "minLength": 1
+        },
+        "include_files": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "include_functions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "exclude_files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "mutation_types": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/mutation_type"
+          }
+        },
+        "diff": {
+          "description": "Requested Git diff reference, or empty when disabled.",
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "cover_packages": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "dry_run": {
+          "type": "boolean"
+        },
+        "descartes": {
+          "type": "boolean"
+        },
+        "integration": {
+          "type": "boolean"
+        },
+        "schemata": {
+          "type": "boolean"
+        },
+        "test_selection": {
+          "type": "boolean"
+        },
+        "cross_package": {
+          "type": "boolean"
+        }
+      }
+    },
+    "assessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "reason",
+        "test_efficacy_percent",
+        "mutations_coverage_percent",
+        "thresholds"
+      ],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "passed",
+            "failed",
+            "not_assessed"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "thresholds_met",
+            "no_thresholds_configured",
+            "efficacy_below_threshold",
+            "mutations_coverage_below_threshold",
+            "dry_run",
+            "empty_selection",
+            "only_skipped_or_equivalent"
+          ]
+        },
+        "test_efficacy_percent": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "mutations_coverage_percent": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "thresholds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "efficacy_percent",
+            "mutations_coverage_percent"
+          ],
+          "properties": {
+            "efficacy_percent": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "mutations_coverage_percent": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "passed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "enum": [
+                  "thresholds_met",
+                  "no_thresholds_configured"
+                ]
+              },
+              "test_efficacy_percent": {
+                "type": "number"
+              },
+              "mutations_coverage_percent": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "failed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "enum": [
+                  "efficacy_below_threshold",
+                  "mutations_coverage_below_threshold"
+                ]
+              },
+              "test_efficacy_percent": {
+                "type": "number"
+              },
+              "mutations_coverage_percent": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "not_assessed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "enum": [
+                  "dry_run",
+                  "empty_selection",
+                  "only_skipped_or_equivalent"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total",
+        "killed",
+        "lived",
+        "not_covered",
+        "timed_out",
+        "memory_error",
+        "not_viable",
+        "skipped",
+        "equivalent",
+        "runnable"
+      ],
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "killed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lived": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "not_covered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timed_out": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "memory_error": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "not_viable": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skipped": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "equivalent": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "runnable": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "mutant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "file",
+        "function",
+        "range",
+        "status",
+        "execution_method",
+        "elapsed_seconds",
+        "test_selection"
+      ],
+      "properties": {
+        "id": {
+          "description": "Domain-separated SHA-256 mutant identifier.",
+          "type": "string",
+          "pattern": "^gremlins-mutant-v1:[0-9a-f]{64}$"
+        },
+        "type": {
+          "$ref": "#/definitions/mutation_type"
+        },
+        "file": {
+          "description": "Slash-separated physical file path relative to the module root.",
+          "type": "string",
+          "minLength": 1
+        },
+        "function": {
+          "description": "Containing function (Name) or method (Type.Method), or null outside a function declaration.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "range": {
+          "$ref": "#/definitions/range"
+        },
+        "status": {
+          "$ref": "#/definitions/mutant_status"
+        },
+        "execution_method": {
+          "type": "string",
+          "enum": [
+            "go_test",
+            "schemata",
+            "none"
+          ]
+        },
+        "elapsed_seconds": {
+          "description": "Elapsed seconds for the mutant test invocation, or null when no invocation ran.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "test_selection": {
+          "$ref": "#/definitions/test_selection"
+        },
+        "edit": {
+          "$ref": "#/definitions/edit"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "execution_method": {
+                "const": "none"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "elapsed_seconds": {
+                "type": "null"
+              },
+              "test_selection": {
+                "properties": {
+                  "mode": {
+                    "enum": [
+                      "not_run",
+                      "unknown"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "elapsed_seconds": {
+                "type": "number",
+                "minimum": 0
+              },
+              "test_selection": {
+                "properties": {
+                  "mode": {
+                    "enum": [
+                      "selected",
+                      "whole_suites",
+                      "unknown"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "range": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start_line",
+        "start_column",
+        "start_offset",
+        "end_line",
+        "end_column",
+        "end_offset"
+      ],
+      "properties": {
+        "start_line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "start_column": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "start_offset": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end_line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "end_column": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "end_offset": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "test_selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "packages",
+        "tests"
+      ],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "selected",
+            "whole_suites",
+            "not_run",
+            "unknown"
+          ]
+        },
+        "packages": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "tests": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "selected"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "packages": {
+                "minItems": 1
+              },
+              "tests": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "whole_suites"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "packages": {
+                "minItems": 1
+              },
+              "tests": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "not_run"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "packages": {
+                "maxItems": 0
+              },
+              "tests": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "edit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "original",
+        "replacement"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "replace_token",
+            "double_negation",
+            "add_return"
+          ]
+        },
+        "original": {
+          "type": "string"
+        },
+        "replacement": {
+          "type": "string"
+        }
+      }
+    },
+    "mutation_type": {
+      "type": "string",
+      "enum": [
+        "ARITHMETIC_BASE",
+        "CONDITIONALS_BOUNDARY",
+        "CONDITIONALS_NEGATION",
+        "INCREMENT_DECREMENT",
+        "INVERT_ASSIGNMENTS",
+        "INVERT_BITWISE",
+        "INVERT_BWASSIGN",
+        "INVERT_LOGICAL",
+        "INVERT_LOOPCTRL",
+        "INVERT_NEGATIVES",
+        "REMOVE_SELF_ASSIGNMENTS",
+        "EXTREME_VOID",
+        "EXTREME_ZERO",
+        "EXTREME_CONSTANT"
+      ]
+    },
+    "mutant_status": {
+      "type": "string",
+      "enum": [
+        "NOT COVERED",
+        "RUNNABLE",
+        "SKIPPED",
+        "LIVED",
+        "KILLED",
+        "NOT VIABLE",
+        "TIMED OUT",
+        "MEMORY ERROR",
+        "EQUIVALENT"
+      ]
+    }
+  }
+}

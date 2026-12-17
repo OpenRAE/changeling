@@ -64,6 +64,9 @@ type Engine struct {
 	// keepSource keeps the original source of each parsed file for the HTML
 	// report. Run sets it from the configuration.
 	keepSource bool
+	// keepEditText keeps the original and replacement edit strings for
+	// json-v1 when requested. Run sets it from the configuration.
+	keepEditText bool
 }
 
 // CodeData is used to check if the mutant should be executed.
@@ -129,6 +132,8 @@ func (mu *Engine) Run(ctx context.Context) (report.Results, error) {
 	mu.mutantStream = make(chan mutator.Mutator)
 	mu.pkgNames = make(map[string]map[string]pkgNames)
 	mu.keepSource = configuration.Get[string](configuration.UnleashHTMLReportKey) != ""
+	mu.keepEditText = configuration.Get[bool](configuration.UnleashOutputEditTextKey)
+	scope := mu.snapshotScope()
 	discoverErr := make(chan error, 1)
 	go func() {
 		defer close(mu.mutantStream)
@@ -140,7 +145,9 @@ func (mu *Engine) Run(ctx context.Context) (report.Results, error) {
 	err := <-discoverErr
 	res.Elapsed = time.Since(start)
 	res.Module = mu.module.Name
+	res.ModuleRoot = mu.module.Root
 	res.SourceDir = filepath.Join(mu.module.Root, mu.module.CallingDir)
+	res.Scope = scope
 
 	var errs []error
 	if err != nil {
@@ -239,6 +246,7 @@ func (mu *Engine) runOnFile(ctx context.Context, fileName string) error {
 	// the AST after that.
 	selected := mu.codeData.Targets.selectedDecls(file)
 	var mutants []*mutant
+	var findErr error
 	inspectTokens(file, scope, func(n *NodeToken) bool {
 		if ctx.Err() != nil {
 			return false
@@ -246,10 +254,19 @@ func (mu *Engine) runOnFile(ctx context.Context, fileName string) error {
 		if !selected.includes(n) {
 			return true
 		}
-		mutants = append(mutants, mu.findMutations(sf, n)...)
+		found, mErr := mu.findMutations(sf, src, n)
+		if mErr != nil {
+			findErr = mErr
+
+			return false
+		}
+		mutants = append(mutants, found...)
 
 		return true
 	})
+	if findErr != nil {
+		return findErr
+	}
 	if ctx.Err() != nil {
 		return fs.SkipAll
 	}
@@ -401,7 +418,7 @@ func (mu *Engine) hostBuilds(fileName string) (bool, error) {
 // findMutations returns the mutants of node with their status, in
 // registration order. It does not create the mutants of disabled or ignored
 // types.
-func (mu *Engine) findMutations(sf *sourceFile, node *NodeToken) []*mutant {
+func (mu *Engine) findMutations(sf *sourceFile, src []byte, node *NodeToken) ([]*mutant, error) {
 	var mutants []*mutant
 	var covering []coverage.TestID
 	coveringFound := false
@@ -409,7 +426,12 @@ func (mu *Engine) findMutations(sf *sourceFile, node *NodeToken) []*mutant {
 		if !configuration.IsMutantTypeEnabled(mt) || sf.directives.ignores.ignored(node.TokPos, mt) {
 			continue
 		}
+		id, err := computeMutantIdentity(mu.module, sf.parsedFile, src, builtins, node, mt, mu.keepEditText)
+		if err != nil {
+			return nil, err
+		}
 		tm := builtins.newMutant(sf.parsedFile, sf.pkg, node, mt)
+		tm.id = id
 		status := mu.mutationStatus(sf.cov, node)
 		if reason, ok := sf.directives.equivalents[equivalentKey{pos: node.TokPos, mt: mt}]; ok {
 			tm.SetEquivalentReason(reason)
@@ -427,7 +449,7 @@ func (mu *Engine) findMutations(sf *sourceFile, node *NodeToken) []*mutant {
 		mutants = append(mutants, tm)
 	}
 
-	return mutants
+	return mutants, nil
 }
 
 // pkgName returns the import path of the package that fileName belongs to.
@@ -517,7 +539,7 @@ func (mu *Engine) execute(ctx context.Context, stop context.CancelFunc, stream <
 			continue
 		}
 		mu.logger.Mutant(r.Mutant)
-		completed = append(completed, report.FromMutator(r.Mutant))
+		completed = append(completed, completedFromResult(r))
 	}
 
 	if len(errs) > 0 {
