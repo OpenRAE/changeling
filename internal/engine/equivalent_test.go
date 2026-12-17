@@ -84,10 +84,10 @@ func wholeFileProfile(files ...string) coverage.Profile {
 	return p
 }
 
-func mutantKey(m mutator.Mutator) string {
-	pos := m.Position()
+func mutantKey(m report.Completed) string {
+	pos := m.Position
 
-	return fmt.Sprintf("%s:%d:%d %s", pos.Filename, pos.Line, pos.Column, m.Type())
+	return fmt.Sprintf("%s:%d:%d %s", pos.Filename, pos.Line, pos.Column, m.Type)
 }
 
 // runEquivalentEngine runs the engine on sys with the settings and returns
@@ -107,9 +107,9 @@ func runEquivalentEngine(
 
 // mutantsByKey indexes mutants by file, line, column, and type, and fails
 // the test when two mutants have the same key.
-func mutantsByKey(t *testing.T, mutants []mutator.Mutator) map[string]mutator.Mutator {
+func mutantsByKey(t *testing.T, mutants []report.Completed) map[string]report.Completed {
 	t.Helper()
-	byKey := make(map[string]mutator.Mutator, len(mutants))
+	byKey := make(map[string]report.Completed, len(mutants))
 	for _, m := range mutants {
 		k := mutantKey(m)
 		if _, dup := byKey[k]; dup {
@@ -126,7 +126,7 @@ type wantMutant struct {
 	reason string
 }
 
-func checkMutants(t *testing.T, got map[string]mutator.Mutator, want map[string]wantMutant) {
+func checkMutants(t *testing.T, got map[string]report.Completed, want map[string]wantMutant) {
 	t.Helper()
 	for k, w := range want {
 		m, ok := got[k]
@@ -135,11 +135,11 @@ func checkMutants(t *testing.T, got map[string]mutator.Mutator, want map[string]
 
 			continue
 		}
-		if m.Status() != w.status {
-			t.Errorf("mutant %s Status() = %v, want %v", k, m.Status(), w.status)
+		if m.Status != w.status {
+			t.Errorf("mutant %s Status = %v, want %v", k, m.Status, w.status)
 		}
-		if m.EquivalentReason() != w.reason {
-			t.Errorf("mutant %s EquivalentReason() = %q, want %q", k, m.EquivalentReason(), w.reason)
+		if m.EquivalentReason != w.reason {
+			t.Errorf("mutant %s EquivalentReason = %q, want %q", k, m.EquivalentReason, w.reason)
 		}
 	}
 }
@@ -234,7 +234,7 @@ func TestFeatureEquivalentAnnotationOfDisabledTypeIsValid(t *testing.T) {
 
 	got := mutantsByKey(t, res.Mutants)
 	if m, ok := got["a.go:9:11 CONDITIONALS_NEGATION"]; ok {
-		t.Errorf("Run() returned disabled mutant %s with status %v, want none", mutantKey(m), m.Status())
+		t.Errorf("Run() returned disabled mutant %s with status %v, want none", mutantKey(m), m.Status)
 	}
 	checkMutants(t, got, map[string]wantMutant{
 		boundaryAt4Col11:                  {status: mutator.Equivalent, reason: boundaryReason},

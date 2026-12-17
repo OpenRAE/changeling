@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "issue": 265,
+  "summary": "Replace retained working mutants in report.Results with one concrete completed-result value owned by internal/report. Snapshot successful outcomes at the existing Engine.execute completion boundary after unchanged live logging. Reuse mutator.Type, mutator.Status, copied adjusted positions, equivalent reasons, and mutator.Source; physical file and offsets are always available, while original text remains optional and shared per file only for HTML. No AST, file set, registry, worker state, callbacks, snippets, or covering tests cross the retained reporting boundary. Use one physical-file/start-offset/type comparison for file outputs. Preserve legacy JSON fields, display-name groups, metrics, thresholds, and endpoint semantics; order groups by their earliest physical key. Reuse HTML schema checks, status adapter, encoding, destination checks, local writer, and errors. See docs/development/completed-results-preflight.md for the display-group compatibility caveat, source ownership, execution-test migration, security layers, extension seam, and evidence obligations. No package, dependency, model, policy, CLI, configuration, or workflow change.",
+  "changes": [
+    {
+      "package": "internal/engine",
+      "imports": ["internal/report", "internal/mutator"]
+    },
+    {
+      "package": "internal/mutator"
+    },
+    {
+      "package": "internal/report",
+      "imports": ["internal/configuration", "internal/execution", "internal/log", "internal/mutator", "internal/report/internal"]
+    }
+  ],
+  "contracts": ["report"],
+  "contract_changes": {"report": "compatible"},
+  "policies": [],
+  "trust_boundaries": "Completed metadata flows from existing local discovery and execution into the existing console, optional local JSON, and optional source-bearing local HTML. Source text stays opt-in, shared once per reported physical file, and immutable. Physical keys do not alter adjusted display coordinates or enter process arguments. Existing source selection, configuration shapes, confined worker writes, cancellation, HTML bounds and UTF-8 checks, safe encoding and CSP, path collision checks, replacement writer, wrapped errors, and threshold policy remain authoritative. No auth, secret access, argv, environment binding, subprocess, provider, upload, network destination, publication, or workflow permission is added. The trust_changes entries restate existing modeled boundaries and do not authorize any runtime transfer.",
+  "trust_changes": {
+    "development_checks": {"destinations": ["local", "existing-ci"], "network": false, "execute_source": false},
+    "delivery_finalization": {"destinations": ["existing-ci", "github-api", "ground-control-release", "npm-registry"], "network": true, "execute_source": false},
+    "merge_queue_policy": {"destinations": ["existing-ci", "github-api"], "network": true, "execute_source": false},
+    "transport_verification": {"destinations": ["existing-ci", "ground-control-release", "npm-registry"], "network": true, "execute_source": true}
+  },
+  "conflicts": []
+}

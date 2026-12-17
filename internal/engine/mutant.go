@@ -321,14 +321,11 @@ func (m *mutant) OrigSnippet() []byte {
 	return m.origSnippet
 }
 
-// Source returns the original source of the file and the byte range of the
-// source text that the mutant rewrites. The offsets come from the token file,
-// so //line directives do not change them. It returns the zero Source when the
-// engine did not keep the source.
+// Source returns the physical file location, byte range, and optional original
+// source text of the mutant. The offsets come from the token file, so //line
+// directives do not change them. Text is nil when the engine did not keep the
+// source.
 func (m *mutant) Source() mutator.Source {
-	if m.src.text == nil {
-		return mutator.Source{}
-	}
 	tf := m.src.set.File(m.node.TokPos)
 
 	return mutator.Source{

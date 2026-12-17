@@ -56,7 +56,7 @@ func TestRegressionJSONReportDoesNotWriteThroughLinks(t *testing.T) {
 			t.Cleanup(log.Reset)
 			m := stubMutant{status: mutator.Lived, mutantType: mutator.ConditionalsBoundary, position: fakePosition}
 
-			err := report.Do(report.Results{Mutants: []mutator.Mutator{m}})
+			err := report.Do(report.Results{Mutants: completed(m)})
 
 			if (err != nil) != tc.wantErr {
 				t.Errorf("Do() error = %v, want an error: %t", err, tc.wantErr)

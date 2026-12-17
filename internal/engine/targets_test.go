@@ -35,6 +35,7 @@ import (
 	"github.com/OpenRAE/go-rae-gremlins/internal/exclusion"
 	"github.com/OpenRAE/go-rae-gremlins/internal/gomodule"
 	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
+	"github.com/OpenRAE/go-rae-gremlins/internal/report"
 )
 
 const (
@@ -509,7 +510,8 @@ func Unselected(a int) int {
 	mod := gomodule.GoModule{Name: expectedModule, Root: ".", CallingDir: "."}
 	sys := fstest.MapFS{retainedStatusFile: {Data: []byte(src)}}
 	codeData := engine.CodeData{Cov: cov, Tests: testMap, Diff: d, Targets: targets}
-	mut := engine.New(mod, codeData, newJobDealerStub(t), engine.WithDirFs(sys))
+	dealer := newJobDealerStub(t)
+	mut := engine.New(mod, codeData, dealer, engine.WithDirFs(sys))
 	res, err := mut.Run(context.Background())
 	if err != nil {
 		t.Fatalf("Run() error = %v, want nil", err)
@@ -524,7 +526,7 @@ func Unselected(a int) int {
 	if diff := cmp.Diff(want, formatMutants(res.Mutants)); diff != "" {
 		t.Errorf("mutants mismatch (-want +got):\n%s", diff)
 	}
-	assertRunnableCoveringTests(t, res.Mutants, []coverage.TestID{testID})
+	assertRunnableCoveringTests(t, dealer.gotMutants, []coverage.TestID{testID})
 }
 
 func assertRunnableCoveringTests(t *testing.T, mutants []mutator.Mutator, want []coverage.TestID) {
@@ -543,14 +545,14 @@ func assertRunnableCoveringTests(t *testing.T, mutants []mutator.Mutator, want [
 	}
 }
 
-func formatMutants(mutants []mutator.Mutator) []string {
+func formatMutants(mutants []report.Completed) []string {
 	if len(mutants) == 0 {
 		return nil
 	}
 	got := make([]string, 0, len(mutants))
 	for _, m := range mutants {
-		p := m.Position()
-		got = append(got, fmt.Sprintf("%s:%d:%d %s %s", p.Filename, p.Line, p.Column, m.Type(), m.Status()))
+		p := m.Position
+		got = append(got, fmt.Sprintf("%s:%d:%d %s %s", p.Filename, p.Line, p.Column, m.Type, m.Status))
 	}
 	slices.Sort(got)
 

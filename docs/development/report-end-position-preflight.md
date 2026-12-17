@@ -135,8 +135,8 @@ Preserve byte-exact test inputs unless the fixture itself changes.
 Avoid silently reversing these arguments in endpoint fixtures.
 Assert the serialized field names and values, including zero fields, through the existing report path.
 A typed round trip alone can miss misspelled or omitted JSON keys.
-The existing report fixture compares files without depending on map iteration order; keep that property.
-Do not introduce a report ordering promise.
+Issue 32 preserves the existing unspecified report order.
+For issue 265, the [completed-results preflight](completed-results-preflight.md) defines ordered file output and direct array-order assertions.
 
 Use targeted race tests for the changed behavior and the existing regression-proof convention.
 Run `make policy`, `make lint`, and relevant documentation and architecture checks for the eventual implementation.

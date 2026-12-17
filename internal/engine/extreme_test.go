@@ -84,7 +84,7 @@ func runExtremeEngine(t *testing.T, d diff.Diff) []string {
 
 	got := make([]string, 0, len(res.Mutants))
 	for _, m := range res.Mutants {
-		got = append(got, fmt.Sprintf("%d:%d %s %s", m.Position().Line, m.Position().Column, m.Type(), m.Status()))
+		got = append(got, fmt.Sprintf("%d:%d %s %s", m.Position.Line, m.Position.Column, m.Type, m.Status))
 	}
 	slices.Sort(got)
 
@@ -161,7 +161,7 @@ func runSiblings(t *testing.T, sys fstest.MapFS) []string {
 
 	var got []string
 	for _, m := range res.Mutants {
-		got = append(got, m.Type().String())
+		got = append(got, m.Type.String())
 	}
 	slices.Sort(got)
 
@@ -225,7 +225,7 @@ func TestFeatureFunctionDiffSelectionUsesPhysicalLines(t *testing.T) {
 
 	got := make([]string, 0, len(res.Mutants))
 	for _, m := range res.Mutants {
-		got = append(got, fmt.Sprintf("%s %s", m.Type(), m.Status()))
+		got = append(got, fmt.Sprintf("%s %s", m.Type, m.Status))
 	}
 	slices.Sort(got)
 	want := []string{"ARITHMETIC_BASE RUNNABLE", "EXTREME_CONSTANT RUNNABLE", "EXTREME_ZERO RUNNABLE"}

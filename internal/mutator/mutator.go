@@ -169,10 +169,11 @@ func (mt Type) IsDescartes() bool {
 	}
 }
 
-// Source is the original source of the file of a Mutator and the byte range
-// that the Mutator rewrites in it. File is the slash-separated physical path of
-// the file, relative to the scanned directory. Start and End are byte offsets
-// in Text. //line directives do not change File, Start, or End.
+// Source is the physical source location of a Mutator and, when retained for
+// reporting, the original file text. File is the slash-separated physical path
+// of the file, relative to the scanned directory. Start and End are byte
+// offsets in the original file. //line directives do not change File, Start, or
+// End. Text is nil unless an output needs the original source.
 type Source struct {
 	File  string
 	Text  []byte

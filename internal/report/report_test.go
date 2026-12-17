@@ -25,6 +25,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -52,15 +53,15 @@ func TestRegressionSkippedMutantsDoNotFailThresholds(t *testing.T) {
 	log.Init(&bytes.Buffer{}, &bytes.Buffer{})
 	t.Cleanup(log.Reset)
 
-	data := report.Results{Mutants: []mutator.Mutator{
+	data := report.Results{Mutants: completed(
 		stubMutant{status: mutator.Skipped, mutantType: mutator.ConditionalsNegation, position: fakePosition},
-	}}
+	)}
 	if err := report.Do(data); err != nil {
 		t.Fatalf("no mutations selected, threshold must not fail: %v", err)
 	}
-	data.Mutants = append(data.Mutants, stubMutant{
+	data.Mutants = append(data.Mutants, report.FromMutator(stubMutant{
 		status: mutator.NotCovered, mutantType: mutator.ConditionalsNegation, position: fakePosition,
-	})
+	}))
 	if err := report.Do(data); err == nil {
 		t.Fatal("uncovered selected mutants must still fail thresholds")
 	}
@@ -76,9 +77,9 @@ func TestRegressionDryRunFromEnvironment(t *testing.T) {
 	log.Init(&bytes.Buffer{}, &bytes.Buffer{})
 	t.Cleanup(log.Reset)
 
-	data := report.Results{Mutants: []mutator.Mutator{
+	data := report.Results{Mutants: completed(
 		stubMutant{status: mutator.NotCovered, mutantType: mutator.ConditionalsNegation, position: fakePosition},
-	}}
+	)}
 	if err := report.Do(data); err != nil {
 		t.Errorf("report.Do in dry-run mode error = %v, want nil", err)
 	}
@@ -155,7 +156,7 @@ func TestReport(t *testing.T) {
 			defer log.Reset()
 
 			data := report.Results{
-				Mutants: tc.mutants,
+				Mutants: completed(tc.mutants...),
 				Elapsed: (2 * time.Minute) + (22 * time.Second) + (123 * time.Millisecond),
 			}
 
@@ -211,7 +212,7 @@ func TestReport(t *testing.T) {
 			defer log.Reset()
 
 			data := report.Results{
-				Mutants: tc.mutants,
+				Mutants: completed(tc.mutants...),
 				Elapsed: (2 * time.Minute) + (22 * time.Second) + (123 * time.Millisecond),
 			}
 
@@ -315,7 +316,7 @@ func TestAssessment(t *testing.T) {
 				stubMutant{status: mutator.NotCovered, mutantType: mutator.ConditionalsNegation, position: fakePosition},
 			}
 			data := report.Results{
-				Mutants: mutants,
+				Mutants: completed(mutants...),
 				Elapsed: 1 * time.Minute,
 			}
 
@@ -534,7 +535,7 @@ func reportToFileResults() report.Results {
 
 	return report.Results{
 		Module:  "example.com/go/module",
-		Mutants: mutants,
+		Mutants: completed(mutants...),
 		Elapsed: (2 * time.Minute) + (22 * time.Second) + (123 * time.Millisecond),
 	}
 }
@@ -609,7 +610,7 @@ func TestFeatureReportToFileKeepsAZeroEndPosition(t *testing.T) {
 		noEnd:      true,
 	}
 
-	if err := report.Do(report.Results{Mutants: []mutator.Mutator{m}}); err != nil {
+	if err := report.Do(report.Results{Mutants: completed(m)}); err != nil {
 		t.Fatalf("Do() error = %v, want nil", err)
 	}
 
@@ -716,6 +717,15 @@ func sortMutation(x, y internal.Mutation) bool {
 	}
 
 	return x.Line < y.Line
+}
+
+func completed(ms ...mutator.Mutator) []report.Completed {
+	out := make([]report.Completed, len(ms))
+	for i, m := range ms {
+		out[i] = report.FromMutator(m)
+	}
+
+	return out
 }
 
 type stubMutant struct {
@@ -885,7 +895,7 @@ func TestRegressionThresholdFlags(t *testing.T) {
 					if err := flags.Parse([]string{"--threshold", threshold}); err != nil {
 						t.Fatal(err)
 					}
-					data := report.Results{Mutants: []mutator.Mutator{
+					data := report.Results{Mutants: completed(
 						stubMutant{status: mutator.Killed, mutantType: mutator.ConditionalsNegation, position: fakePosition},
 						stubMutant{status: mutator.Lived, mutantType: mutator.ConditionalsNegation, position: fakePosition},
 						stubMutant{status: mutator.Lived, mutantType: mutator.ConditionalsNegation, position: fakePosition},
@@ -893,7 +903,7 @@ func TestRegressionThresholdFlags(t *testing.T) {
 						stubMutant{status: mutator.NotCovered, mutantType: mutator.ConditionalsNegation, position: fakePosition},
 						stubMutant{status: mutator.NotCovered, mutantType: mutator.ConditionalsNegation, position: fakePosition},
 						stubMutant{status: mutator.NotCovered, mutantType: mutator.ConditionalsNegation, position: fakePosition},
-					}}
+					)}
 					var exitErr *execution.ExitError
 					err := report.Do(data)
 					if !errors.As(err, &exitErr) {
@@ -915,10 +925,10 @@ func TestFeatureReportCountsMemoryErrorsApartFromKilledAndLived(t *testing.T) {
 	defer log.Reset()
 
 	data := report.Results{
-		Mutants: []mutator.Mutator{
+		Mutants: completed(
 			stubMutant{status: mutator.MemoryError, mutantType: mutator.IncrementDecrement, position: fakePosition},
 			stubMutant{status: mutator.Killed, mutantType: mutator.ConditionalsNegation, position: fakePosition},
-		},
+		),
 		Elapsed: (2 * time.Minute) + (22 * time.Second),
 	}
 	if err := report.Do(data); err != nil {
@@ -952,7 +962,7 @@ func TestFeatureReportCountsExtremeTypes(t *testing.T) {
 		stubMutant{status: mutator.NotCovered, mutantType: mutator.ExtremeConstant, position: newPosition("file1.go", 11, 1)},
 	}
 
-	if err := report.Do(report.Results{Module: "example.com/m", Mutants: mutants}); err != nil {
+	if err := report.Do(report.Results{Module: testModule, Mutants: completed(mutants...)}); err != nil {
 		t.Fatalf("Do() error = %v, want nil", err)
 	}
 	//nolint:gosec // test code reading test output file
@@ -970,5 +980,222 @@ func TestFeatureReportCountsExtremeTypes(t *testing.T) {
 	want := map[string]int{"extreme_void": 1, "extreme_zero": 2, "extreme_constant": 3}
 	if diff := cmp.Diff(want, got.Statistics); diff != "" {
 		t.Errorf("mutator_statistics mismatch (-want +got):\n%s", diff)
+	}
+}
+
+const (
+	testModule  = "example.com/m"
+	testFileA   = "a.go"
+	testFileB   = "b.go"
+	testKilled  = "KILLED"
+	testArithOp = "ARITHMETIC_BASE"
+)
+
+func TestFeatureReportOrdersFilesAndMutationsDeterministically(t *testing.T) {
+	const (
+		srcA = "package p\n\nfunc a(x int) bool { return x >= 1 }\n"
+		srcB = "package p\n\nfunc b(x int) int { return x + 1 }\n"
+	)
+	ordered := []report.Completed{
+		{
+			Source:      mutator.Source{File: testFileA, Start: 41, End: 43},
+			Position:    newPosition(testFileA, 34, 3),
+			EndPosition: newPosition(testFileA, 36, 3),
+			Type:        mutator.ConditionalsBoundary,
+			Status:      mutator.Killed,
+		},
+		{
+			Source:      mutator.Source{File: testFileA, Start: 41, End: 43},
+			Position:    newPosition(testFileA, 34, 3),
+			EndPosition: newPosition(testFileA, 36, 3),
+			Type:        mutator.ConditionalsNegation,
+			Status:      mutator.Lived,
+		},
+		{
+			Source:      mutator.Source{File: testFileB, Start: 40, End: 41},
+			Position:    newPosition(testFileB, 32, 3),
+			EndPosition: newPosition(testFileB, 33, 3),
+			Type:        mutator.ArithmeticBase,
+			Status:      mutator.Killed,
+		},
+	}
+	reversed := []report.Completed{ordered[2], ordered[1], ordered[0]}
+	reversedSnapshot := slices.Clone(reversed)
+
+	writeJSON := func(t *testing.T, ms []report.Completed, htmlPath string) ([]byte, internal.OutputResult) {
+		t.Helper()
+		isolateConfig(t)
+		outPath := filepath.Join(t.TempDir(), "report.json")
+		configuration.Set(configuration.UnleashOutputKey, outPath)
+		if htmlPath != "" {
+			configuration.Set(configuration.UnleashHTMLReportKey, htmlPath)
+		}
+		log.Init(&bytes.Buffer{}, &bytes.Buffer{})
+		t.Cleanup(log.Reset)
+
+		if err := report.Do(report.Results{Module: testModule, Mutants: ms, Elapsed: time.Second}); err != nil {
+			t.Fatalf("Do() error = %v, want nil", err)
+		}
+		//nolint:gosec // test code reading test output file
+		raw, err := os.ReadFile(outPath)
+		if err != nil {
+			t.Fatalf("os.ReadFile(report) error = %v", err)
+		}
+		var decoded internal.OutputResult
+		if err := json.Unmarshal(raw, &decoded); err != nil {
+			t.Fatalf("json.Unmarshal(report) error = %v", err)
+		}
+
+		return raw, decoded
+	}
+
+	rawOrdered, gotOrdered := writeJSON(t, ordered, "")
+	rawReversed, _ := writeJSON(t, reversed, "")
+	if diff := cmp.Diff(rawOrdered, rawReversed); diff != "" {
+		t.Errorf("JSON bytes differ for reversed input (-ordered +reversed):\n%s", diff)
+	}
+	if diff := cmp.Diff(reversedSnapshot, reversed); diff != "" {
+		t.Errorf("Do() mutated caller slice in place (-want +got):\n%s", diff)
+	}
+	wantFiles := []internal.OutputFile{
+		{
+			Filename: testFileA,
+			Mutations: []internal.Mutation{
+				{Line: 3, Column: 34, EndLine: 3, EndColumn: 36, Type: "CONDITIONALS_BOUNDARY", Status: testKilled},
+				{Line: 3, Column: 34, EndLine: 3, EndColumn: 36, Type: "CONDITIONALS_NEGATION", Status: "LIVED"},
+			},
+		},
+		{
+			Filename: testFileB,
+			Mutations: []internal.Mutation{
+				{Line: 3, Column: 32, EndLine: 3, EndColumn: 33, Type: testArithOp, Status: testKilled},
+			},
+		},
+	}
+	if diff := cmp.Diff(wantFiles, gotOrdered.Files); diff != "" {
+		t.Errorf("ordered JSON files mismatch (-want +got):\n%s", diff)
+	}
+
+	withText := slices.Clone(reversed)
+	withText[0].Source.Text = []byte(srcB)
+	withText[1].Source.Text = []byte(srcA)
+	withText[2].Source.Text = []byte(srcA)
+	htmlPath := filepath.Join(t.TempDir(), "report.html")
+	rawWithHTML, _ := writeJSON(t, withText, htmlPath)
+	if diff := cmp.Diff(rawOrdered, rawWithHTML); diff != "" {
+		t.Errorf("JSON bytes differ when HTML is enabled (-withoutHTML +withHTML):\n%s", diff)
+	}
+}
+
+func TestFeatureReportLineDirectiveDisplayGroupsAndSharedDisplayNames(t *testing.T) {
+	isolateConfig(t)
+	outPath := filepath.Join(t.TempDir(), "report.json")
+	configuration.Set(configuration.UnleashOutputKey, outPath)
+	log.Init(&bytes.Buffer{}, &bytes.Buffer{})
+	t.Cleanup(log.Reset)
+
+	// Two physical files (a.go, b.go) share display name "gen.go"; a.go also
+	// emits a backward logical line number (line 2 after line 50) and another
+	// display group "other.go" that starts later physically.
+	mutants := []report.Completed{
+		{
+			Source:      mutator.Source{File: "c.go", Start: 10, End: 11},
+			Position:    newPosition("other.go", 1, 5),
+			EndPosition: newPosition("other.go", 2, 5),
+			Type:        mutator.ArithmeticBase,
+			Status:      mutator.Killed,
+		},
+		{
+			Source:      mutator.Source{File: testFileB, Start: 5, End: 6},
+			Position:    newPosition("gen.go", 1, 1),
+			EndPosition: newPosition("gen.go", 2, 1),
+			Type:        mutator.ArithmeticBase,
+			Status:      mutator.Lived,
+		},
+		{
+			Source:      mutator.Source{File: testFileA, Start: 40, End: 41},
+			Position:    newPosition("gen.go", 1, 2),
+			EndPosition: newPosition("gen.go", 2, 2),
+			Type:        mutator.ArithmeticBase,
+			Status:      mutator.Killed,
+		},
+		{
+			Source:      mutator.Source{File: testFileA, Start: 10, End: 11},
+			Position:    newPosition("gen.go", 1, 50),
+			EndPosition: newPosition("gen.go", 2, 50),
+			Type:        mutator.ArithmeticBase,
+			Status:      mutator.Killed,
+		},
+	}
+
+	if err := report.Do(report.Results{Module: testModule, Mutants: mutants}); err != nil {
+		t.Fatalf("Do() error = %v, want nil", err)
+	}
+	//nolint:gosec // test code reading test output file
+	raw, err := os.ReadFile(outPath)
+	if err != nil {
+		t.Fatalf("os.ReadFile(report) error = %v", err)
+	}
+	var got internal.OutputResult
+	if err := json.Unmarshal(raw, &got); err != nil {
+		t.Fatalf("json.Unmarshal(report) error = %v", err)
+	}
+
+	wantFiles := []internal.OutputFile{
+		{
+			Filename: "gen.go",
+			Mutations: []internal.Mutation{
+				{Line: 50, Column: 1, EndLine: 50, EndColumn: 2, Type: testArithOp, Status: testKilled},
+				{Line: 2, Column: 1, EndLine: 2, EndColumn: 2, Type: testArithOp, Status: testKilled},
+				{Line: 1, Column: 1, EndLine: 1, EndColumn: 2, Type: testArithOp, Status: "LIVED"},
+			},
+		},
+		{
+			Filename: "other.go",
+			Mutations: []internal.Mutation{
+				{Line: 5, Column: 1, EndLine: 5, EndColumn: 2, Type: testArithOp, Status: testKilled},
+			},
+		},
+	}
+	if diff := cmp.Diff(wantFiles, got.Files); diff != "" {
+		t.Errorf("display-group files mismatch (-want +got):\n%s", diff)
+	}
+}
+
+type mutableStub struct {
+	stubMutant
+}
+
+func (m *mutableStub) SetStatus(s mutator.Status) { m.status = s }
+func (m *mutableStub) SetType(mt mutator.Type)    { m.mutantType = mt }
+
+func TestFeatureFromMutatorSnapshotsScalarValues(t *testing.T) {
+	m := &mutableStub{
+		stubMutant: stubMutant{
+			position:         newPosition(testFileA, 3, 10),
+			status:           mutator.Killed,
+			mutantType:       mutator.ConditionalsBoundary,
+			equivalentReason: "initial",
+			source:           mutator.Source{File: testFileA, Start: 20, End: 22},
+		},
+	}
+
+	got := report.FromMutator(m)
+	m.SetStatus(mutator.Lived)
+	m.SetType(mutator.ArithmeticBase)
+	m.position = newPosition(testFileB, 9, 99)
+	m.equivalentReason = "changed"
+	m.source = mutator.Source{File: testFileB, Start: 1, End: 2}
+
+	want := report.Completed{
+		Source:           mutator.Source{File: testFileA, Start: 20, End: 22},
+		Position:         newPosition(testFileA, 3, 10),
+		EndPosition:      newPosition(testFileA, 4, 10),
+		EquivalentReason: "initial",
+		Type:             mutator.ConditionalsBoundary,
+		Status:           mutator.Killed,
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("FromMutator snapshot changed after mutant mutation (-want +got):\n%s", diff)
 	}
 }

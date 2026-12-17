@@ -123,7 +123,7 @@ func TestFeatureHTMLReportMapsEachStatus(t *testing.T) {
 			m := sourceMutant("p.go", htmlSource, 21, 23, mutator.ConditionalsBoundary, status)
 			m.equivalentReason = tc.reason
 
-			got := writeHTMLReport(t, report.Results{Module: htmlModule, Mutants: []mutator.Mutator{m}})
+			got := writeHTMLReport(t, report.Results{Module: htmlModule, Mutants: completed(m)})
 
 			want := mteReport{
 				SchemaVersion: "2",
@@ -186,7 +186,7 @@ func TestFeatureHTMLReportConvertsOffsetsToViewerPositions(t *testing.T) {
 			}
 			m := sourceMutant("p.go", tc.src, start, end, mutator.ArithmeticBase, mutator.Lived)
 
-			got := writeHTMLReport(t, report.Results{Mutants: []mutator.Mutator{m}})
+			got := writeHTMLReport(t, report.Results{Mutants: completed(m)})
 
 			want := mteLocation{Start: tc.start, End: tc.end}
 			if diff := cmp.Diff(want, got.Files["p.go"].Mutants[0].Location); diff != "" {
@@ -223,7 +223,7 @@ func TestFeatureHTMLReportRejectsAnInvalidSource(t *testing.T) {
 			configuration.Set(configuration.UnleashHTMLReportKey, output)
 			initSilentLog(t)
 
-			err := report.Do(report.Results{Mutants: []mutator.Mutator{m}})
+			err := report.Do(report.Results{Mutants: completed(m)})
 
 			if err == nil {
 				t.Error("Do() error = nil, want an error for the invalid source")
@@ -240,8 +240,8 @@ func TestFeatureHTMLReportGivesStableIDs(t *testing.T) {
 	b := sourceMutant("p.go", htmlSource, 21, 23, mutator.ConditionalsNegation, mutator.Killed)
 	c := sourceMutant("a.go", htmlSource, 21, 23, mutator.ConditionalsBoundary, mutator.Killed)
 
-	first := writeHTMLReport(t, report.Results{Mutants: []mutator.Mutator{a, b, c}})
-	second := writeHTMLReport(t, report.Results{Mutants: []mutator.Mutator{c, b, a}})
+	first := writeHTMLReport(t, report.Results{Mutants: completed(a, b, c)})
+	second := writeHTMLReport(t, report.Results{Mutants: completed(c, b, a)})
 
 	if diff := cmp.Diff(first, second); diff != "" {
 		t.Errorf("payload depends on the order of the mutants (-first +second):\n%s", diff)
@@ -267,7 +267,7 @@ func TestFeatureHTMLReportPayloadMatchesTheSchema(t *testing.T) {
 		m.equivalentReason = "reason"
 		ms = append(ms, m)
 	}
-	page := renderHTML(t, report.Results{Module: htmlModule, Mutants: ms})
+	page := renderHTML(t, report.Results{Module: htmlModule, Mutants: completed(ms...)})
 	data := dataBlock.FindSubmatch(page)
 	if data == nil {
 		t.Fatal("report has no data block")
@@ -289,7 +289,7 @@ func TestFeatureHTMLReportKeepsHostileTextAsData(t *testing.T) {
 	m := sourceMutant("dir/"+hostile+".go", src, start, start+2, mutator.ConditionalsBoundary, mutator.Equivalent)
 	m.equivalentReason = hostile
 
-	page := renderHTML(t, report.Results{Module: hostile, Mutants: []mutator.Mutator{m}})
+	page := renderHTML(t, report.Results{Module: hostile, Mutants: completed(m)})
 
 	if got := bytes.Count(page, []byte("<script")); got != 3 {
 		t.Errorf("report has %d script tags, want 3: the viewer, the data, and the bootstrap", got)
@@ -308,9 +308,9 @@ func TestFeatureHTMLReportKeepsHostileTextAsData(t *testing.T) {
 }
 
 func TestFeatureHTMLReportEmbedsThePinnedViewerOffline(t *testing.T) {
-	page := renderHTML(t, report.Results{Mutants: []mutator.Mutator{
+	page := renderHTML(t, report.Results{Mutants: completed(
 		sourceMutant("p.go", htmlSource, 21, 23, mutator.ConditionalsBoundary, mutator.Lived),
-	}})
+	)})
 	scripts := inlineBlock.FindAllSubmatch(page, -1)
 	if len(scripts) != 2 {
 		t.Fatalf("report has %d inline scripts, want the viewer and the bootstrap", len(scripts))
@@ -373,7 +373,7 @@ func TestFeatureHTMLReportShowsTheGremlinsMetrics(t *testing.T) {
 			isolateConfig(t)
 			configuration.Set(configuration.UnleashDryRunKey, tc.dryRun)
 
-			page := string(renderHTMLWithConfig(t, report.Results{Mutants: metricsMutants(tc.dryRun)}))
+			page := string(renderHTMLWithConfig(t, report.Results{Mutants: completed(metricsMutants(tc.dryRun)...)}))
 
 			checkContains(t, page, tc.want, tc.notWant)
 		})
@@ -423,7 +423,7 @@ func TestFeatureHTMLReportKeepsTheJSONReport(t *testing.T) {
 		output := filepath.Join(dir, "findings.json")
 		configuration.Set(configuration.UnleashOutputKey, output)
 		configuration.Set(configuration.UnleashHTMLReportKey, page)
-		if err := report.Do(report.Results{Module: htmlModule, Mutants: ms}); err != nil {
+		if err := report.Do(report.Results{Module: htmlModule, Mutants: completed(ms...)}); err != nil {
 			t.Fatalf("Do() error = %v", err)
 		}
 		//nolint:gosec // test code reading test output file
@@ -473,7 +473,7 @@ func TestFeatureHTMLReportFileIsPrivate(t *testing.T) {
 	initSilentLog(t)
 	m := sourceMutant("p.go", htmlSource, 21, 23, mutator.ConditionalsBoundary, mutator.Lived)
 
-	if err := report.Do(report.Results{Mutants: []mutator.Mutator{m}}); err != nil {
+	if err := report.Do(report.Results{Mutants: completed(m)}); err != nil {
 		t.Fatalf("Do() error = %v", err)
 	}
 
@@ -532,7 +532,7 @@ func TestFeatureHTMLReportRejectsAnUnsafeDestination(t *testing.T) {
 			m := sourceMutant("dir/p.go", htmlSource, 21, 23, mutator.ConditionalsBoundary, mutator.Lived)
 			before := readDir(t, srcDir)
 
-			err := report.Do(report.Results{SourceDir: srcDir, Mutants: []mutator.Mutator{m}})
+			err := report.Do(report.Results{SourceDir: srcDir, Mutants: completed(m)})
 
 			if err == nil || !strings.Contains(err.Error(), "html") {
 				t.Errorf("Do() error = %v, want an error about the HTML report", err)
@@ -565,7 +565,7 @@ func TestFeatureHTMLReportReturnsWriteErrors(t *testing.T) {
 	initSilentLog(t)
 	m := sourceMutant("p.go", htmlSource, 21, 23, mutator.ConditionalsBoundary, mutator.Lived)
 
-	err := report.Do(report.Results{Mutants: []mutator.Mutator{m}})
+	err := report.Do(report.Results{Mutants: completed(m)})
 
 	if err == nil || !strings.Contains(err.Error(), output) {
 		t.Errorf("Do() error = %v, want an error that names %q", err, output)
@@ -668,7 +668,7 @@ func TestFeatureHTMLReportRejectsFileNamesThatTheViewerMerges(t *testing.T) {
 		sourceMutant(`pkg\a.go`, htmlSource, 21, 23, mutator.ConditionalsBoundary, mutator.Killed),
 	}
 
-	err := report.Do(report.Results{Mutants: ms})
+	err := report.Do(report.Results{Mutants: completed(ms...)})
 
 	if err == nil || !strings.Contains(err.Error(), `pkg\a.go`) {
 		t.Errorf("Do() error = %v, want an error that names the merged file", err)
@@ -736,7 +736,7 @@ func TestFeatureHTMLReportRejectsLinksAndAliases(t *testing.T) {
 			m := sourceMutant("p.go", htmlSource, 21, 23, mutator.ConditionalsBoundary, mutator.Lived)
 			before := readDir(t, dir)
 
-			err := report.Do(report.Results{Mutants: []mutator.Mutator{m}})
+			err := report.Do(report.Results{Mutants: completed(m)})
 
 			if err == nil {
 				t.Error("Do() error = nil, want an error for the destination")

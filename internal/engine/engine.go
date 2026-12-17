@@ -493,7 +493,7 @@ func (mu *Engine) execute(ctx context.Context, stop context.CancelFunc, stream <
 	pool := workerpool.Initialize("mutator")
 	pool.Start(ctx)
 
-	var mutants []mutator.Mutator
+	var completed []report.Completed
 	var errs []error
 	outCh := make(chan ExecutorResult)
 	wg := &sync.WaitGroup{}
@@ -517,14 +517,14 @@ func (mu *Engine) execute(ctx context.Context, stop context.CancelFunc, stream <
 			continue
 		}
 		mu.logger.Mutant(r.Mutant)
-		mutants = append(mutants, r.Mutant)
+		completed = append(completed, report.FromMutator(r.Mutant))
 	}
 
 	if len(errs) > 0 {
-		return results(mutants), fmt.Errorf("mutation testing failed: %w", errors.Join(errs...))
+		return results(completed), fmt.Errorf("mutation testing failed: %w", errors.Join(errs...))
 	}
 
-	return results(mutants), nil
+	return results(completed), nil
 }
 
 // submit adds the executor of newExecutor to the pool for each mutant of
@@ -552,6 +552,6 @@ func submit(ctx context.Context, pool *workerpool.Pool, stream <-chan mutator.Mu
 	}
 }
 
-func results(m []mutator.Mutator) report.Results {
+func results(m []report.Completed) report.Results {
 	return report.Results{Mutants: m}
 }

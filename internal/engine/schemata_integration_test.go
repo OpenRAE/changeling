@@ -102,7 +102,7 @@ func runFixtureModuleErr(t *testing.T, root, name string, extra map[string]any) 
 	res, err := eng.Run(ctx)
 	statuses := map[string]mutator.Status{}
 	for _, m := range res.Mutants {
-		statuses[fmt.Sprintf("%s %s", m.Position(), m.Type())] = m.Status()
+		statuses[fmt.Sprintf("%s %s", m.Position, m.Type)] = m.Status
 	}
 
 	return schemataRun{statuses: statuses, log: out.String()}, err

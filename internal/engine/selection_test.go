@@ -397,10 +397,11 @@ func TestFeatureDiscoveryGivesTheCoveringTests(t *testing.T) {
 	mod := gomodule.GoModule{Name: rootPkg, Root: ".", CallingDir: "."}
 	sys := fstest.MapFS{discoveryFile: {Data: []byte(discoverySource)}}
 	codeData := engine.CodeData{Cov: coverage.Merge(union...), Tests: tests}
-	res := runEngine(t, engine.New(mod, codeData, newJobDealerStub(t), engine.WithDirFs(sys)))
+	dealer := newJobDealerStub(t)
+	res := runEngine(t, engine.New(mod, codeData, dealer, engine.WithDirFs(sys)))
 
 	got := make(map[string][]coverage.TestID)
-	for _, m := range res.Mutants {
+	for _, m := range dealer.gotMutants {
 		if m.Status() != mutator.Runnable {
 			t.Errorf("mutant %s at %v status = %s, want RUNNABLE", m.Type(), m.Position(), m.Status())
 
@@ -411,6 +412,9 @@ func TestFeatureDiscoveryGivesTheCoveringTests(t *testing.T) {
 			t.Fatalf("mutant %T has no CoveringTests method", m)
 		}
 		got[fmt.Sprintf("%d:%d", m.Position().Line, m.Position().Column)] = cm.CoveringTests()
+	}
+	if len(res.Mutants) != len(dealer.gotMutants) {
+		t.Errorf("Run() returned %d mutants, dealer saw %d", len(res.Mutants), len(dealer.gotMutants))
 	}
 	want := map[string][]coverage.TestID{
 		"3:1":  {clampTest},
