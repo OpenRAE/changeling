@@ -17,7 +17,7 @@
   ],
   "contracts": ["report"],
   "contract_changes": {"report": "compatible"},
-  "policies": [],
+  "policies": ["guidance", "lint_baseline"],
   "trust_boundaries": "Completed metadata flows from existing local discovery and execution into the existing console, optional local JSON, and optional source-bearing local HTML. Source text stays opt-in, shared once per reported physical file, and immutable. Physical keys do not alter adjusted display coordinates or enter process arguments. Existing source selection, configuration shapes, confined worker writes, cancellation, HTML bounds and UTF-8 checks, safe encoding and CSP, path collision checks, replacement writer, wrapped errors, and threshold policy remain authoritative. No auth, secret access, argv, environment binding, subprocess, provider, upload, network destination, publication, or workflow permission is added. The trust_changes entries restate existing modeled boundaries and do not authorize any runtime transfer.",
   "trust_changes": {
     "development_checks": {"destinations": ["local", "existing-ci"], "network": false, "execute_source": false},
