@@ -68,6 +68,7 @@ func TestFeatureUnleashFiltersTargetsAcrossExecutionModes(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Chdir(modDir)
+	t.Setenv("GOCACHE", testGoBuildCache(t))
 
 	const targetStoreFileExpr = `^store/store\.go$`
 	testCases := map[string]struct {

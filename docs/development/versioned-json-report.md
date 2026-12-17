@@ -133,7 +133,7 @@ The operator is the only external entity, and Gremlins performs no network reque
 
 ## Policy, architecture models, and ADRs
 
-- `.architecture/designs/266.json` covers `cmd`, `internal/configuration`, `internal/engine`, `internal/report`, and `internal/report/internal` with compatible contract changes.
+- `.architecture/designs/266.json` covers `cmd`, `cmd/gremlins`, `internal/configuration`, `internal/engine`, `internal/report`, and `internal/report/internal` with compatible contract changes.
 - `make architecture-design` passed against model SHA-256 `1a9183e8776d9ddcdf78c496041d116108d25bcbe256b90f73883f4a8c254eaf` for rules `ARCH001`, `ARCH002`, `ARCH003`, and `ARCH004`.
 - `.architecture/model.json` and `architecture/model.yaml` need no change because package ownership and allowed import directions stay unchanged.
 - `docs/docs/schema/configuration.json` adds `unleash.output-format` and `unleash.output-edit-text`.

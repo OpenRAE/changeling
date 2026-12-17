@@ -22,10 +22,21 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 )
+
+func testGoBuildCache(t *testing.T) string {
+	t.Helper()
+	out, err := exec.CommandContext(t.Context(), "go", "env", "GOCACHE").Output()
+	if err != nil {
+		t.Fatalf("go env GOCACHE: %v", err)
+	}
+
+	return strings.TrimSpace(string(out))
+}
 
 type cliV1Report struct {
 	GoModule   string `json:"go_module"`
@@ -81,6 +92,7 @@ func TestFeatureUnleashWritesJSONV1PopulatedAndEmptyReportsEndToEnd(t *testing.T
 		}
 	}
 	t.Chdir(modDir)
+	t.Setenv("GOCACHE", testGoBuildCache(t))
 
 	outFile := filepath.Join(t.TempDir(), "report.json")
 	runCLI := func(args ...string) cliV1Report {
