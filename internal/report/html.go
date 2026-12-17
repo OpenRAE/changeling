@@ -180,12 +180,16 @@ func (r *reportStatus) htmlReport() error {
 }
 
 // checkDestinations returns an error, before any report is written, when a
-// report destination is not a regular file, or when the HTML report would
-// write the JSON report or a reported source file.
-func (r *reportStatus) checkDestinations() error {
+// report destination is not a regular file, or when a report would overwrite
+// the other report destination or a protected source or module file.
+func (r *reportStatus) checkDestinations(format string) error {
 	jsonOut := configuration.Get[string](configuration.UnleashOutputKey)
 	if jsonOut != "" {
-		if err := checkReportDestination(jsonOut); err != nil {
+		if format == configuration.OutputFormatJSONV1 {
+			if err := r.checkJSONV1Destination(jsonOut); err != nil {
+				return err
+			}
+		} else if err := checkReportDestination(jsonOut); err != nil {
 			return err
 		}
 	}

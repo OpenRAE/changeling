@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "issue": 266,
+  "summary": "Add opt-in json-v1 output and edit text through existing output/flag/configuration ownership, preserving legacy JSON as default. Extend report.Completed and Results with bounded immutable identity, physical coordinates, function, actual execution facts, and explicit scope. Engine derives versioned stable IDs from module-relative original physical ranges and canonical registry spec.edit semantics, without report importing engine or schemata. Capture actual execution method, timing, and final test selection through ExecutorResult; keep source graphs out of completed data. Use explicit versioned DTOs beside the canonical report structures, one local report-v1 schema, existing JSON encoding and offline schema tests. Reuse report metrics and one assessment decision for wire assessment and existing threshold exits. Write a fresh empty json-v1 report through existing destination validation and replacement writer. Preserve legacy empty behavior and existing failure/cancellation rejection. See docs/development/versioned-json-preflight.md for exact boundaries, security controls, ID limits, schema semantics, extension seams, and evidence obligations. No package, dependency, architecture model, workflow, or baseline expansion.",
+  "changes": [
+    {"package": "cmd", "imports": ["cmd/internal/flags", "internal/configuration", "internal/report"]},
+    {"package": "internal/configuration", "imports": ["internal/mutator"]},
+    {"package": "internal/engine", "imports": ["internal/mutator", "internal/report", "internal/schemata"]},
+    {"package": "internal/report", "imports": ["internal/configuration", "internal/execution", "internal/log", "internal/mutator", "internal/report/internal"]},
+    {"package": "internal/report/internal"}
+  ],
+  "contracts": ["cli", "configuration", "schema", "report", "exit_codes"],
+  "contract_changes": {"cli": "compatible", "configuration": "compatible", "schema": "compatible", "report": "compatible", "exit_codes": "compatible"},
+  "policies": [],
+  "trust_boundaries": "Existing parsed local source and executor facts become bounded completed values and an explicitly selected local JSON artifact. Default records omit source, diffs, child output, free-text reasons, raw config, environment, and absolute host paths. Requested edit text stays opt-in, local, and restricted by file mode; no full source retention is enabled for JSON. Preserve configuration type/enum/combination checks, shape parity, parser/eligibility/selection policy, os.Root worker confinement, bounded process execution, cancellation, wrapped errors, threshold exit codes, JSON escaping, HTML validation and CSP, destination alias and nonregular checks, and replacement writes. New empty writes need input-file collision protection. No auth, token, secret read, subprocess, argv payload, environment payload, upload, provider, publication, network destination, or workflow permission is added. Trust entries restate existing modeled boundaries without authorizing runtime transfer.",
+  "trust_changes": {
+    "development_checks": {"destinations": ["local", "existing-ci"], "network": false, "execute_source": false},
+    "delivery_finalization": {"destinations": ["existing-ci", "github-api", "ground-control-release", "npm-registry"], "network": true, "execute_source": false},
+    "merge_queue_policy": {"destinations": ["existing-ci", "github-api"], "network": true, "execute_source": false},
+    "transport_verification": {"destinations": ["existing-ci", "ground-control-release", "npm-registry"], "network": true, "execute_source": true}
+  },
+  "conflicts": []
+}

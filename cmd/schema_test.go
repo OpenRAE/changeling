@@ -108,6 +108,20 @@ func TestFeatureConfigurationSchemaDeclaresTargetItems(t *testing.T) {
 	}
 }
 
+// TestFeatureConfigurationSchemaDeclaresOutputFormatEnum checks that the
+// configuration schema declares the exact supported output formats.
+func TestFeatureConfigurationSchemaDeclaresOutputFormatEnum(t *testing.T) {
+	leaves := schemaLeaves(readSchema(t))
+	n, ok := leaves[configuration.UnleashOutputFormatKey]
+	if !ok {
+		t.Fatalf("%s has no definition for %q", schemaPath, configuration.UnleashOutputFormatKey)
+	}
+	want := []string{configuration.OutputFormatJSON, configuration.OutputFormatJSONV1}
+	if diff := cmp.Diff(want, n.Enum); diff != "" {
+		t.Errorf("%q enum mismatch (-want +schema):\n%s", configuration.UnleashOutputFormatKey, diff)
+	}
+}
+
 // jsonType returns the JSON Schema type of the default of f.
 func jsonType(t *testing.T, f *flags.Flag) string {
 	t.Helper()

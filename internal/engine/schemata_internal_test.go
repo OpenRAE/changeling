@@ -336,13 +336,16 @@ func TestFeatureRunBinaryClassifies(t *testing.T) {
 				schemaTimeouts: newTimeoutPlan(tc.timeout, 0, 1, 0, true),
 				execContext:    tc.command,
 			}
-			got, err := d.runBinary(context.Background(), "p", "bin", t.TempDir(), os.Environ(), nil)
+			got, elapsed, err := d.runBinary(context.Background(), "p", "bin", t.TempDir(), os.Environ(), nil)
 			if tc.missing {
 				if err == nil {
 					t.Errorf("runBinary() = %s, nil; want the error of a binary that does not start", got)
 				}
 
 				return
+			}
+			if err == nil && elapsed < 0 {
+				t.Errorf("runBinary() elapsed = %v, want non-negative duration", elapsed)
 			}
 			if !errors.Is(err, tc.wantErr) || got != tc.want {
 				t.Errorf("runBinary() = %s, %v; want %s, %v", got, err, tc.want, tc.wantErr)

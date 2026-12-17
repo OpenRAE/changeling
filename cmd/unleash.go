@@ -64,6 +64,8 @@ const (
 	paramOutputStatuses     = "output-statuses"
 	paramOutputDiffStatuses = "output-diff-statuses"
 	paramOutput             = "output"
+	paramOutputFormat       = "output-format"
+	paramOutputEditText     = "output-edit-text"
 	paramHTMLReport         = "html-report"
 	paramIntegrationMode    = "integration"
 	paramSchemata           = "schemata"
@@ -484,6 +486,14 @@ func unleashFlags() []*flags.Flag {
 		{
 			Name: paramOutput, CfgKey: configuration.UnleashOutputKey, Shorthand: "o", DefaultV: "",
 			Usage: "set the output file for machine readable results",
+		},
+		{
+			Name: paramOutputFormat, CfgKey: configuration.UnleashOutputFormatKey, DefaultV: configuration.OutputFormatJSON,
+			Usage: "set the JSON output format for --output: 'json' or 'json-v1'",
+		},
+		{
+			Name: paramOutputEditText, CfgKey: configuration.UnleashOutputEditTextKey, DefaultV: false,
+			Usage: "include original and replacement edit text in --output-format=json-v1 records",
 		},
 		{
 			Name: paramHTMLReport, CfgKey: configuration.UnleashHTMLReportKey, DefaultV: "",

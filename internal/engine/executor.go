@@ -35,6 +35,7 @@ import (
 	"github.com/OpenRAE/go-rae-gremlins/internal/log"
 	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
 	"github.com/OpenRAE/go-rae-gremlins/internal/process"
+	"github.com/OpenRAE/go-rae-gremlins/internal/report"
 )
 
 // ExecutorDealer is the initializer for new workerpool.Executor.
@@ -48,8 +49,9 @@ type ExecutorDealer interface {
 // sends exactly one result. Err is not nil when the executor could not
 // produce a valid status for Mutant.
 type ExecutorResult struct {
-	Mutant mutator.Mutator
-	Err    error
+	Mutant    mutator.Mutator
+	Err       error
+	Execution report.Execution
 }
 
 // MutantExecutorDealer is a ExecutorDealer for the initialisation of a mutantExecutor.
@@ -218,11 +220,11 @@ func (m *mutantExecutor) Start(ctx context.Context, w *workerpool.Worker) {
 		return
 	}
 	workerName := fmt.Sprintf("%s-%d", w.Name, w.ID)
-	err := m.execute(ctx, workerName)
+	exec, err := m.execute(ctx, workerName)
 	if ctx.Err() != nil {
 		return
 	}
-	m.outCh <- ExecutorResult{Mutant: m.mutant, Err: err}
+	m.outCh <- ExecutorResult{Mutant: m.mutant, Err: err, Execution: exec}
 }
 
 // execute applies the mutation, runs the tests, and restores the source as
@@ -230,24 +232,24 @@ func (m *mutantExecutor) Start(ctx context.Context, w *workerpool.Worker) {
 // worker directory is unknown, so execute discards that directory. The next
 // executor of the worker then gets a new copy of the module. When ctx is done,
 // execute does not set the mutant status.
-func (m *mutantExecutor) execute(ctx context.Context, workerName string) error {
+func (m *mutantExecutor) execute(ctx context.Context, workerName string) (report.Execution, error) {
 	rootDir, err := m.wdDealer.Get(workerName)
 	if err != nil {
-		return fmt.Errorf("get working directory for worker %s: %w", workerName, err)
+		return report.Execution{}, fmt.Errorf("get working directory for worker %s: %w", workerName, err)
 	}
 
 	workingDir := filepath.Join(rootDir, m.module.CallingDir)
 	m.mutant.SetWorkdir(workingDir)
 
 	if m.mutant.Status() != mutator.Runnable || m.dryRun {
-		return nil
+		return executionNotRun(), nil
 	}
 
 	if err := m.mutant.Apply(); err != nil {
-		return m.discard(workerName, fmt.Errorf("apply mutation at %s: %w", m.mutant.Position(), err))
+		return report.Execution{}, m.discard(workerName, fmt.Errorf("apply mutation at %s: %w", m.mutant.Position(), err))
 	}
 
-	status, runErr := m.runTests(ctx, rootDir)
+	status, exec, runErr := m.runTests(ctx, rootDir)
 	if runErr != nil {
 		runErr = fmt.Errorf("run tests of mutation at %s: %w", m.mutant.Position(), runErr)
 	}
@@ -255,18 +257,18 @@ func (m *mutantExecutor) execute(ctx context.Context, workerName string) error {
 	if err := m.mutant.Rollback(); err != nil {
 		restoreErr := fmt.Errorf("restore mutation at %s: %w", m.mutant.Position(), err)
 
-		return m.discard(workerName, errors.Join(runErr, restoreErr))
+		return report.Execution{}, m.discard(workerName, errors.Join(runErr, restoreErr))
 	}
 
 	if runErr != nil {
-		return runErr
+		return report.Execution{}, runErr
 	}
 
 	if ctx.Err() == nil {
 		m.mutant.SetStatus(status)
 	}
 
-	return nil
+	return exec, nil
 }
 
 // discard removes the working directory of workerName and returns cause
@@ -296,10 +298,10 @@ func (m *mutantExecutor) discard(workerName string, cause error) error {
 // an infrastructure failure is never reported as a passing mutant. A test
 // run that a signal from outside Gremlins terminated is such an error: the
 // tests gave no result, so the run is not KILLED and not NOT VIABLE.
-func (m *mutantExecutor) runTests(ctx context.Context, rootDir string) (mutator.Status, error) {
+func (m *mutantExecutor) runTests(ctx context.Context, rootDir string) (mutator.Status, report.Execution, error) {
 	release, err := m.memory.reserve(ctx)
 	if err != nil {
-		return 0, err
+		return 0, report.Execution{}, err
 	}
 	defer release()
 
@@ -328,30 +330,31 @@ func (m *mutantExecutor) runTests(ctx context.Context, rootDir string) (mutator.
 	start := time.Now()
 	usage, err := process.RunBounded(cmd, m.memory.limit)
 	elapsed := time.Since(start)
+	execInfo := executionForRun(report.ExecutionGoTest, elapsed, run)
 
 	if usage.OverLimit {
-		return mutator.MemoryError, nil
+		return mutator.MemoryError, execInfo, nil
 	}
 	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-		return mutator.TimedOut, nil
+		return mutator.TimedOut, execInfo, nil
 	}
 
 	var exitErr *exec.ExitError
 	if errors.As(err, &exitErr) {
 		status, err := getTestFailedStatus(exitErr, markers, signals)
 		if err != nil {
-			return 0, fmt.Errorf("failed to run tests for %s: %w", key, err)
+			return 0, report.Execution{}, fmt.Errorf("failed to run tests for %s: %w", key, err)
 		}
 
-		return status, nil
+		return status, execInfo, nil
 	}
 
 	if err != nil {
-		return 0, fmt.Errorf("failed to run tests for %s: %w", key, err)
+		return 0, report.Execution{}, fmt.Errorf("failed to run tests for %s: %w", key, err)
 	}
 	m.timeouts.record(key, elapsed)
 
-	return mutator.Lived, nil
+	return mutator.Lived, execInfo, nil
 }
 
 // testRun returns the test run of the mutant and its timeout key. Integration

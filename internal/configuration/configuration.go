@@ -43,6 +43,8 @@ const (
 	UnleashDescartesKey           = "unleash.descartes"
 	UnleashOutputStatusesKey      = "unleash.output-statuses"
 	UnleashOutputKey              = "unleash.output"
+	UnleashOutputFormatKey        = "unleash.output-format"
+	UnleashOutputEditTextKey      = "unleash.output-edit-text"
 	UnleashHTMLReportKey          = "unleash.html-report"
 	UnleashTagsKey                = "unleash.tags"
 	UnleashCoverPkgKey            = "unleash.coverpkg"
@@ -66,6 +68,12 @@ const (
 	UnleashThresholdEfficacyKey   = "unleash.threshold.efficacy"
 	UnleashThresholdMCoverageKey  = "unleash.threshold.mutant-coverage"
 	UnleashOutputDiffStatusesKey  = "unleash.output-diff-statuses"
+)
+
+// Supported values of UnleashOutputFormatKey.
+const (
+	OutputFormatJSON   = "json"
+	OutputFormatJSONV1 = "json-v1"
 )
 
 const (
@@ -283,6 +291,7 @@ func Validate() error {
 		!invalid[UnleashCoveragePeakMemoryKey] {
 		errs = append(errs, checkCoverageProfile()...)
 	}
+	errs = append(errs, checkOutputSettings(invalid)...)
 
 	return errors.Join(errs...)
 }
@@ -321,6 +330,50 @@ func checkCoverageProfile() []error {
 	return errs
 }
 
+// checkOutputSettings checks the JSON output format and edit-text settings
+// together. A non-default output format requires an output path, and edit text
+// requires both an output path and json-v1.
+func checkOutputSettings(invalid map[string]bool) []error {
+	format := OutputFormatJSON
+	if viper.Get(UnleashOutputFormatKey) != nil {
+		format = viper.GetString(UnleashOutputFormatKey)
+	}
+	output := viper.GetString(UnleashOutputKey)
+	var errs []error
+	if !invalid[UnleashOutputKey] && !invalid[UnleashOutputFormatKey] &&
+		format != OutputFormatJSON && output == "" {
+		errs = append(errs, invalidValue(UnleashOutputFormatKey, fmt.Errorf("%q needs %s", format, UnleashOutputKey)))
+	}
+	if !invalid[UnleashOutputKey] && !invalid[UnleashOutputFormatKey] && !invalid[UnleashOutputEditTextKey] &&
+		viper.GetBool(UnleashOutputEditTextKey) {
+		if output == "" {
+			errs = append(errs, invalidValue(UnleashOutputEditTextKey, fmt.Errorf("it needs %s", UnleashOutputKey)))
+		}
+		if format != OutputFormatJSONV1 {
+			errs = append(errs, invalidValue(UnleashOutputEditTextKey, fmt.Errorf(
+				"it needs %s=%q", UnleashOutputFormatKey, OutputFormatJSONV1,
+			)))
+		}
+	}
+
+	return errs
+}
+
+func checkOutputFormat(v any) error {
+	if !isScalar(v) {
+		return fmt.Errorf("%v (%T) is not a string", v, v)
+	}
+	switch s := fmt.Sprint(v); s {
+	case OutputFormatJSON, OutputFormatJSONV1:
+		return nil
+	default:
+		return fmt.Errorf(
+			"%q is not a supported output format; use %q or %q",
+			s, OutputFormatJSON, OutputFormatJSONV1,
+		)
+	}
+}
+
 // typedKeys returns the value check of each configuration key that has a
 // fixed value type.
 func typedKeys() map[string]func(any) error {
@@ -330,6 +383,8 @@ func typedKeys() map[string]func(any) error {
 		UnleashDescartesKey:           checkBool,
 		UnleashOutputStatusesKey:      checkString,
 		UnleashOutputKey:              checkString,
+		UnleashOutputFormatKey:        checkOutputFormat,
+		UnleashOutputEditTextKey:      checkBool,
 		UnleashHTMLReportKey:          checkString,
 		UnleashTagsKey:                checkString,
 		UnleashCoverPkgKey:            checkString,

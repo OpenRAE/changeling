@@ -507,7 +507,7 @@ Use the flag or `.gremlins.yaml` when an expression contains whitespace.
 An empty expression or an expression that does not compile stops the run before coverage with exit code 1.
 
 Non-matching files have no mutants, so the [thresholds](#threshold-efficacy) score only the selected mutants.
-When no mutant matches, Gremlins checks no threshold and writes no new [output file](#output).
+When no mutant matches, Gremlins checks no threshold, writes no legacy [output file](#output), and writes an empty [`json-v1`](#output-format) file.
 Coverage, package type loading, [test selection](#test-selection), and [cross-package testing](#cross-package-testing) still use their normal package scope.
 
 ### Include functions
@@ -539,7 +539,7 @@ Gremlins still checks all `//gremlins:` directives in each retained file.
 In `GREMLINS_UNLEASH_INCLUDE_FUNCTIONS`, separate expressions with spaces.
 An empty expression or an expression that does not compile stops the run before coverage with exit code 1.
 The [thresholds](#threshold-efficacy) score only the selected mutants.
-When no mutant matches, Gremlins checks no threshold and writes no new [output file](#output).
+When no mutant matches, Gremlins checks no threshold, writes no legacy [output file](#output), and writes an empty [`json-v1`](#output-format) file.
 
 ### Increment decrement
 
@@ -645,7 +645,10 @@ If Gremlins cannot create or write the file, the command fails with exit code 1.
 
 The configuration file of the project can set this path and the [HTML report](#html-report) path to any location.
 Gremlins trusts the configuration file of the project, as it trusts the tests of the project that it runs.
-When the run has no mutants, Gremlins does not write the file, and an old file stays.
+[`--output-format`](#output-format) selects the JSON format (`json` by default, or `json-v1`).
+With the default `json` format, Gremlins writes no file when the run finds no mutants, and an old file stays.
+With `json-v1`, Gremlins writes a fresh empty report when the run finds no mutants.
+Cancelled or failed runs write no report in either format, so tools must check the process exit code.
 
 ```shell
 gremlins unleash --output=output.json
@@ -707,8 +710,256 @@ Columns count bytes from the start of the line, and the first column is 1.
 | A `break` or `continue` | Only the keyword, without the label. |
 | An [extreme mutation](../../mutations/index.md#descartes-extreme-mutations) of a function | The full function, from the `func` keyword to the closing brace. |
 
-A `//line` directive changes the reported position.
+A `//line` directive changes the reported position in the default `json` format.
 When a directive in a function puts its end in a different file or before its start, `end_line` and `end_column` are 0.
+
+### Output format
+
+:material-flag: `--output-format` · :material-sign-direction: Default: `json`
+
+Selects the JSON format written to [`--output`](#output).
+The allowed values are `json` (the default legacy format) and `json-v1`.
+Gremlins stops before coverage with exit code 1 when the format is unknown or when `json-v1` has no `--output` path.
+
+```shell
+gremlins unleash --output=report.json --output-format=json-v1
+```
+
+`json-v1` conforms to the [JSON report v1 schema](../../../schema/report-v1.json) (`schema_version: 1`).
+Gremlins writes `json-v1` files with owner-only access (`0600` before `umask` on Unix; inherited directory ACLs on Windows).
+Before Gremlins writes `json-v1`, it rejects symbolic links, non-regular files, and aliases of `--html-report`.
+It also rejects reported source files, `go.mod`, `go.sum`, and existing `.go` files, including on empty runs.
+When a successful run selects zero mutants, Gremlins replaces `--output` with a fresh empty `json-v1` report.
+
+| Field | Value |
+| --- | --- |
+| `schema_version` | Always `1` for `json-v1`. |
+| `go_module` | The declared module path from `go.mod`. |
+| `elapsed_seconds` | Total discovery and execution time, in seconds. |
+| `scope` | Effective selection and requested execution modes: module-relative `scan_dir`, `include_files`, `include_functions`, `exclude_files`, enabled `mutation_types`, `diff`, `tags`, `cover_packages`, `dry_run`, `descartes`, `integration`, `schemata`, `test_selection`, and `cross_package`. |
+| `assessment` | Quality-gate result: `state` (`passed`, `failed`, or `not_assessed`), fixed `reason`, `test_efficacy_percent`, `mutations_coverage_percent`, and configured `thresholds`. |
+| `counts` | Explicit counts for all statuses (`killed`, `lived`, `not_covered`, `timed_out`, `memory_error`, `not_viable`, `skipped`, `equivalent`, `runnable`) and `total`. |
+| `mutants` | Ordered mutant records. Empty runs emit `[]`. |
+
+#### Assessment states and reason codes
+
+Gremlins writes the `json-v1` file before it exits with a threshold failure (exit codes 10 and 11).
+
+| `state` | `reason` | Condition |
+| --- | --- | --- |
+| `passed` | `thresholds_met` | At least one threshold is above `0`, and the run meets all active thresholds. |
+| `passed` | `no_thresholds_configured` | The run is assessed, and both thresholds are `0`. |
+| `failed` | `efficacy_below_threshold` | Test efficacy is below `--threshold-efficacy` (exit code 10). |
+| `failed` | `mutations_coverage_below_threshold` | Mutant coverage is below `--threshold-mcover` (exit code 11). |
+| `not_assessed` | `empty_selection` | Zero mutants matched (`test_efficacy_percent` and `mutations_coverage_percent` are `null`). |
+| `not_assessed` | `dry_run` | `--dry-run` is active (`test_efficacy_percent` is `null`). |
+| `not_assessed` | `only_skipped_or_equivalent` | Every selected mutant is `SKIPPED` or `EQUIVALENT`. |
+
+#### Mutant records and persistent IDs
+
+Each object in `mutants` has these fields:
+
+| Field | Value |
+| --- | --- |
+| `id` | Persistent SHA-256 identifier (`gremlins-mutant-v1:<hex>`). |
+| `type` | Public mutation type name. |
+| `file` | Slash-separated physical file path relative to the module root. `//line` directives do not change it. |
+| `function` | Containing function (`Name`) or method (`Type.Method`), or `null` outside a function declaration. |
+| `range` | Physical coordinates (`//line` ignored): one-based `start_line`, `start_column`, `end_line`, `end_column` (byte columns, exclusive end) and zero-based `start_offset`, `end_offset`. |
+| `status` | Public Gremlins [mutant status](#mutant-statuses). |
+| `execution_method` | Actual runner used: `go_test` (including schemata fallbacks), `schemata`, or `none`. |
+| `elapsed_seconds` | Measured duration of the mutant test process (including build time on `go_test`), or `null` when `execution_method` is `none`. |
+| `test_selection` | `mode` (`selected`, `whole_suites`, `not_run`, or `unknown`), final `packages` scope, and selected `tests` names. |
+| `edit` | Optional object added only with [`--output-edit-text`](#output-edit-text). |
+
+Default `json-v1` records omit full source code, unified diffs, child test output, host paths, and free-text annotation reasons.
+
+Gremlins derives `id` from the module path, module-relative physical file, original byte range, original range SHA-256, mutation type, and semantic edit.
+The ID stays the same across worker completion order, scan subdirectories, and test-only edits.
+Different mutation types or edits at one source site have different IDs.
+The ID changes when edits change the module path, physical file path, production byte offsets, original range bytes, or mutation edit.
+
+#### Populated json-v1 example
+
+```json
+{
+  "schema_version": 1,
+  "go_module": "example.com/quickstart",
+  "elapsed_seconds": 0.42,
+  "scope": {
+    "scan_dir": ".",
+    "include_files": [],
+    "include_functions": [],
+    "exclude_files": [],
+    "mutation_types": [
+      "ARITHMETIC_BASE",
+      "CONDITIONALS_BOUNDARY",
+      "CONDITIONALS_NEGATION"
+    ],
+    "diff": "",
+    "tags": [],
+    "cover_packages": [],
+    "dry_run": false,
+    "descartes": false,
+    "integration": false,
+    "schemata": true,
+    "test_selection": true,
+    "cross_package": false
+  },
+  "assessment": {
+    "state": "passed",
+    "reason": "thresholds_met",
+    "test_efficacy_percent": 100,
+    "mutations_coverage_percent": 100,
+    "thresholds": {
+      "efficacy_percent": 80,
+      "mutations_coverage_percent": 80
+    }
+  },
+  "counts": {
+    "total": 2,
+    "killed": 2,
+    "lived": 0,
+    "not_covered": 0,
+    "timed_out": 0,
+    "memory_error": 0,
+    "not_viable": 0,
+    "skipped": 0,
+    "equivalent": 0,
+    "runnable": 0
+  },
+  "mutants": [
+    {
+      "id": "gremlins-mutant-v1:8c70a35cd2626d4aec3b0d4d2a9bcb3b5ac6b171e05ac7ab1110f1f7e8a1b1a7",
+      "type": "CONDITIONALS_BOUNDARY",
+      "file": "discount.go",
+      "function": "Price",
+      "range": {
+        "start_line": 6,
+        "start_column": 11,
+        "start_offset": 72,
+        "end_line": 6,
+        "end_column": 13,
+        "end_offset": 74
+      },
+      "status": "KILLED",
+      "execution_method": "schemata",
+      "elapsed_seconds": 0.003,
+      "test_selection": {
+        "mode": "selected",
+        "packages": [
+          "example.com/quickstart"
+        ],
+        "tests": [
+          "example.com/quickstart.TestPrice"
+        ]
+      }
+    },
+    {
+      "id": "gremlins-mutant-v1:3e5a9574e162ca602efaa6f51109c3b659344903f039c576e57a0d2d70b7db50",
+      "type": "CONDITIONALS_NEGATION",
+      "file": "discount.go",
+      "function": "Price",
+      "range": {
+        "start_line": 6,
+        "start_column": 11,
+        "start_offset": 72,
+        "end_line": 6,
+        "end_column": 13,
+        "end_offset": 74
+      },
+      "status": "KILLED",
+      "execution_method": "schemata",
+      "elapsed_seconds": 0.002,
+      "test_selection": {
+        "mode": "selected",
+        "packages": [
+          "example.com/quickstart"
+        ],
+        "tests": [
+          "example.com/quickstart.TestPrice"
+        ]
+      }
+    }
+  ]
+}
+```
+
+#### Empty json-v1 example
+
+```json
+{
+  "schema_version": 1,
+  "go_module": "example.com/quickstart",
+  "elapsed_seconds": 0.01,
+  "scope": {
+    "scan_dir": "internal/store",
+    "include_files": [],
+    "include_functions": [
+      "^Archive$"
+    ],
+    "exclude_files": [],
+    "mutation_types": [
+      "ARITHMETIC_BASE"
+    ],
+    "diff": "origin/dev",
+    "tags": [],
+    "cover_packages": [],
+    "dry_run": false,
+    "descartes": false,
+    "integration": false,
+    "schemata": false,
+    "test_selection": false,
+    "cross_package": false
+  },
+  "assessment": {
+    "state": "not_assessed",
+    "reason": "empty_selection",
+    "test_efficacy_percent": null,
+    "mutations_coverage_percent": null,
+    "thresholds": {
+      "efficacy_percent": 80,
+      "mutations_coverage_percent": 80
+    }
+  },
+  "counts": {
+    "total": 0,
+    "killed": 0,
+    "lived": 0,
+    "not_covered": 0,
+    "timed_out": 0,
+    "memory_error": 0,
+    "not_viable": 0,
+    "skipped": 0,
+    "equivalent": 0,
+    "runnable": 0
+  },
+  "mutants": []
+}
+```
+
+### Output edit text
+
+:material-flag: `--output-edit-text` · :material-sign-direction: Default: `false`
+
+Adds an `edit` object to each mutant record in [`--output-format=json-v1`](#output-format).
+This flag requires [`--output`](#output) and `--output-format=json-v1`; other combinations stop before coverage with exit code 1.
+
+```shell
+gremlins unleash --output=report.json --output-format=json-v1 --output-edit-text
+```
+
+The `edit` object contains `kind`, `original` (the original bytes in `range`), and `replacement`:
+
+| `kind` | Meaning |
+| --- | --- |
+| `replace_token` | Replaces the operator or keyword in `original` with the `replacement` token (for example, `>=` to `>`). |
+| `double_negation` | Rewrites the unary `!` operator (`original: "!"`) to `!!` (`replacement: "!!"`). |
+| `add_return` | Inserts the `replacement` return statement (for example, `return 0, nil`) at the start of the function body in `original`. |
+
+!!! warning "Edit text contains source code"
+    For extreme function mutations (`add_return`), `original` holds the full function declaration text.
+    Protect a report generated with `--output-edit-text` as source code.
 
 ### Remove self-assignments
 
