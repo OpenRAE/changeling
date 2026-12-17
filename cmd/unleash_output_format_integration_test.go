@@ -121,10 +121,9 @@ func TestFeatureUnleashWritesJSONV1PopulatedAndEmptyReportsEndToEnd(t *testing.T
 		t.Fatalf("root report counts/mutants = %+v / %d, want 1 killed mutant", rootRep.Counts, len(rootRep.Mutants))
 	}
 	m := rootRep.Mutants[0]
-	if !strings.HasPrefix(m.ID, "gremlins-mutant-v1:") || m.File != "sub/calc.go" ||
-		m.Function == nil || *m.Function != "Add" || m.ExecutionMethod != "go_test" ||
-		m.ElapsedSeconds == nil || m.Edit == nil || m.Edit.Original != "+" || m.Edit.Replacement != "-" {
-		t.Errorf("unexpected populated mutant record: %+v", m)
+	assertPopulatedCLIMutant(t, m.ID, m.File, m.ExecutionMethod, m.Function, m.ElapsedSeconds)
+	if m.Edit == nil || m.Edit.Original != "+" || m.Edit.Replacement != "-" {
+		t.Errorf("unexpected populated mutant edit: %+v", m.Edit)
 	}
 
 	// 2. Subdirectory scan with schemata and test-selection must yield the exact same mutant ID.
@@ -139,7 +138,10 @@ func TestFeatureUnleashWritesJSONV1PopulatedAndEmptyReportsEndToEnd(t *testing.T
 		t.Errorf("subdirectory scan mutant = %+v, want stable ID %s", subRep.Mutants, m.ID)
 	}
 	if subRep.Scope.ScanDir != "sub" || subRep.Mutants[0].Edit != nil {
-		t.Errorf("subdirectory scope/edit = %q / %+v, want scan_dir 'sub' and nil edit", subRep.Scope.ScanDir, subRep.Mutants[0].Edit)
+		t.Errorf(
+			"subdirectory scope/edit = %q / %+v, want scan_dir 'sub' and nil edit",
+			subRep.Scope.ScanDir, subRep.Mutants[0].Edit,
+		)
 	}
 
 	// 3. Empty selection overwrites the previous populated report at outFile.
@@ -149,8 +151,23 @@ func TestFeatureUnleashWritesJSONV1PopulatedAndEmptyReportsEndToEnd(t *testing.T
 		"--include-functions", "^NoSuchFunction$",
 		modDir,
 	)
-	if emptyRep.Counts.Total != 0 || len(emptyRep.Mutants) != 0 ||
-		emptyRep.Assessment.State != "not_assessed" || emptyRep.Assessment.Reason != "empty_selection" {
-		t.Errorf("empty selection report did not replace previous artifact: %+v", emptyRep)
+	if emptyRep.Counts.Total != 0 || len(emptyRep.Mutants) != 0 {
+		t.Errorf("empty selection counts/mutants = %+v / %d, want 0", emptyRep.Counts, len(emptyRep.Mutants))
+	}
+	if emptyRep.Assessment.State != "not_assessed" || emptyRep.Assessment.Reason != "empty_selection" {
+		t.Errorf("empty selection assessment = %+v, want not_assessed/empty_selection", emptyRep.Assessment)
+	}
+}
+
+func assertPopulatedCLIMutant(t *testing.T, id, file, method string, fn *string, elapsed *float64) {
+	t.Helper()
+	if !strings.HasPrefix(id, "gremlins-mutant-v1:") || file != "sub/calc.go" {
+		t.Errorf("populated mutant id/file = %q / %q", id, file)
+	}
+	if fn == nil || *fn != "Add" {
+		t.Errorf("populated mutant function = %v, want Add", fn)
+	}
+	if method != "go_test" || elapsed == nil {
+		t.Errorf("populated mutant execution = %q / %v, want go_test with elapsed", method, elapsed)
 	}
 }

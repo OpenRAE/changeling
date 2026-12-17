@@ -288,6 +288,41 @@ func TestFeatureTestBinaryArgs(t *testing.T) {
 	}
 }
 
+type runBinaryCase struct {
+	command execContext
+	wantErr error
+	timeout time.Duration
+	want    mutator.Status
+	missing bool
+	sample  bool
+}
+
+func assertRunBinaryCase(t *testing.T, tc runBinaryCase) {
+	t.Helper()
+	d := MutantExecutorDealer{
+		memory:         memoryPlan{limit: 50 << 20, slots: make(chan struct{}, 1)},
+		schemaTimeouts: newTimeoutPlan(tc.timeout, 0, 1, 0, true),
+		execContext:    tc.command,
+	}
+	got, elapsed, err := d.runBinary(context.Background(), "p", "bin", t.TempDir(), os.Environ(), nil)
+	if tc.missing {
+		if err == nil {
+			t.Errorf("runBinary() = %s, nil; want the error of a binary that does not start", got)
+		}
+
+		return
+	}
+	if err == nil && elapsed < 0 {
+		t.Errorf("runBinary() elapsed = %v, want non-negative duration", elapsed)
+	}
+	if !errors.Is(err, tc.wantErr) || got != tc.want {
+		t.Errorf("runBinary() = %s, %v; want %s, %v", got, err, tc.want, tc.wantErr)
+	}
+	if sampled := d.schemaTimeouts.samples["p"] > 0; sampled != tc.sample {
+		t.Errorf("timeout sample recorded: %v, want %v", sampled, tc.sample)
+	}
+}
+
 // TestFeatureRunBinaryClassifies runs stand-ins for a test binary and requires each
 // classified as runTests classifies a go test run.
 func TestFeatureRunBinaryClassifies(t *testing.T) {
@@ -298,61 +333,30 @@ func TestFeatureRunBinaryClassifies(t *testing.T) {
 	// Each case but times_out has a timeout far beyond its run, which a
 	// loaded machine can slow down.
 	const long = time.Minute
-	cases := map[string]struct {
-		command execContext
-		wantErr error
-		timeout time.Duration
-		want    mutator.Status
-		missing bool
-		sample  bool
-	}{
-		"passes": {timeout: long, want: mutator.Lived, sample: true, command: func(ctx context.Context, _ string, _ ...string) *exec.Cmd {
-			return exec.CommandContext(ctx, "/bin/sh", "-c", "exit 0")
-		}},
-		"fails": {timeout: long, want: mutator.Killed, command: func(ctx context.Context, _ string, _ ...string) *exec.Cmd {
-			return exec.CommandContext(ctx, "/bin/sh", "-c", "exit 1")
-		}},
-		"panics": {timeout: long, want: mutator.Killed, command: func(ctx context.Context, _ string, _ ...string) *exec.Cmd {
-			return exec.CommandContext(ctx, "/bin/sh", "-c", "exit 2")
-		}},
-		// A signal from outside Gremlins gives no result (issue #253).
+	cases := map[string]runBinaryCase{
+		"passes":     {timeout: long, want: mutator.Lived, sample: true, command: shellCommand("exit 0")},
+		"fails":      {timeout: long, want: mutator.Killed, command: shellCommand("exit 1")},
+		"panics":     {timeout: long, want: mutator.Killed, command: shellCommand("exit 2")},
 		"signalled":  {timeout: long, wantErr: errSignaled, command: shellCommand("kill -KILL $$")},
 		"terminated": {timeout: long, wantErr: errSignaled, command: shellCommand("kill -TERM $$")},
-		"times_out": {timeout: time.Second, want: mutator.TimedOut, command: func(ctx context.Context, _ string, _ ...string) *exec.Cmd {
-			return exec.CommandContext(ctx, "/bin/sh", "-c", "sleep 30")
-		}},
-		"over_memory": {timeout: long, want: mutator.MemoryError, command: func(ctx context.Context, _ string, _ ...string) *exec.Cmd {
-			return exec.CommandContext(ctx, "/bin/sh", "-c", `x=$(head -c 200000000 /dev/zero | tr '\0' a); sleep 5`)
-		}},
-		"no_binary": {timeout: long, missing: true, command: func(ctx context.Context, _ string, _ ...string) *exec.Cmd {
-			return exec.CommandContext(ctx, "/nonexistent/gremlins-test-binary")
-		}},
+		"times_out":  {timeout: time.Second, want: mutator.TimedOut, command: shellCommand("sleep 30")},
+		"over_memory": {
+			timeout: long,
+			want:    mutator.MemoryError,
+			command: shellCommand(`x=$(head -c 200000000 /dev/zero | tr '\0' a); sleep 5`),
+		},
+		"no_binary": {
+			timeout: long,
+			missing: true,
+			command: func(ctx context.Context, _ string, _ ...string) *exec.Cmd {
+				return exec.CommandContext(ctx, "/nonexistent/gremlins-test-binary")
+			},
+		},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			d := MutantExecutorDealer{
-				memory:         memoryPlan{limit: 50 << 20, slots: make(chan struct{}, 1)},
-				schemaTimeouts: newTimeoutPlan(tc.timeout, 0, 1, 0, true),
-				execContext:    tc.command,
-			}
-			got, elapsed, err := d.runBinary(context.Background(), "p", "bin", t.TempDir(), os.Environ(), nil)
-			if tc.missing {
-				if err == nil {
-					t.Errorf("runBinary() = %s, nil; want the error of a binary that does not start", got)
-				}
-
-				return
-			}
-			if err == nil && elapsed < 0 {
-				t.Errorf("runBinary() elapsed = %v, want non-negative duration", elapsed)
-			}
-			if !errors.Is(err, tc.wantErr) || got != tc.want {
-				t.Errorf("runBinary() = %s, %v; want %s, %v", got, err, tc.want, tc.wantErr)
-			}
-			if sampled := d.schemaTimeouts.samples["p"] > 0; sampled != tc.sample {
-				t.Errorf("timeout sample recorded: %v, want %v", sampled, tc.sample)
-			}
+			assertRunBinaryCase(t, tc)
 		})
 	}
 }

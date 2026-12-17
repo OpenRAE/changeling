@@ -84,9 +84,18 @@ func durPtr(d time.Duration) *time.Duration {
 	return &d
 }
 
+func noneExecution() report.Execution {
+	return report.Execution{
+		Method:        report.ExecutionNone,
+		TestSelection: report.TestSelection{Mode: report.SelectionNotRun},
+	}
+}
+
 func sampleCompleted(
-	idSeed, modFile string, fn *string, startOff, endOff int, mt mutator.Type, st mutator.Status, exec report.Execution,
+	idSeed, modFile string, fn *string, offsets [2]int, mt mutator.Type, st mutator.Status, exec report.Execution,
 ) report.Completed {
+	startOff, endOff := offsets[0], offsets[1]
+
 	return report.Completed{
 		ID:               testMutantID(idSeed),
 		ModuleFile:       modFile,
@@ -114,52 +123,90 @@ func sampleCompleted(
 	}
 }
 
-func TestFeatureJSONV1MatchesSchemaAcrossAllStatusesAndTypes(t *testing.T) {
-	statuses := allStatuses()
+func sampleFunctionForIndex(i int) *string {
+	switch i % 3 {
+	case 0:
+		return strPtr("Compute")
+	case 1:
+		return strPtr("Cache.Get")
+	default:
+		return nil
+	}
+}
+
+func sampleExecutionForStatus(st mutator.Status, i int) report.Execution {
+	switch st {
+	case mutator.Killed, mutator.NotViable, mutator.TimedOut:
+		return report.Execution{
+			Method:  report.ExecutionGoTest,
+			Elapsed: durPtr(time.Duration(i) * time.Millisecond),
+			TestSelection: report.TestSelection{
+				Mode:     report.SelectionSelected,
+				Packages: []string{"example.com/mod/pkg"},
+				Tests:    []string{"example.com/mod/pkg.TestCase"},
+			},
+		}
+	case mutator.Lived, mutator.MemoryError:
+		return report.Execution{
+			Method:  report.ExecutionSchemata,
+			Elapsed: durPtr(0),
+			TestSelection: report.TestSelection{
+				Mode:     report.SelectionWholeSuites,
+				Packages: []string{"example.com/mod/pkg"},
+			},
+		}
+	case mutator.NotCovered, mutator.Runnable, mutator.Skipped, mutator.Equivalent:
+		return noneExecution()
+	default:
+		return noneExecution()
+	}
+}
+
+func buildAllStatusAndTypeMutants(statuses []mutator.Status) ([]report.Completed, int) {
 	count := max(len(statuses), len(mutator.Types))
-	var mutants []report.Completed
+	mutants := make([]report.Completed, 0, count)
 	for i := count - 1; i >= 0; i-- {
 		st := statuses[i%len(statuses)]
 		mt := mutator.Types[i%len(mutator.Types)]
-		var fn *string
-		switch i % 3 {
-		case 0:
-			fn = strPtr("Compute")
-		case 1:
-			fn = strPtr("Cache.Get")
-		}
-		exec := report.Execution{
-			Method:        report.ExecutionNone,
-			TestSelection: report.TestSelection{Mode: report.SelectionNotRun},
-		}
-		switch st {
-		case mutator.Killed, mutator.NotViable, mutator.TimedOut:
-			exec = report.Execution{
-				Method:  report.ExecutionGoTest,
-				Elapsed: durPtr(time.Duration(i) * time.Millisecond),
-				TestSelection: report.TestSelection{
-					Mode:     report.SelectionSelected,
-					Packages: []string{"example.com/mod/pkg"},
-					Tests:    []string{"example.com/mod/pkg.TestCase"},
-				},
-			}
-		case mutator.Lived, mutator.MemoryError:
-			exec = report.Execution{
-				Method:  report.ExecutionSchemata,
-				Elapsed: durPtr(0),
-				TestSelection: report.TestSelection{
-					Mode:     report.SelectionWholeSuites,
-					Packages: []string{"example.com/mod/pkg"},
-				},
-			}
-		case mutator.NotCovered, mutator.Runnable, mutator.Skipped, mutator.Equivalent:
-		}
+		fn := sampleFunctionForIndex(i)
+		exec := sampleExecutionForStatus(st, i)
 		file := fmt.Sprintf("pkg/f%02d.go", i/2)
 		startOff := (i % 2) * 10
-		m := sampleCompleted(fmt.Sprintf("m-%d", i), file, fn, startOff, startOff+2, mt, st, exec)
+		m := sampleCompleted(fmt.Sprintf("m-%d", i), file, fn, [2]int{startOff, startOff + 2}, mt, st, exec)
 		m.Edit = &report.EditText{Kind: report.EditReplaceToken, Original: ">=", Replacement: ">"}
 		mutants = append(mutants, m)
 	}
+
+	return mutants, count
+}
+
+func assertPhysicalMutantOrder(t *testing.T, mutants []internal.V1Mutant) {
+	t.Helper()
+	for i := 1; i < len(mutants); i++ {
+		prev, cur := mutants[i-1], mutants[i]
+		if prev.File > cur.File || (prev.File == cur.File && prev.Range.StartOffset > cur.Range.StartOffset) {
+			t.Errorf("mutants[%d] (%s:%d) out of physical order after (%s:%d)",
+				i, cur.File, cur.Range.StartOffset, prev.File, prev.Range.StartOffset)
+		}
+	}
+}
+
+func assertOwnerOnlyUnixMode(t *testing.T, output string) {
+	t.Helper()
+	if os.PathSeparator != '/' {
+		return
+	}
+	info, err := os.Stat(output)
+	if err != nil {
+		t.Fatalf("stat output: %v", err)
+	}
+	if mode := info.Mode().Perm(); mode&0o077 != 0 {
+		t.Errorf("json-v1 mode = %o, want no group/other access", mode)
+	}
+}
+
+func TestFeatureJSONV1MatchesSchemaAcrossAllStatusesAndTypes(t *testing.T) {
+	mutants, count := buildAllStatusAndTypeMutants(allStatuses())
 
 	output := filepath.Join(t.TempDir(), "report-v1.json")
 	isolateConfig(t)
@@ -195,11 +242,10 @@ func TestFeatureJSONV1MatchesSchemaAcrossAllStatusesAndTypes(t *testing.T) {
 	}
 	validateAgainstReportV1Schema(t, raw)
 
-	if bytes.Contains(raw, []byte("secret reviewer comment")) ||
-		bytes.Contains(raw, []byte("confidential source")) ||
-		bytes.Contains(raw, []byte(`"edit"`)) ||
-		bytes.Contains(raw, []byte("equivalent_reason")) {
-		t.Errorf("default json-v1 payload leaked sensitive or excluded fields:\n%s", raw)
+	for _, forbidden := range []string{"secret reviewer comment", "confidential source", `"edit"`, "equivalent_reason"} {
+		if bytes.Contains(raw, []byte(forbidden)) {
+			t.Errorf("default json-v1 payload leaked %q:\n%s", forbidden, raw)
+		}
 	}
 
 	var got internal.V1Report
@@ -215,37 +261,35 @@ func TestFeatureJSONV1MatchesSchemaAcrossAllStatusesAndTypes(t *testing.T) {
 	if sum != got.Counts.Total {
 		t.Errorf("sum of status counts = %d, want counts.total %d", sum, got.Counts.Total)
 	}
-	for i := 1; i < len(got.Mutants); i++ {
-		prev, cur := got.Mutants[i-1], got.Mutants[i]
-		if prev.File > cur.File || (prev.File == cur.File && prev.Range.StartOffset > cur.Range.StartOffset) {
-			t.Errorf("mutants[%d] (%s:%d) out of physical order after (%s:%d)",
-				i, cur.File, cur.Range.StartOffset, prev.File, prev.Range.StartOffset)
-		}
-	}
-
-	if os.PathSeparator == '/' {
-		info, statErr := os.Stat(output)
-		if statErr != nil {
-			t.Fatalf("stat output: %v", statErr)
-		}
-		if mode := info.Mode().Perm(); mode&0o077 != 0 {
-			t.Errorf("json-v1 mode = %o, want no group/other access", mode)
-		}
-	}
+	assertPhysicalMutantOrder(t, got.Mutants)
+	assertOwnerOnlyUnixMode(t, output)
 }
 
 func TestFeatureJSONV1IncludesEditTextOnlyWhenRequested(t *testing.T) {
-	exec := report.Execution{Method: report.ExecutionNone, TestSelection: report.TestSelection{Mode: report.SelectionNotRun}}
-	m1 := sampleCompleted("tok", v1TestFile, strPtr("F"), 10, 12, mutator.ConditionalsBoundary, mutator.NotCovered, exec)
+	exec := noneExecution()
+	m1 := sampleCompleted(
+		"tok", v1TestFile, strPtr("F"), [2]int{10, 12},
+		mutator.ConditionalsBoundary, mutator.NotCovered, exec,
+	)
 	m1.Edit = &report.EditText{Kind: report.EditReplaceToken, Original: ">=", Replacement: ">"}
-	m2 := sampleCompleted("neg", v1TestFile, strPtr("F"), 20, 21, mutator.InvertLogical, mutator.NotCovered, exec)
+	m2 := sampleCompleted(
+		"neg", v1TestFile, strPtr("F"), [2]int{20, 21},
+		mutator.InvertLogical, mutator.NotCovered, exec,
+	)
 	m2.Edit = &report.EditText{Kind: report.EditDoubleNegation, Original: "!", Replacement: "!!"}
-	m3 := sampleCompleted("ext", v1TestFile, strPtr("F"), 0, 27, mutator.ExtremeZero, mutator.NotCovered, exec)
+	m3 := sampleCompleted(
+		"ext", v1TestFile, strPtr("F"), [2]int{0, 27},
+		mutator.ExtremeZero, mutator.NotCovered, exec,
+	)
 	m3.Range = report.Range{
 		StartLine: 1, StartColumn: 1, StartOffset: 0,
 		EndLine: 3, EndColumn: 2, EndOffset: 27,
 	}
-	m3.Edit = &report.EditText{Kind: report.EditAddReturn, Original: "func F() int {\n\treturn 2\n}", Replacement: "return 0"}
+	m3.Edit = &report.EditText{
+		Kind:        report.EditAddReturn,
+		Original:    "func F() int {\n\treturn 2\n}",
+		Replacement: "return 0",
+	}
 
 	output := filepath.Join(t.TempDir(), "edit.json")
 	isolateConfig(t)
@@ -343,30 +387,83 @@ func TestFeatureJSONV1WritesFreshEmptyResultReplacingStaleArtifact(t *testing.T)
 	}
 }
 
+type v1AssessmentCase struct {
+	name         string
+	wantState    string
+	wantReason   string
+	mutants      []report.Completed
+	efficacyTh   float64
+	coverageTh   float64
+	wantExitCode int
+	dryRun       bool
+	wantNilEff   bool
+	wantNilCov   bool
+}
+
+func assertV1AssessmentCase(t *testing.T, tc v1AssessmentCase) {
+	t.Helper()
+	output := filepath.Join(t.TempDir(), "out.json")
+	isolateConfig(t)
+	initSilentLog(t)
+	configuration.Set(configuration.UnleashOutputKey, output)
+	configuration.Set(configuration.UnleashOutputFormatKey, configuration.OutputFormatJSONV1)
+	configuration.Set(configuration.UnleashDryRunKey, tc.dryRun)
+	configuration.Set(configuration.UnleashThresholdEfficacyKey, tc.efficacyTh)
+	configuration.Set(configuration.UnleashThresholdMCoverageKey, tc.coverageTh)
+
+	err := report.Do(report.Results{Module: testModule, Mutants: tc.mutants})
+	assertExpectedDoExitCode(t, err, tc.wantExitCode)
+
+	//nolint:gosec // test reads its temporary output file
+	raw, readErr := os.ReadFile(output)
+	if readErr != nil {
+		t.Fatalf("report file missing after Do(): %v", readErr)
+	}
+	validateAgainstReportV1Schema(t, raw)
+
+	var got internal.V1Report
+	if unmarshalErr := json.Unmarshal(raw, &got); unmarshalErr != nil {
+		t.Fatalf("decode V1Report: %v", unmarshalErr)
+	}
+	if got.Assessment.State != tc.wantState || got.Assessment.Reason != tc.wantReason {
+		t.Errorf("assessment = %+v, want %s/%s", got.Assessment, tc.wantState, tc.wantReason)
+	}
+	if (got.Assessment.TestEfficacyPercent == nil) != tc.wantNilEff {
+		t.Errorf("test_efficacy_percent = %v, want nil=%t", got.Assessment.TestEfficacyPercent, tc.wantNilEff)
+	}
+	if (got.Assessment.MutationsCoveragePercent == nil) != tc.wantNilCov {
+		t.Errorf("mutations_coverage_percent = %v, want nil=%t", got.Assessment.MutationsCoveragePercent, tc.wantNilCov)
+	}
+}
+
+func assertExpectedDoExitCode(t *testing.T, err error, wantExitCode int) {
+	t.Helper()
+	if wantExitCode == 0 {
+		if err != nil {
+			t.Fatalf("Do() error = %v, want nil", err)
+		}
+
+		return
+	}
+	var exitErr *execution.ExitError
+	if !errors.As(err, &exitErr) || exitErr.ExitCode() != wantExitCode {
+		t.Fatalf("Do() error = %v, want ExitError with code %d", err, wantExitCode)
+	}
+}
+
 func TestFeatureJSONV1AssessmentMatchesThresholdExitCodes(t *testing.T) {
-	noneExec := report.Execution{Method: report.ExecutionNone, TestSelection: report.TestSelection{Mode: report.SelectionNotRun}}
+	noneExec := noneExecution()
 	ranExec := report.Execution{
 		Method:        report.ExecutionGoTest,
 		Elapsed:       durPtr(10 * time.Millisecond),
 		TestSelection: report.TestSelection{Mode: report.SelectionWholeSuites, Packages: []string{testModule}},
 	}
 
-	testCases := []struct {
-		name         string
-		mutants      []report.Completed
-		dryRun       bool
-		efficacyTh   float64
-		coverageTh   float64
-		wantState    string
-		wantReason   string
-		wantExitCode int
-		wantNilEff   bool
-		wantNilCov   bool
-	}{
+	testCases := []v1AssessmentCase{
 		{
 			name: "no thresholds configured",
 			mutants: []report.Completed{
-				sampleCompleted("a", v1TestFile, nil, 1, 2, mutator.ArithmeticBase, mutator.Lived, ranExec),
+				sampleCompleted("a", v1TestFile, nil, [2]int{1, 2}, mutator.ArithmeticBase, mutator.Lived, ranExec),
 			},
 			wantState:  v1StatePassed,
 			wantReason: "no_thresholds_configured",
@@ -374,7 +471,7 @@ func TestFeatureJSONV1AssessmentMatchesThresholdExitCodes(t *testing.T) {
 		{
 			name: "thresholds met",
 			mutants: []report.Completed{
-				sampleCompleted("a", v1TestFile, nil, 1, 2, mutator.ArithmeticBase, mutator.Killed, ranExec),
+				sampleCompleted("a", v1TestFile, nil, [2]int{1, 2}, mutator.ArithmeticBase, mutator.Killed, ranExec),
 			},
 			efficacyTh: 80,
 			coverageTh: 80,
@@ -384,8 +481,8 @@ func TestFeatureJSONV1AssessmentMatchesThresholdExitCodes(t *testing.T) {
 		{
 			name: "efficacy precedence over coverage failure",
 			mutants: []report.Completed{
-				sampleCompleted("a", v1TestFile, nil, 1, 2, mutator.ArithmeticBase, mutator.Lived, ranExec),
-				sampleCompleted("b", v1TestFile, nil, 4, 5, mutator.ArithmeticBase, mutator.NotCovered, noneExec),
+				sampleCompleted("a", v1TestFile, nil, [2]int{1, 2}, mutator.ArithmeticBase, mutator.Lived, ranExec),
+				sampleCompleted("b", v1TestFile, nil, [2]int{4, 5}, mutator.ArithmeticBase, mutator.NotCovered, noneExec),
 			},
 			efficacyTh:   80,
 			coverageTh:   80,
@@ -396,8 +493,8 @@ func TestFeatureJSONV1AssessmentMatchesThresholdExitCodes(t *testing.T) {
 		{
 			name: "mutations coverage failure",
 			mutants: []report.Completed{
-				sampleCompleted("a", v1TestFile, nil, 1, 2, mutator.ArithmeticBase, mutator.Killed, ranExec),
-				sampleCompleted("b", v1TestFile, nil, 4, 5, mutator.ArithmeticBase, mutator.NotCovered, noneExec),
+				sampleCompleted("a", v1TestFile, nil, [2]int{1, 2}, mutator.ArithmeticBase, mutator.Killed, ranExec),
+				sampleCompleted("b", v1TestFile, nil, [2]int{4, 5}, mutator.ArithmeticBase, mutator.NotCovered, noneExec),
 			},
 			efficacyTh:   80,
 			coverageTh:   80,
@@ -408,7 +505,7 @@ func TestFeatureJSONV1AssessmentMatchesThresholdExitCodes(t *testing.T) {
 		{
 			name: "dry run not assessed",
 			mutants: []report.Completed{
-				sampleCompleted("a", v1TestFile, nil, 1, 2, mutator.ArithmeticBase, mutator.Runnable, noneExec),
+				sampleCompleted("a", v1TestFile, nil, [2]int{1, 2}, mutator.ArithmeticBase, mutator.Runnable, noneExec),
 			},
 			dryRun:     true,
 			efficacyTh: 90,
@@ -420,8 +517,8 @@ func TestFeatureJSONV1AssessmentMatchesThresholdExitCodes(t *testing.T) {
 		{
 			name: "only skipped and equivalent not assessed",
 			mutants: []report.Completed{
-				sampleCompleted("a", v1TestFile, nil, 1, 2, mutator.ArithmeticBase, mutator.Skipped, noneExec),
-				sampleCompleted("b", v1TestFile, nil, 4, 5, mutator.ArithmeticBase, mutator.Equivalent, noneExec),
+				sampleCompleted("a", v1TestFile, nil, [2]int{1, 2}, mutator.ArithmeticBase, mutator.Skipped, noneExec),
+				sampleCompleted("b", v1TestFile, nil, [2]int{4, 5}, mutator.ArithmeticBase, mutator.Equivalent, noneExec),
 			},
 			efficacyTh: 90,
 			coverageTh: 90,
@@ -441,58 +538,23 @@ func TestFeatureJSONV1AssessmentMatchesThresholdExitCodes(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			output := filepath.Join(t.TempDir(), "out.json")
-			isolateConfig(t)
-			initSilentLog(t)
-			configuration.Set(configuration.UnleashOutputKey, output)
-			configuration.Set(configuration.UnleashOutputFormatKey, configuration.OutputFormatJSONV1)
-			configuration.Set(configuration.UnleashDryRunKey, tc.dryRun)
-			configuration.Set(configuration.UnleashThresholdEfficacyKey, tc.efficacyTh)
-			configuration.Set(configuration.UnleashThresholdMCoverageKey, tc.coverageTh)
-
-			err := report.Do(report.Results{Module: testModule, Mutants: tc.mutants})
-			if tc.wantExitCode == 0 {
-				if err != nil {
-					t.Fatalf("Do() error = %v, want nil", err)
-				}
-			} else {
-				var exitErr *execution.ExitError
-				if !errors.As(err, &exitErr) || exitErr.ExitCode() != tc.wantExitCode {
-					t.Fatalf("Do() error = %v, want ExitError with code %d", err, tc.wantExitCode)
-				}
-			}
-
-			//nolint:gosec // test reads its temporary output file
-			raw, readErr := os.ReadFile(output)
-			if readErr != nil {
-				t.Fatalf("report file missing after Do(): %v", readErr)
-			}
-			validateAgainstReportV1Schema(t, raw)
-
-			var got internal.V1Report
-			if unmarshalErr := json.Unmarshal(raw, &got); unmarshalErr != nil {
-				t.Fatalf("decode V1Report: %v", unmarshalErr)
-			}
-			if got.Assessment.State != tc.wantState || got.Assessment.Reason != tc.wantReason {
-				t.Errorf("assessment = %+v, want %s/%s", got.Assessment, tc.wantState, tc.wantReason)
-			}
-			if (got.Assessment.TestEfficacyPercent == nil) != tc.wantNilEff {
-				t.Errorf("test_efficacy_percent = %v, want nil=%t", got.Assessment.TestEfficacyPercent, tc.wantNilEff)
-			}
-			if (got.Assessment.MutationsCoveragePercent == nil) != tc.wantNilCov {
-				t.Errorf("mutations_coverage_percent = %v, want nil=%t", got.Assessment.MutationsCoveragePercent, tc.wantNilCov)
-			}
+			assertV1AssessmentCase(t, tc)
 		})
 	}
 }
 
+type unsafeDestSetup func(t *testing.T, modRoot string) (out, htmlOut string, mutants []report.Completed)
+
 func TestFeatureJSONV1RejectsUnsafeDestinations(t *testing.T) {
-	noneExec := report.Execution{Method: report.ExecutionNone, TestSelection: report.TestSelection{Mode: report.SelectionNotRun}}
+	noneExec := noneExecution()
 	validMutant := func() report.Completed {
-		return sampleCompleted("ok", "dir/p.go", strPtr("F"), 10, 12, mutator.ArithmeticBase, mutator.NotCovered, noneExec)
+		return sampleCompleted(
+			"ok", "dir/p.go", strPtr("F"), [2]int{10, 12},
+			mutator.ArithmeticBase, mutator.NotCovered, noneExec,
+		)
 	}
 
-	testCases := map[string]func(t *testing.T, modRoot string) (out, htmlOut string, mutants []report.Completed){
+	testCases := map[string]unsafeDestSetup{
 		"existing go file on empty selection": func(t *testing.T, modRoot string) (string, string, []report.Completed) {
 			t.Helper()
 			target := filepath.Join(modRoot, "dir", "p.go")
@@ -514,7 +576,7 @@ func TestFeatureJSONV1RejectsUnsafeDestinations(t *testing.T) {
 
 			return target, "", nil
 		},
-		"hard link alias to module go.mod on empty selection": func(t *testing.T, modRoot string) (string, string, []report.Completed) {
+		"hard link alias to module go.mod": func(t *testing.T, modRoot string) (string, string, []report.Completed) {
 			t.Helper()
 			gomod := filepath.Join(modRoot, "go.mod")
 			writeFile(t, gomod, "module example.com/m\n")
@@ -525,7 +587,7 @@ func TestFeatureJSONV1RejectsUnsafeDestinations(t *testing.T) {
 
 			return alias, "", nil
 		},
-		"reported physical source file via ModuleRoot only": func(t *testing.T, modRoot string) (string, string, []report.Completed) {
+		"reported source via ModuleRoot only": func(t *testing.T, modRoot string) (string, string, []report.Completed) {
 			t.Helper()
 			src := filepath.Join(modRoot, "dir", "p.go")
 			writeFile(t, src, "package dir\n")
@@ -541,7 +603,7 @@ func TestFeatureJSONV1RejectsUnsafeDestinations(t *testing.T) {
 
 			return src, "", []report.Completed{validMutant()}
 		},
-		"same path as HTML report on empty selection": func(t *testing.T, modRoot string) (string, string, []report.Completed) {
+		"same path as HTML report on empty": func(t *testing.T, modRoot string) (string, string, []report.Completed) {
 			t.Helper()
 			same := filepath.Join(modRoot, "same.out")
 
@@ -578,9 +640,12 @@ func TestFeatureJSONV1RejectsUnsafeDestinations(t *testing.T) {
 }
 
 func TestFeatureJSONV1RejectsInvalidMetadata(t *testing.T) {
-	noneExec := report.Execution{Method: report.ExecutionNone, TestSelection: report.TestSelection{Mode: report.SelectionNotRun}}
+	noneExec := noneExecution()
 	validMutant := func() report.Completed {
-		return sampleCompleted("ok", "dir/p.go", strPtr("F"), 10, 12, mutator.ArithmeticBase, mutator.NotCovered, noneExec)
+		return sampleCompleted(
+			"ok", "dir/p.go", strPtr("F"), [2]int{10, 12},
+			mutator.ArithmeticBase, mutator.NotCovered, noneExec,
+		)
 	}
 	negDur := -time.Second
 	testCases := map[string]struct {

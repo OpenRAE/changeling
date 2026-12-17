@@ -101,8 +101,9 @@ func TestFeatureComputeMutantIdentityRejectsInvalidInputs(t *testing.T) {
 
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
+			pf := &parsedFile{set: set, name: tc.fileName}
 			if _, err := computeMutantIdentity(
-				tc.mod, set, []byte(src), tc.fileName, tc.reg, addNode, mutator.ArithmeticBase, false,
+				tc.mod, pf, []byte(src), tc.reg, addNode, mutator.ArithmeticBase, false,
 			); err == nil {
 				t.Errorf("computeMutantIdentity(%s) error = nil, want error", name)
 			}
@@ -110,41 +111,72 @@ func TestFeatureComputeMutantIdentityRejectsInvalidInputs(t *testing.T) {
 	}
 }
 
-func TestFeatureSchemataExecutionFactsDistinguishPlacedFallbackAndNoTests(t *testing.T) {
-	prepare := func(_ context.Context, cfg schemata.BuildConfig, cands []schemata.Candidate, _ schemata.NullRunFunc) (schemata.Plan, error) {
-		var placed []schemata.Placed
-		var netted []schemata.Netted
-		placedMain := false
-		for i, c := range cands {
-			switch {
-			case c.Pkg == modulePath+"/notests":
-				placed = append(placed, schemata.Placed{Index: i, ID: i + 1})
-			case !placedMain:
-				placedMain = true
-				placed = append(placed, schemata.Placed{Index: i, ID: i + 1})
-			default:
-				netted = append(netted, schemata.Netted{Index: i, Reason: "fallback"})
-			}
+func prepareSchemataExecutionTestPlan(
+	_ context.Context, cfg schemata.BuildConfig, cands []schemata.Candidate, _ schemata.NullRunFunc,
+) (schemata.Plan, error) {
+	var placed []schemata.Placed
+	var netted []schemata.Netted
+	placedMain := false
+	for i, c := range cands {
+		switch {
+		case c.Pkg == modulePath+"/notests":
+			placed = append(placed, schemata.Placed{Index: i, ID: i + 1})
+		case !placedMain:
+			placedMain = true
+			placed = append(placed, schemata.Placed{Index: i, ID: i + 1})
+		default:
+			netted = append(netted, schemata.Netted{Index: i, Reason: "fallback"})
 		}
-
-		return schemata.Plan{
-			Placed: placed,
-			Netted: netted,
-			Build: schemata.Build{
-				Dir:      cfg.CopyDir,
-				Src:      cfg.WorkDir,
-				Binaries: map[string]string{modulePath: os.Args[0]},
-				NoTests:  map[string]bool{modulePath + "/notests": true},
-			},
-		}, nil
 	}
 
-	fix := newSchemataRunFixture(t, "ok", prepare)
+	return schemata.Plan{
+		Placed: placed,
+		Netted: netted,
+		Build: schemata.Build{
+			Dir:      cfg.CopyDir,
+			Src:      cfg.WorkDir,
+			Binaries: map[string]string{modulePath: os.Args[0]},
+			NoTests:  map[string]bool{modulePath + "/notests": true},
+		},
+	}, nil
+}
+
+func assertSchemataExecutionMethods(t *testing.T, mutants []report.Completed) {
+	t.Helper()
+	methods := make(map[string]int)
+	for _, m := range mutants {
+		methods[m.Execution.Method]++
+		switch m.Execution.Method {
+		case report.ExecutionSchemata, report.ExecutionGoTest:
+			if m.Execution.Elapsed == nil || m.Execution.TestSelection.Mode != report.SelectionWholeSuites {
+				t.Errorf(
+					"mutant %s (%s) Execution = %+v, want non-nil Elapsed and whole_suites",
+					m.ID, m.Execution.Method, m.Execution,
+				)
+			}
+		case report.ExecutionNone:
+			if m.Execution.Elapsed != nil || m.Execution.TestSelection.Mode != report.SelectionNotRun {
+				t.Errorf("none mutant %s Execution = %+v, want nil Elapsed and not_run", m.ID, m.Execution)
+			}
+		default:
+			t.Errorf("unexpected execution method %q", m.Execution.Method)
+		}
+	}
+	if methods[report.ExecutionSchemata] == 0 ||
+		methods[report.ExecutionGoTest] == 0 ||
+		methods[report.ExecutionNone] == 0 {
+		t.Errorf("observed methods = %v, want schemata, go_test fallback, and none", methods)
+	}
+}
+
+func TestFeatureSchemataExecutionFactsDistinguishPlacedFallbackAndNoTests(t *testing.T) {
+	fix := newSchemataRunFixture(t, "ok", prepareSchemataExecutionTestPlan)
 	subDir := filepath.Join(fix.root, "notests")
 	if err := os.MkdirAll(subDir, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(subDir, "n.go"), []byte("package notests\n\nfunc N(x int) int { return x + 1 }\n"), 0o600); err != nil {
+	noTestsSrc := []byte("package notests\n\nfunc N(x int) int { return x + 1 }\n")
+	if err := os.WriteFile(filepath.Join(subDir, "n.go"), noTestsSrc, 0o600); err != nil {
 		t.Fatal(err)
 	}
 
@@ -157,22 +189,5 @@ func TestFeatureSchemataExecutionFactsDistinguishPlacedFallbackAndNoTests(t *tes
 	if err != nil {
 		t.Fatalf("Run() error = %v", err)
 	}
-
-	methods := make(map[string]int)
-	for _, m := range res.Mutants {
-		methods[m.Execution.Method]++
-		switch m.Execution.Method {
-		case report.ExecutionSchemata, report.ExecutionGoTest:
-			if m.Execution.Elapsed == nil || m.Execution.TestSelection.Mode != report.SelectionWholeSuites {
-				t.Errorf("mutant %s (%s) Execution = %+v, want non-nil Elapsed and whole_suites", m.ID, m.Execution.Method, m.Execution)
-			}
-		case report.ExecutionNone:
-			if m.Execution.Elapsed != nil || m.Execution.TestSelection.Mode != report.SelectionNotRun {
-				t.Errorf("none mutant %s Execution = %+v, want nil Elapsed and not_run", m.ID, m.Execution)
-			}
-		}
-	}
-	if methods[report.ExecutionSchemata] == 0 || methods[report.ExecutionGoTest] == 0 || methods[report.ExecutionNone] == 0 {
-		t.Errorf("observed methods = %v, want schemata, go_test fallback, and none", methods)
-	}
+	assertSchemataExecutionMethods(t, res.Mutants)
 }

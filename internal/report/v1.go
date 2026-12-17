@@ -251,15 +251,32 @@ func (r *reportStatus) checkJSONV1Destination(jsonOut string) error {
 	if err := checkReportDestination(jsonOut); err != nil {
 		return err
 	}
-	if htmlOut := configuration.Get[string](configuration.UnleashHTMLReportKey); htmlOut != "" && sameFile(htmlOut, jsonOut) {
+	htmlOut := configuration.Get[string](configuration.UnleashHTMLReportKey)
+	if htmlOut != "" && sameFile(htmlOut, jsonOut) {
 		return fmt.Errorf("json report %q: the HTML report uses the same file", jsonOut)
 	}
+	if err := checkProtectedInputFilename(jsonOut); err != nil {
+		return err
+	}
+	if err := r.checkProtectedModuleFiles(jsonOut); err != nil {
+		return err
+	}
+
+	return r.checkReportedSourceFiles(jsonOut)
+}
+
+func checkProtectedInputFilename(jsonOut string) error {
 	if info, err := os.Stat(jsonOut); err == nil && !info.IsDir() {
 		base := filepath.Base(jsonOut)
 		if strings.HasSuffix(base, ".go") || base == "go.mod" || base == "go.sum" {
 			return fmt.Errorf("json report %q: refuses to overwrite input file %s", jsonOut, base)
 		}
 	}
+
+	return nil
+}
+
+func (r *reportStatus) checkProtectedModuleFiles(jsonOut string) error {
 	for _, root := range []string{r.moduleRoot, r.sourceDir} {
 		if root == "" {
 			continue
@@ -270,6 +287,11 @@ func (r *reportStatus) checkJSONV1Destination(jsonOut string) error {
 			}
 		}
 	}
+
+	return nil
+}
+
+func (r *reportStatus) checkReportedSourceFiles(jsonOut string) error {
 	checked := make(map[string]bool)
 	for _, m := range r.mutants {
 		for _, candidate := range r.mutantPhysicalPaths(m) {
@@ -396,49 +418,63 @@ func buildV1Scope(s Scope) (internal.V1Scope, error) {
 	}, nil
 }
 
-func buildV1Mutant(m Completed, includeEdit bool, seenIDs map[string]bool) (internal.V1Mutant, error) {
+func validateV1MutantFields(m Completed, seenIDs map[string]bool) error {
 	if !validMutantID(m.ID) {
-		return internal.V1Mutant{}, fmt.Errorf("invalid mutant id %q", m.ID)
+		return fmt.Errorf("invalid mutant id %q", m.ID)
 	}
 	if seenIDs[m.ID] {
-		return internal.V1Mutant{}, fmt.Errorf("duplicate mutant id %q", m.ID)
+		return fmt.Errorf("duplicate mutant id %q", m.ID)
 	}
 	seenIDs[m.ID] = true
 
 	if m.ModuleFile == "" || m.ModuleFile == "." || !fs.ValidPath(m.ModuleFile) {
-		return internal.V1Mutant{}, fmt.Errorf("mutant %s: invalid module-relative file %q", m.ID, m.ModuleFile)
+		return fmt.Errorf("mutant %s: invalid module-relative file %q", m.ID, m.ModuleFile)
 	}
 	if m.Function != nil && *m.Function == "" {
-		return internal.V1Mutant{}, fmt.Errorf("mutant %s: empty function string; use nil outside functions", m.ID)
+		return fmt.Errorf("mutant %s: empty function string; use nil outside functions", m.ID)
 	}
 	if !validPhysicalRange(m.Range) {
-		return internal.V1Mutant{}, fmt.Errorf("mutant %s: invalid physical range %+v", m.ID, m.Range)
+		return fmt.Errorf("mutant %s: invalid physical range %+v", m.ID, m.Range)
 	}
 	if !slices.Contains(mutator.Types, m.Type) {
-		return internal.V1Mutant{}, fmt.Errorf("mutant %s: unknown mutation type %d", m.ID, int(m.Type))
+		return fmt.Errorf("mutant %s: unknown mutation type %d", m.ID, int(m.Type))
 	}
 	if m.Status < mutator.NotCovered || m.Status > mutator.Equivalent {
-		return internal.V1Mutant{}, fmt.Errorf("mutant %s: unknown status %d", m.ID, int(m.Status))
+		return fmt.Errorf("mutant %s: unknown status %d", m.ID, int(m.Status))
 	}
 
+	return nil
+}
+
+func buildV1Edit(id string, ed *EditText, includeEdit bool) (*internal.V1Edit, error) {
+	if !includeEdit {
+		return nil, nil
+	}
+	if ed == nil {
+		return nil, fmt.Errorf("mutant %s: missing edit text", id)
+	}
+	if !validEditKind(ed.Kind) {
+		return nil, fmt.Errorf("mutant %s: invalid edit kind %q", id, ed.Kind)
+	}
+
+	return &internal.V1Edit{
+		Kind:        ed.Kind,
+		Original:    ed.Original,
+		Replacement: ed.Replacement,
+	}, nil
+}
+
+func buildV1Mutant(m Completed, includeEdit bool, seenIDs map[string]bool) (internal.V1Mutant, error) {
+	if err := validateV1MutantFields(m, seenIDs); err != nil {
+		return internal.V1Mutant{}, err
+	}
 	elapsedSecs, sel, err := buildV1Execution(m.ID, m.Execution)
 	if err != nil {
 		return internal.V1Mutant{}, err
 	}
-
-	var edit *internal.V1Edit
-	if includeEdit {
-		if m.Edit == nil {
-			return internal.V1Mutant{}, fmt.Errorf("mutant %s: missing edit text", m.ID)
-		}
-		if !validEditKind(m.Edit.Kind) {
-			return internal.V1Mutant{}, fmt.Errorf("mutant %s: invalid edit kind %q", m.ID, m.Edit.Kind)
-		}
-		edit = &internal.V1Edit{
-			Kind:        m.Edit.Kind,
-			Original:    m.Edit.Original,
-			Replacement: m.Edit.Replacement,
-		}
+	edit, err := buildV1Edit(m.ID, m.Edit, includeEdit)
+	if err != nil {
+		return internal.V1Mutant{}, err
 	}
 
 	var fn *string
@@ -475,45 +511,71 @@ func buildV1Execution(id string, exec Execution) (*float64, internal.V1TestSelec
 
 	switch exec.Method {
 	case ExecutionNone:
-		if exec.Elapsed != nil {
-			return nil, internal.V1TestSelection{}, fmt.Errorf("mutant %s: execution_method none cannot have elapsed time", id)
-		}
-		if mode != SelectionNotRun && mode != SelectionUnknown {
-			return nil, internal.V1TestSelection{}, fmt.Errorf("mutant %s: invalid selection mode %q for execution_method none", id, mode)
-		}
-		if mode == SelectionNotRun && (len(pkgs) > 0 || len(tests) > 0) {
-			return nil, internal.V1TestSelection{}, fmt.Errorf("mutant %s: not_run selection cannot list packages or tests", id)
-		}
-
-		return nil, internal.V1TestSelection{Mode: mode, Packages: pkgs, Tests: tests}, nil
-
+		return buildV1NoneExecution(id, mode, exec.Elapsed, pkgs, tests)
 	case ExecutionGoTest, ExecutionSchemata:
-		if exec.Elapsed == nil {
-			return nil, internal.V1TestSelection{}, fmt.Errorf("mutant %s: execution_method %s requires elapsed time", id, exec.Method)
-		}
-		secs := exec.Elapsed.Seconds()
-		if *exec.Elapsed < 0 || math.IsNaN(secs) || math.IsInf(secs, 0) {
-			return nil, internal.V1TestSelection{}, fmt.Errorf("mutant %s: invalid elapsed time %v", id, *exec.Elapsed)
-		}
-		switch mode {
-		case SelectionSelected:
-			if len(pkgs) == 0 || len(tests) == 0 {
-				return nil, internal.V1TestSelection{}, fmt.Errorf("mutant %s: selected mode requires packages and tests", id)
-			}
-		case SelectionWholeSuites:
-			if len(pkgs) == 0 || len(tests) > 0 {
-				return nil, internal.V1TestSelection{}, fmt.Errorf("mutant %s: whole_suites mode requires packages and empty tests", id)
-			}
-		case SelectionUnknown:
-		default:
-			return nil, internal.V1TestSelection{}, fmt.Errorf("mutant %s: invalid selection mode %q for %s", id, mode, exec.Method)
-		}
-
-		return &secs, internal.V1TestSelection{Mode: mode, Packages: pkgs, Tests: tests}, nil
-
+		return buildV1RanExecution(id, exec.Method, mode, exec.Elapsed, pkgs, tests)
 	default:
 		return nil, internal.V1TestSelection{}, fmt.Errorf("mutant %s: unknown execution_method %q", id, exec.Method)
 	}
+}
+
+func buildV1NoneExecution(
+	id, mode string, elapsed *time.Duration, pkgs, tests []string,
+) (*float64, internal.V1TestSelection, error) {
+	if elapsed != nil {
+		return nil, internal.V1TestSelection{}, fmt.Errorf(
+			"mutant %s: execution_method none cannot have elapsed time", id,
+		)
+	}
+	if mode != SelectionNotRun && mode != SelectionUnknown {
+		return nil, internal.V1TestSelection{}, fmt.Errorf(
+			"mutant %s: invalid selection mode %q for execution_method none", id, mode,
+		)
+	}
+	if mode == SelectionNotRun && (len(pkgs) > 0 || len(tests) > 0) {
+		return nil, internal.V1TestSelection{}, fmt.Errorf(
+			"mutant %s: not_run selection cannot list packages or tests", id,
+		)
+	}
+
+	return nil, internal.V1TestSelection{Mode: mode, Packages: pkgs, Tests: tests}, nil
+}
+
+func buildV1RanExecution(
+	id, method, mode string, elapsed *time.Duration, pkgs, tests []string,
+) (*float64, internal.V1TestSelection, error) {
+	if elapsed == nil {
+		return nil, internal.V1TestSelection{}, fmt.Errorf(
+			"mutant %s: execution_method %s requires elapsed time", id, method,
+		)
+	}
+	secs := elapsed.Seconds()
+	if *elapsed < 0 || math.IsNaN(secs) || math.IsInf(secs, 0) {
+		return nil, internal.V1TestSelection{}, fmt.Errorf("mutant %s: invalid elapsed time %v", id, *elapsed)
+	}
+	if err := validateRanSelectionMode(id, method, mode, pkgs, tests); err != nil {
+		return nil, internal.V1TestSelection{}, err
+	}
+
+	return &secs, internal.V1TestSelection{Mode: mode, Packages: pkgs, Tests: tests}, nil
+}
+
+func validateRanSelectionMode(id, method, mode string, pkgs, tests []string) error {
+	switch mode {
+	case SelectionSelected:
+		if len(pkgs) == 0 || len(tests) == 0 {
+			return fmt.Errorf("mutant %s: selected mode requires packages and tests", id)
+		}
+	case SelectionWholeSuites:
+		if len(pkgs) == 0 || len(tests) > 0 {
+			return fmt.Errorf("mutant %s: whole_suites mode requires packages and empty tests", id)
+		}
+	case SelectionUnknown:
+	default:
+		return fmt.Errorf("mutant %s: invalid selection mode %q for %s", id, mode, method)
+	}
+
+	return nil
 }
 
 func validMutantID(id string) bool {

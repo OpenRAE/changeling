@@ -42,12 +42,23 @@ import (
 	"github.com/OpenRAE/go-rae-gremlins/internal/report"
 )
 
-func expectedGoldenID(
-	t *testing.T, modName, modFile string, startOff, endOff int, mutType, origRange, editKind, editTo string, editVals []string,
-) string {
+type goldenIDInput struct {
+	modName   string
+	modFile   string
+	mutType   string
+	origRange string
+	editKind  string
+	editTo    string
+	editVals  []string
+	startOff  int
+	endOff    int
+}
+
+func expectedGoldenID(t *testing.T, in goldenIDInput) string {
 	t.Helper()
-	origSum := sha256.Sum256([]byte(origRange))
+	origSum := sha256.Sum256([]byte(in.origRange))
 	origHex := hex.EncodeToString(origSum[:])
+	editVals := in.editVals
 	if editVals == nil {
 		//nolint:revive // enforce-slice-style: encoding/json encodes a nil slice as null, and the tuple requires [].
 		editVals = make([]string, 0)
@@ -57,13 +68,13 @@ func expectedGoldenID(
 	enc.SetEscapeHTML(false)
 	tuple := []any{
 		"gremlins-mutant-v1",
-		modName,
-		modFile,
-		startOff,
-		endOff,
-		mutType,
+		in.modName,
+		in.modFile,
+		in.startOff,
+		in.endOff,
+		in.mutType,
 		origHex,
-		[]any{editKind, editTo, editVals},
+		[]any{in.editKind, in.editTo, editVals},
 	}
 	if err := enc.Encode(tuple); err != nil {
 		t.Fatalf("encode golden tuple: %v", err)
@@ -75,7 +86,13 @@ func expectedGoldenID(
 }
 
 func TestFeatureMutantIDMatchesGoldenVectorsAndDistinguishesMutations(t *testing.T) {
-	const src = "package p\n\nfunc Check(x int, ok bool) (int, error) {\n\tif !ok && x >= 10 {\n\t\treturn x, nil\n\t}\n\treturn 2, nil\n}\n\nfunc Touch() {\n\t_ = 1\n}\n"
+	const (
+		goldenMod  = "example.com/golden"
+		goldenFile = "check.go"
+		src        = "package p\n\nfunc Check(x int, ok bool) (int, error) {\n" +
+			"\tif !ok && x >= 10 {\n\t\treturn x, nil\n\t}\n" +
+			"\treturn 2, nil\n}\n\nfunc Touch() {\n\t_ = 1\n}\n"
+	)
 
 	viperSet(map[string]any{
 		configuration.UnleashDryRunKey:                              true,
@@ -86,8 +103,8 @@ func TestFeatureMutantIDMatchesGoldenVectorsAndDistinguishesMutations(t *testing
 	})
 	defer viperReset()
 
-	mod := gomodule.GoModule{Name: "example.com/golden", Root: ".", CallingDir: "."}
-	sys := fstest.MapFS{"check.go": {Data: []byte(src)}}
+	mod := gomodule.GoModule{Name: goldenMod, Root: ".", CallingDir: "."}
+	sys := fstest.MapFS{goldenFile: {Data: []byte(src)}}
 	res := runEngine(t, engine.New(mod, engine.CodeData{}, newJobDealerStub(t), engine.WithDirFs(sys)))
 
 	seenIDs := make(map[string]bool, len(res.Mutants))
@@ -105,40 +122,42 @@ func TestFeatureMutantIDMatchesGoldenVectorsAndDistinguishesMutations(t *testing
 	touchStart := strings.Index(src, "func Touch")
 	touchEnd := len(src) - 1
 
-	wantBoundary := expectedGoldenID(
-		t, "example.com/golden", "check.go", geqStart, geqStart+2,
-		"CONDITIONALS_BOUNDARY", ">=", "replace_token", ">", nil,
-	)
+	wantBoundary := expectedGoldenID(t, goldenIDInput{
+		modName: goldenMod, modFile: goldenFile, startOff: geqStart, endOff: geqStart + 2,
+		mutType: "CONDITIONALS_BOUNDARY", origRange: ">=", editKind: report.EditReplaceToken, editTo: ">",
+	})
 	// Freeze the exact golden vector string for replace_token so format drift is impossible.
 	const frozenBoundaryID = "gremlins-mutant-v1:8c70a35cd2626d4aec3b0d4d2a9bcb3b5ac6b171e05ac7ab1110f1f7e8a1b1a7"
 	if wantBoundary != frozenBoundaryID {
 		t.Errorf("computed boundary ID = %s, want frozen %s", wantBoundary, frozenBoundaryID)
 	}
 
-	wantNegation := expectedGoldenID(
-		t, "example.com/golden", "check.go", geqStart, geqStart+2,
-		"CONDITIONALS_NEGATION", ">=", "replace_token", "<", nil,
-	)
+	wantNegation := expectedGoldenID(t, goldenIDInput{
+		modName: goldenMod, modFile: goldenFile, startOff: geqStart, endOff: geqStart + 2,
+		mutType: "CONDITIONALS_NEGATION", origRange: ">=", editKind: report.EditReplaceToken, editTo: "<",
+	})
 	if wantBoundary == wantNegation {
 		t.Fatal("CONDITIONALS_BOUNDARY and CONDITIONALS_NEGATION at one site produced identical IDs")
 	}
 
-	wantDoubleNeg := expectedGoldenID(
-		t, "example.com/golden", "check.go", notStart, notStart+1,
-		"INVERT_LOGICAL", "!", "double_negation", "", nil,
-	)
-	wantExtremeZero := expectedGoldenID(
-		t, "example.com/golden", "check.go", checkStart, checkEnd,
-		mutator.ExtremeZero.String(), src[checkStart:checkEnd], "add_return", "", []string{"0", "nil"},
-	)
-	wantExtremeConst := expectedGoldenID(
-		t, "example.com/golden", "check.go", checkStart, checkEnd,
-		"EXTREME_CONSTANT", src[checkStart:checkEnd], "add_return", "", []string{"1", "nil"},
-	)
-	wantExtremeVoid := expectedGoldenID(
-		t, "example.com/golden", "check.go", touchStart, touchEnd,
-		"EXTREME_VOID", src[touchStart:touchEnd], "add_return", "", nil,
-	)
+	wantDoubleNeg := expectedGoldenID(t, goldenIDInput{
+		modName: goldenMod, modFile: goldenFile, startOff: notStart, endOff: notStart + 1,
+		mutType: "INVERT_LOGICAL", origRange: "!", editKind: report.EditDoubleNegation,
+	})
+	wantExtremeZero := expectedGoldenID(t, goldenIDInput{
+		modName: goldenMod, modFile: goldenFile, startOff: checkStart, endOff: checkEnd,
+		mutType: mutator.ExtremeZero.String(), origRange: src[checkStart:checkEnd],
+		editKind: report.EditAddReturn, editVals: []string{"0", "nil"},
+	})
+	wantExtremeConst := expectedGoldenID(t, goldenIDInput{
+		modName: goldenMod, modFile: goldenFile, startOff: checkStart, endOff: checkEnd,
+		mutType: "EXTREME_CONSTANT", origRange: src[checkStart:checkEnd],
+		editKind: report.EditAddReturn, editVals: []string{"1", "nil"},
+	})
+	wantExtremeVoid := expectedGoldenID(t, goldenIDInput{
+		modName: goldenMod, modFile: goldenFile, startOff: touchStart, endOff: touchEnd,
+		mutType: "EXTREME_VOID", origRange: src[touchStart:touchEnd], editKind: report.EditAddReturn,
+	})
 
 	gotIDs := make(map[string]bool, len(res.Mutants))
 	for _, m := range res.Mutants {
@@ -161,7 +180,7 @@ func TestFeatureMutantIDMatchesGoldenVectorsAndDistinguishesMutations(t *testing
 	editedSrc := strings.Replace(src, "x >= 10", "x <= 10", 1)
 	editedRes := runEngine(t, engine.New(
 		mod, engine.CodeData{}, newJobDealerStub(t),
-		engine.WithDirFs(fstest.MapFS{"check.go": {Data: []byte(editedSrc)}}),
+		engine.WithDirFs(fstest.MapFS{goldenFile: {Data: []byte(editedSrc)}}),
 	))
 	for _, m := range editedRes.Mutants {
 		if m.ID == wantBoundary {
@@ -250,10 +269,15 @@ func TestFeatureMutantIDStaysStableAcrossScanRootsWorkerOrderAndTestEdits(t *tes
 	}
 
 	// Subdirectory scan from another checkout path and with edited test files.
-	subMod := gomodule.GoModule{Name: "example.com/repo", Root: "/another/checkout", CallingDir: filepath.Join("internal", "sub")}
+	subMod := gomodule.GoModule{
+		Name:       "example.com/repo",
+		Root:       "/another/checkout",
+		CallingDir: filepath.Join("internal", "sub"),
+	}
+	editedTest := "package sub\n\nimport \"testing\"\n\nfunc TestEdited(t *testing.T) {}\n"
 	subFS := fstest.MapFS{
 		"calc.go":      {Data: []byte(prodSrc)},
-		"calc_test.go": {Data: []byte("package sub\n\nimport \"testing\"\n\nfunc TestEdited(t *testing.T) {}\n")},
+		"calc_test.go": {Data: []byte(editedTest)},
 	}
 	revDealer := newReversingDealer(len(rootRes.Mutants))
 	subRes := runEngine(t, engine.New(subMod, engine.CodeData{}, revDealer, engine.WithDirFs(subFS)))
@@ -280,7 +304,10 @@ func TestFeatureMutantIDStaysStableAcrossScanRootsWorkerOrderAndTestEdits(t *tes
 	}
 
 	if diff := cmp.Diff(summarize(rootRes.Mutants), summarize(subRes.Mutants)); diff != "" {
-		t.Errorf("identities or physical metadata changed across scan root / test edit / worker order (-root +sub):\n%s", diff)
+		t.Errorf(
+			"identities or physical metadata changed across scan root / test edit / worker order (-root +sub):\n%s",
+			diff,
+		)
 	}
 	if rootRes.Mutants[0].Source.File != "internal/sub/calc.go" {
 		t.Errorf("root scan Source.File = %q, want internal/sub/calc.go", rootRes.Mutants[0].Source.File)
@@ -291,7 +318,10 @@ func TestFeatureMutantIDStaysStableAcrossScanRootsWorkerOrderAndTestEdits(t *tes
 }
 
 func TestFeatureDiscoveryCapturesPhysicalCoordinatesFunctionsAndOptInEditText(t *testing.T) {
-	const src = "package p\n\n//line virtual/gen.go:900\nvar top = 1 + 2\n\ntype Box[T any] struct{}\n\nfunc (b *Box[T]) Check(flag bool) int {\n\tfn := func() bool { return !flag }\n\tif fn() && \"é😀\" != \"\" {\n\t\treturn 1\n\t}\n\treturn 0\n}\n"
+	const src = "package p\n\n//line virtual/gen.go:900\nvar top = 1 + 2\n\n" +
+		"type Box[T any] struct{}\n\nfunc (b *Box[T]) Check(flag bool) int {\n" +
+		"\tfn := func() bool { return !flag }\n" +
+		"\tif fn() && \"é😀\" != \"\" {\n\t\treturn 1\n\t}\n\treturn 0\n}\n"
 
 	runWithEdit := func(t *testing.T, editText bool) []report.Completed {
 		t.Helper()
@@ -317,6 +347,22 @@ func TestFeatureDiscoveryCapturesPhysicalCoordinatesFunctionsAndOptInEditText(t 
 	checkDiscoveryEditText(t, withEdit)
 }
 
+func checkMutantDiscoveryDefaults(t *testing.T, m report.Completed) {
+	t.Helper()
+	if m.Edit != nil {
+		t.Errorf("Edit = %+v when output-edit-text is false, want nil", m.Edit)
+	}
+	if m.Source.Text != nil {
+		t.Error("Source.Text retained without HTML report")
+	}
+	if m.ModuleFile != "dir/box.go" {
+		t.Errorf("ModuleFile = %q, want dir/box.go", m.ModuleFile)
+	}
+	if !strings.Contains(filepath.ToSlash(m.Position.Filename), "virtual/gen.go") {
+		t.Errorf("legacy Position.Filename = %q, want directive-adjusted virtual/gen.go", m.Position.Filename)
+	}
+}
+
 func checkDiscoveryCoordinates(t *testing.T, src string, mutants []report.Completed) {
 	t.Helper()
 	if len(mutants) == 0 {
@@ -324,18 +370,7 @@ func checkDiscoveryCoordinates(t *testing.T, src string, mutants []report.Comple
 	}
 	var sawTop, sawNestedNeg, sawUnicodeNeq, sawExtreme bool
 	for _, m := range mutants {
-		if m.Edit != nil {
-			t.Errorf("Edit = %+v when output-edit-text is false, want nil", m.Edit)
-		}
-		if m.Source.Text != nil {
-			t.Error("Source.Text retained without HTML report")
-		}
-		if m.ModuleFile != "dir/box.go" {
-			t.Errorf("ModuleFile = %q, want dir/box.go", m.ModuleFile)
-		}
-		if !strings.Contains(filepath.ToSlash(m.Position.Filename), "virtual/gen.go") {
-			t.Errorf("legacy Position.Filename = %q, want directive-adjusted virtual/gen.go", m.Position.Filename)
-		}
+		checkMutantDiscoveryDefaults(t, m)
 		switch gotSlice := src[m.Range.StartOffset:m.Range.EndOffset]; {
 		case m.Type == mutator.ArithmeticBase && gotSlice == "+":
 			sawTop = true
@@ -349,6 +384,7 @@ func checkDiscoveryCoordinates(t *testing.T, src string, mutants []report.Comple
 		case m.Type == mutator.ExtremeZero:
 			sawExtreme = true
 			checkFuncName(t, "extreme mutant", m.Function, "Box.Check")
+		default:
 		}
 	}
 	if !sawTop || !sawNestedNeg || !sawUnicodeNeq || !sawExtreme {
@@ -397,7 +433,8 @@ func checkDiscoveryEditText(t *testing.T, withEdit []report.Completed) {
 			editsByType[m.Type] = *m.Edit
 		}
 	}
-	if got := editsByType[mutator.InvertLogical]; got.Kind != report.EditDoubleNegation || got.Original != "!" || got.Replacement != "!!" {
+	if got := editsByType[mutator.InvertLogical]; got.Kind != report.EditDoubleNegation ||
+		got.Original != "!" || got.Replacement != "!!" {
 		t.Errorf("double_negation edit = %+v, want ! -> !!", got)
 	}
 	if got := editsByType[mutator.ExtremeZero]; got.Kind != report.EditAddReturn ||
@@ -418,29 +455,83 @@ type fakeTestProfiles struct {
 func (f fakeTestProfiles) Tests() []coverage.TestID                    { return f.order }
 func (f fakeTestProfiles) Profile(id coverage.TestID) coverage.Profile { return f.profiles[id] }
 
-func TestFeatureExecutorsRecordActualExecutionMethodTimingAndSelection(t *testing.T) {
-	const (
-		src         = "package p\n\nfunc Calc(a, b int) int {\n\tif a >= b {\n\t\treturn a + b\n\t}\n\treturn 0\n}\n"
-		execTestMod = "example.com/exec"
-	)
+const execTestMod = "example.com/exec"
 
-	setupDir := func(t *testing.T) (string, gomodule.GoModule, coverage.Profile) {
-		t.Helper()
-		root := t.TempDir()
-		if err := os.WriteFile(filepath.Join(root, "go.mod"), []byte("module "+execTestMod+"\n\ngo 1.26.0\n"), 0o600); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(root, "p.go"), []byte(src), 0o600); err != nil {
-			t.Fatal(err)
-		}
-		mod := gomodule.GoModule{Name: execTestMod, Root: root, CallingDir: "."}
-		prof := coverage.Profile{"p.go": {{StartLine: 4, StartCol: 2, EndLine: 6, EndCol: 3}}}
-
-		return root, mod, prof
+func setupExecFixtureDir(t *testing.T) (string, gomodule.GoModule, coverage.Profile) {
+	t.Helper()
+	const src = "package p\n\nfunc Calc(a, b int) int {\n\tif a >= b {\n\t\treturn a + b\n\t}\n\treturn 0\n}\n"
+	root := t.TempDir()
+	goModBytes := []byte("module " + execTestMod + "\n\ngo 1.26.0\n")
+	if err := os.WriteFile(filepath.Join(root, "go.mod"), goModBytes, 0o600); err != nil {
+		t.Fatal(err)
 	}
+	if err := os.WriteFile(filepath.Join(root, "p.go"), []byte(src), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	mod := gomodule.GoModule{Name: execTestMod, Root: root, CallingDir: "."}
+	prof := coverage.Profile{"p.go": {{StartLine: 4, StartCol: 2, EndLine: 6, EndCol: 3}}}
 
+	return root, mod, prof
+}
+
+func assertSelectedOrUncoveredMutants(t *testing.T, mutants []report.Completed) {
+	t.Helper()
+	var sawGoTestSelected bool
+	wantSel := report.TestSelection{
+		Mode:     report.SelectionSelected,
+		Packages: []string{execTestMod},
+		Tests:    []string{execTestMod + ".TestCalc"},
+	}
+	for _, m := range mutants {
+		switch m.Status {
+		case mutator.Lived, mutator.Killed:
+			sawGoTestSelected = true
+			if m.Execution.Method != report.ExecutionGoTest ||
+				m.Execution.Elapsed == nil || *m.Execution.Elapsed < 0 {
+				t.Errorf("executed mutant Execution = %+v, want go_test with non-negative Elapsed", m.Execution)
+			}
+			if diff := cmp.Diff(wantSel, m.Execution.TestSelection); diff != "" {
+				t.Errorf("TestSelection mismatch (-want +got):\n%s", diff)
+			}
+		case mutator.NotCovered:
+			if m.Execution.Method != report.ExecutionNone || m.Execution.Elapsed != nil ||
+				m.Execution.TestSelection.Mode != report.SelectionNotRun {
+				t.Errorf("uncovered mutant Execution = %+v, want none/nil/not_run", m.Execution)
+			}
+		case mutator.Runnable, mutator.Skipped, mutator.NotViable,
+			mutator.TimedOut, mutator.MemoryError, mutator.Equivalent:
+		default:
+		}
+	}
+	if !sawGoTestSelected {
+		t.Error("expected at least one go_test selected mutant")
+	}
+}
+
+func assertIntegrationMutants(t *testing.T, mutants []report.Completed) {
+	t.Helper()
+	var sawWholeSuites bool
+	wantSel := report.TestSelection{
+		Mode:     report.SelectionWholeSuites,
+		Packages: []string{"./..."},
+	}
+	for _, m := range mutants {
+		if m.Execution.Method != report.ExecutionGoTest {
+			continue
+		}
+		sawWholeSuites = true
+		if diff := cmp.Diff(wantSel, m.Execution.TestSelection); diff != "" {
+			t.Errorf("integration TestSelection mismatch (-want +got):\n%s", diff)
+		}
+	}
+	if !sawWholeSuites {
+		t.Error("expected at least one integration go_test mutant")
+	}
+}
+
+func TestFeatureExecutorsRecordActualExecutionMethodTimingAndSelection(t *testing.T) {
 	t.Run("go_test selected and not_run uncovered", func(t *testing.T) {
-		root, mod, prof := setupDir(t)
+		root, mod, prof := setupExecFixtureDir(t)
 		viperSet(map[string]any{
 			configuration.UnleashTestSelectionKey: true,
 			configuration.UnleashWorkersKey:       1,
@@ -449,8 +540,11 @@ func TestFeatureExecutorsRecordActualExecutionMethodTimingAndSelection(t *testin
 
 		testID := coverage.TestID{Pkg: execTestMod, Name: "TestCalc"}
 		codeData := engine.CodeData{
-			Cov:   prof,
-			Tests: fakeTestProfiles{order: []coverage.TestID{testID}, profiles: map[coverage.TestID]coverage.Profile{testID: prof}},
+			Cov: prof,
+			Tests: fakeTestProfiles{
+				order:    []coverage.TestID{testID},
+				profiles: map[coverage.TestID]coverage.Profile{testID: prof},
+			},
 		}
 		wdd := workdir.NewCachedDealer(t.TempDir(), root)
 		t.Cleanup(wdd.Clean)
@@ -464,39 +558,11 @@ func TestFeatureExecutorsRecordActualExecutionMethodTimingAndSelection(t *testin
 		}
 
 		res := runEngine(t, engine.New(mod, codeData, dealer))
-		var sawGoTestSelected, sawNotCovered bool
-		for _, m := range res.Mutants {
-			switch m.Status {
-			case mutator.Lived, mutator.Killed:
-				sawGoTestSelected = true
-				if m.Execution.Method != report.ExecutionGoTest || m.Execution.Elapsed == nil || *m.Execution.Elapsed < 0 {
-					t.Errorf("executed mutant Execution = %+v, want go_test with non-negative Elapsed", m.Execution)
-				}
-				wantSel := report.TestSelection{
-					Mode:     report.SelectionSelected,
-					Packages: []string{execTestMod},
-					Tests:    []string{execTestMod + ".TestCalc"},
-				}
-				if diff := cmp.Diff(wantSel, m.Execution.TestSelection); diff != "" {
-					t.Errorf("TestSelection mismatch (-want +got):\n%s", diff)
-				}
-			case mutator.NotCovered:
-				sawNotCovered = true
-				if m.Execution.Method != report.ExecutionNone || m.Execution.Elapsed != nil ||
-					m.Execution.TestSelection.Mode != report.SelectionNotRun {
-					t.Errorf("uncovered mutant Execution = %+v, want none/nil/not_run", m.Execution)
-				}
-			case mutator.Runnable, mutator.Skipped, mutator.NotViable, mutator.TimedOut, mutator.MemoryError, mutator.Equivalent:
-			}
-		}
-		if !sawGoTestSelected {
-			t.Error("expected at least one go_test selected mutant")
-		}
-		_ = sawNotCovered
+		assertSelectedOrUncoveredMutants(t, res.Mutants)
 	})
 
 	t.Run("integration mode records module-wide package scope", func(t *testing.T) {
-		root, mod, prof := setupDir(t)
+		root, mod, prof := setupExecFixtureDir(t)
 		viperSet(map[string]any{
 			configuration.UnleashIntegrationMode: true,
 			configuration.UnleashWorkersKey:      1,
@@ -514,22 +580,7 @@ func TestFeatureExecutorsRecordActualExecutionMethodTimingAndSelection(t *testin
 		}
 
 		res := runEngine(t, engine.New(mod, engine.CodeData{Cov: prof}, dealer))
-		var sawWholeSuites bool
-		for _, m := range res.Mutants {
-			if m.Execution.Method == report.ExecutionGoTest {
-				sawWholeSuites = true
-				wantSel := report.TestSelection{
-					Mode:     report.SelectionWholeSuites,
-					Packages: []string{"./..."},
-				}
-				if diff := cmp.Diff(wantSel, m.Execution.TestSelection); diff != "" {
-					t.Errorf("integration TestSelection mismatch (-want +got):\n%s", diff)
-				}
-			}
-		}
-		if !sawWholeSuites {
-			t.Error("expected at least one integration go_test mutant")
-		}
+		assertIntegrationMutants(t, res.Mutants)
 	})
 }
 

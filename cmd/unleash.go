@@ -527,6 +527,14 @@ func unleashFlags() []*flags.Flag {
 			Name: paramIncludeFunctions, CfgKey: configuration.UnleashIncludeFunctionsKey, DefaultV: []string(nil),
 			Usage: "include only functions or methods (Type.Method) whose name matches a Go regular expression",
 		},
+	}
+	fls = append(fls, unleashLimitFlags()...)
+
+	return append(fls, mutantTypeFlags()...)
+}
+
+func unleashLimitFlags() []*flags.Flag {
+	return []*flags.Flag{
 		{
 			Name: paramThresholdEfficacy, CfgKey: configuration.UnleashThresholdEfficacyKey, DefaultV: float64(0),
 			Usage: "threshold for code-efficacy percent",
@@ -561,8 +569,6 @@ func unleashFlags() []*flags.Flag {
 				"(default: the smaller of 1G and half of the available memory)",
 		},
 	}
-
-	return append(fls, mutantTypeFlags()...)
 }
 
 // mutantTypeFlags returns one enable flag for each mutant type.

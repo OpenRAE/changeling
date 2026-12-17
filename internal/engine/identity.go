@@ -52,9 +52,8 @@ type mutantIdentity struct {
 
 func computeMutantIdentity(
 	mod gomodule.GoModule,
-	set *token.FileSet,
+	pf *parsedFile,
 	src []byte,
-	fileName string,
 	reg *registry,
 	node *NodeToken,
 	mt mutator.Type,
@@ -63,23 +62,26 @@ func computeMutantIdentity(
 	if mod.Name == "" {
 		return mutantIdentity{}, errors.New("module path is empty")
 	}
-	modFile, err := moduleRelativePath(mod.CallingDir, fileName)
+	modFile, err := moduleRelativePath(mod.CallingDir, pf.name)
 	if err != nil {
 		return mutantIdentity{}, err
 	}
 
-	tf := set.File(node.TokPos)
+	tf := pf.set.File(node.TokPos)
 	if tf == nil {
 		return mutantIdentity{}, fmt.Errorf("%s: missing token file", modFile)
 	}
 	startOff := tf.Offset(node.TokPos)
 	endOff := tf.Offset(node.TokEnd)
 	if startOff < 0 || endOff < startOff || endOff > len(src) {
-		return mutantIdentity{}, fmt.Errorf("%s: invalid byte range [%d, %d) for %d-byte file", modFile, startOff, endOff, len(src))
+		return mutantIdentity{}, fmt.Errorf(
+			"%s: invalid byte range [%d, %d) for %d-byte file",
+			modFile, startOff, endOff, len(src),
+		)
 	}
 
-	startPos := set.PositionFor(node.TokPos, false)
-	endPos := set.PositionFor(node.TokEnd, false)
+	startPos := pf.set.PositionFor(node.TokPos, false)
+	endPos := pf.set.PositionFor(node.TokEnd, false)
 	physRange := report.Range{
 		StartLine:   startPos.Line,
 		StartColumn: startPos.Column,
@@ -190,18 +192,22 @@ func canonicalEdit(ed schemata.Edit) (kind, to string, values []string, replacem
 		return report.EditDoubleNegation, "", emptyEditValues(), "!!", nil
 
 	case schemata.AddReturn:
-		if ed.To != token.ILLEGAL {
-			return "", "", nil, "", errors.New("invalid add_return edit")
-		}
-		if len(ed.Values) == 0 {
-			return report.EditAddReturn, "", emptyEditValues(), "return", nil
-		}
-
-		return report.EditAddReturn, "", slices.Clone(ed.Values), "return " + strings.Join(ed.Values, ", "), nil
+		return canonicalAddReturnEdit(ed)
 
 	default:
 		return "", "", nil, "", fmt.Errorf("unknown edit kind %d", int(ed.Kind))
 	}
+}
+
+func canonicalAddReturnEdit(ed schemata.Edit) (kind, to string, values []string, replacement string, err error) {
+	if ed.To != token.ILLEGAL {
+		return "", "", nil, "", errors.New("invalid add_return edit")
+	}
+	if len(ed.Values) == 0 {
+		return report.EditAddReturn, "", emptyEditValues(), "return", nil
+	}
+
+	return report.EditAddReturn, "", slices.Clone(ed.Values), "return " + strings.Join(ed.Values, ", "), nil
 }
 
 func executionNotRun() report.Execution {
@@ -271,15 +277,19 @@ func normalizeExecution(exec report.Execution, m mutator.Mutator) report.Executi
 	case mutator.NotCovered, mutator.Runnable, mutator.Skipped, mutator.Equivalent:
 		return executionNotRun()
 	case mutator.Lived, mutator.Killed, mutator.NotViable, mutator.TimedOut, mutator.MemoryError:
-		return report.Execution{
-			Method: report.ExecutionNone,
-			TestSelection: report.TestSelection{
-				Mode:  report.SelectionUnknown,
-				Tests: slices.Clone(m.TestsRun()),
-			},
-		}
+		return executionUnknown(m.TestsRun())
 	default:
 		return executionNotRun()
+	}
+}
+
+func executionUnknown(testsRun []string) report.Execution {
+	return report.Execution{
+		Method: report.ExecutionNone,
+		TestSelection: report.TestSelection{
+			Mode:  report.SelectionUnknown,
+			Tests: slices.Clone(testsRun),
+		},
 	}
 }
 

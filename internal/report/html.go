@@ -179,17 +179,21 @@ func (r *reportStatus) htmlReport() error {
 	return nil
 }
 
+func (r *reportStatus) checkJSONDestination(jsonOut, format string) error {
+	if format == configuration.OutputFormatJSONV1 {
+		return r.checkJSONV1Destination(jsonOut)
+	}
+
+	return checkReportDestination(jsonOut)
+}
+
 // checkDestinations returns an error, before any report is written, when a
 // report destination is not a regular file, or when a report would overwrite
 // the other report destination or a protected source or module file.
 func (r *reportStatus) checkDestinations(format string) error {
 	jsonOut := configuration.Get[string](configuration.UnleashOutputKey)
 	if jsonOut != "" {
-		if format == configuration.OutputFormatJSONV1 {
-			if err := r.checkJSONV1Destination(jsonOut); err != nil {
-				return err
-			}
-		} else if err := checkReportDestination(jsonOut); err != nil {
+		if err := r.checkJSONDestination(jsonOut, format); err != nil {
 			return err
 		}
 	}

@@ -426,7 +426,7 @@ func (mu *Engine) findMutations(sf *sourceFile, src []byte, node *NodeToken) ([]
 		if !configuration.IsMutantTypeEnabled(mt) || sf.directives.ignores.ignored(node.TokPos, mt) {
 			continue
 		}
-		id, err := computeMutantIdentity(mu.module, sf.set, src, sf.name, builtins, node, mt, mu.keepEditText)
+		id, err := computeMutantIdentity(mu.module, sf.parsedFile, src, builtins, node, mt, mu.keepEditText)
 		if err != nil {
 			return nil, err
 		}
