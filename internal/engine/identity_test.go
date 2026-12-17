@@ -23,14 +23,12 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
 	"testing"
 	"testing/fstest"
-	"time"
 
 	"github.com/google/go-cmp/cmp"
 
@@ -335,7 +333,7 @@ func checkDiscoveryCoordinates(t *testing.T, src string, mutants []report.Comple
 		if m.ModuleFile != "dir/box.go" {
 			t.Errorf("ModuleFile = %q, want dir/box.go", m.ModuleFile)
 		}
-		if !strings.Contains(m.Position.Filename, "virtual/gen.go") {
+		if !strings.Contains(filepath.ToSlash(m.Position.Filename), "virtual/gen.go") {
 			t.Errorf("legacy Position.Filename = %q, want directive-adjusted virtual/gen.go", m.Position.Filename)
 		}
 		switch gotSlice := src[m.Range.StartOffset:m.Range.EndOffset]; {
@@ -441,11 +439,6 @@ func TestFeatureExecutorsRecordActualExecutionMethodTimingAndSelection(t *testin
 		return root, mod, prof
 	}
 
-	fakeCmd := func(ctx context.Context, _ string, _ ...string) *exec.Cmd {
-		//nolint:gosec // G204, G702: os.Args[0] is this test binary with a fixed empty -test.run filter.
-		return exec.CommandContext(ctx, os.Args[0], "-test.run=^$")
-	}
-
 	t.Run("go_test selected and not_run uncovered", func(t *testing.T) {
 		root, mod, prof := setupDir(t)
 		viperSet(map[string]any{
@@ -462,8 +455,8 @@ func TestFeatureExecutorsRecordActualExecutionMethodTimingAndSelection(t *testin
 		wdd := workdir.NewCachedDealer(t.TempDir(), root)
 		t.Cleanup(wdd.Clean)
 		dealer, err := engine.NewExecutorDealer(
-			mod, wdd, t.TempDir(), coverage.Result{Elapsed: time.Second, Peak: 64 << 20},
-			engine.WithExecContext(fakeCmd),
+			mod, wdd, t.TempDir(), coverage.Result{Elapsed: expectedTimeout, Peak: 64 << 20},
+			engine.WithExecContext(fakeExecCommandSuccess),
 			engine.WithTestSelection(fakeTestSelector{execTestMod: true}),
 		)
 		if err != nil {
@@ -513,8 +506,8 @@ func TestFeatureExecutorsRecordActualExecutionMethodTimingAndSelection(t *testin
 		wdd := workdir.NewCachedDealer(t.TempDir(), root)
 		t.Cleanup(wdd.Clean)
 		dealer, err := engine.NewExecutorDealer(
-			mod, wdd, t.TempDir(), coverage.Result{Elapsed: time.Second, Peak: 64 << 20},
-			engine.WithExecContext(fakeCmd),
+			mod, wdd, t.TempDir(), coverage.Result{Elapsed: expectedTimeout, Peak: 64 << 20},
+			engine.WithExecContext(fakeExecCommandSuccess),
 		)
 		if err != nil {
 			t.Fatalf("NewExecutorDealer error = %v", err)
