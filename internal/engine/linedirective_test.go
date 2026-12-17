@@ -19,7 +19,6 @@ package engine_test
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -89,14 +88,11 @@ func checkPhysicalMutant(t *testing.T, res report.Results, base, wantDisplay str
 		t.Fatalf("Run() found %d mutants, want 1", len(res.Mutants))
 	}
 	m := res.Mutants[0]
-	if got := m.Position().Filename; got != wantDisplay {
-		t.Errorf("Position().Filename = %q, want %q", got, wantDisplay)
+	if got := m.Position.Filename; got != wantDisplay {
+		t.Errorf("Position.Filename = %q, want %q", got, wantDisplay)
 	}
-	if got := string(m.OrigSnippet()); !strings.Contains(got, "return a + b") {
-		t.Errorf("OrigSnippet() = %q, want the line with a + b", got)
-	}
-	if got := string(m.MutatedSnippet()); !strings.Contains(got, "return a - b") {
-		t.Errorf("MutatedSnippet() = %q, want the line with a - b", got)
+	if m.Source.File == "" || m.Source.File == wantDisplay {
+		t.Errorf("Source.File = %q, want physical file distinct from display %q", m.Source.File, wantDisplay)
 	}
 	if _, err := os.Stat(filepath.Join(base, "escape.go")); !os.IsNotExist(err) {
 		t.Errorf("Stat(escape.go outside the worker copy) error = %v, want not exist", err)

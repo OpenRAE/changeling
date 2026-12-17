@@ -82,7 +82,7 @@ func writtenReport(t *testing.T, mutants []mutator.Mutator) jsonReport {
 	output := filepath.Join(t.TempDir(), "report.json")
 	configuration.Set(configuration.UnleashOutputKey, output)
 
-	if err := report.Do(report.Results{Mutants: mutants, Elapsed: time.Second}); err != nil {
+	if err := report.Do(report.Results{Mutants: completed(mutants...), Elapsed: time.Second}); err != nil {
 		t.Fatalf("Do() error = %v, want nil", err)
 	}
 	//nolint:gosec // test code reading its own report file
@@ -180,7 +180,7 @@ func TestFeatureThresholdsExcludeEquivalentMutants(t *testing.T) {
 			configuration.Set(configuration.UnleashThresholdEfficacyKey, tc.efficacy)
 			configuration.Set(configuration.UnleashThresholdMCoverageKey, tc.coverage)
 
-			err := report.Do(report.Results{Mutants: tc.mutants, Elapsed: time.Second})
+			err := report.Do(report.Results{Mutants: completed(tc.mutants...), Elapsed: time.Second})
 
 			var exitErr *execution.ExitError
 			switch {
@@ -250,7 +250,7 @@ func TestFeatureReportPrintsEquivalentCount(t *testing.T) {
 				mutants = mutantsOf(0, 0, 1, 2)
 			}
 
-			if err := report.Do(report.Results{Mutants: mutants, Elapsed: time.Second}); err != nil {
+			if err := report.Do(report.Results{Mutants: completed(mutants...), Elapsed: time.Second}); err != nil {
 				t.Fatalf("Do() error = %v, want nil", err)
 			}
 

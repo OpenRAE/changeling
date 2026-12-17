@@ -48,12 +48,13 @@ func TestRegressionOperatorDiffSelectionUsesPhysicalLines(t *testing.T) {
 
 	found := false
 	for _, m := range res.Mutants {
-		if m.Type() != mutator.ArithmeticBase {
+		if m.Type != mutator.ArithmeticBase {
 			continue
 		}
 		found = true
-		if m.Status() != mutator.Runnable {
-			t.Errorf("ARITHMETIC_BASE at %s status = %s, want %s: physical line 5 changed", m.Position(), m.Status(), mutator.Runnable)
+		if m.Status != mutator.Runnable {
+			t.Errorf("ARITHMETIC_BASE at %s status = %s, want %s: physical line 5 changed",
+				m.Position, m.Status, mutator.Runnable)
 		}
 	}
 	if !found {

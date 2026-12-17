@@ -148,8 +148,12 @@ make clean
 
 **Report (`internal/report/`)**
 
-- Formats and outputs mutation testing results
-- Supports console output and machine-readable formats
+- Consumes completed mutant values (`report.Completed`) without retaining
+  syntax trees or worker state; original file text is kept only when an
+  output needs it
+- Orders file reports by physical file, start offset, mutation type, and
+  end offset
+- Supports console output and machine-readable formats (JSON and HTML)
 - Calculates efficacy and mutation coverage metrics
 
 **Configuration (`internal/configuration/`)**

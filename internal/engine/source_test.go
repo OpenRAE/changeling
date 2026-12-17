@@ -25,7 +25,7 @@ import (
 	"github.com/OpenRAE/go-rae-gremlins/internal/coverage"
 	"github.com/OpenRAE/go-rae-gremlins/internal/engine"
 	"github.com/OpenRAE/go-rae-gremlins/internal/gomodule"
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
+	"github.com/OpenRAE/go-rae-gremlins/internal/report"
 )
 
 // TestFeatureRunKeepsTheSourceOnlyForTheHTMLReport checks that the mutants
@@ -62,19 +62,33 @@ func TestFeatureRunKeepsTheSourceOnlyForTheHTMLReport(t *testing.T) {
 			for _, m := range res.Mutants {
 				checkKeptSource(t, m, fileName, tc.wantText)
 			}
+			checkSharedSource(t, res.Mutants, tc.wantText)
 		})
+	}
+}
+
+func checkSharedSource(t *testing.T, mutants []report.Completed, wantText string) {
+	t.Helper()
+	if wantText == "" || len(mutants) <= 1 {
+		return
+	}
+	first := &mutants[0].Source.Text[0]
+	for i := 1; i < len(mutants); i++ {
+		if &mutants[i].Source.Text[0] != first {
+			t.Errorf("mutant %d does not share backing source text slice with mutant 0", i)
+		}
 	}
 }
 
 // checkKeptSource checks the source of m. An empty wantText means that the
 // engine kept no source.
-func checkKeptSource(t *testing.T, m mutator.Mutator, fileName, wantText string) {
+func checkKeptSource(t *testing.T, m report.Completed, fileName, wantText string) {
 	t.Helper()
-	s := m.Source()
+	s := m.Source
 	if string(s.Text) != wantText {
-		t.Errorf("Source().Text of %s = %q, want %q", m.Position(), s.Text, wantText)
+		t.Errorf("Source.Text of %s = %q, want %q", m.Position, s.Text, wantText)
 	}
-	if wantText != "" && s.File != fileName {
-		t.Errorf("Source().File of %s = %q, want %q", m.Position(), s.File, fileName)
+	if s.File != fileName {
+		t.Errorf("Source.File of %s = %q, want %q", m.Position, s.File, fileName)
 	}
 }

@@ -17,12 +17,15 @@
 package report
 
 import (
+	"cmp"
 	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"go/token"
 	"io/fs"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -45,23 +48,64 @@ var (
 	fgHiYellow = color.New(color.FgYellow).SprintFunc()
 )
 
-// Results contains the list of mutator.Mutator to be reported
+// Completed is the immutable outcome of one mutant after execution finishes.
+// It carries only the data needed to aggregate and render reports, without
+// retaining syntax trees, file sets, worker directories, or execution state.
+type Completed struct {
+	Source           mutator.Source
+	Position         token.Position
+	EndPosition      token.Position
+	EquivalentReason string
+	Type             mutator.Type
+	Status           mutator.Status
+}
+
+// FromMutator snapshots the completed report data of m without retaining m.
+func FromMutator(m mutator.Mutator) Completed {
+	return Completed{
+		Source:           m.Source(),
+		Position:         m.Position(),
+		EndPosition:      m.EndPosition(),
+		EquivalentReason: m.EquivalentReason(),
+		Type:             m.Type(),
+		Status:           m.Status(),
+	}
+}
+
+// compareCompleted orders completed mutants by physical file, start offset,
+// mutation type, and end offset.
+func compareCompleted(a, b Completed) int {
+	return cmp.Or(
+		cmp.Compare(a.Source.File, b.Source.File),
+		cmp.Compare(a.Source.Start, b.Source.Start),
+		cmp.Compare(a.Type, b.Type),
+		cmp.Compare(a.Source.End, b.Source.End),
+	)
+}
+
+// Results contains the completed mutant outcomes to be reported
 // and the time it took to discover and test them. SourceDir is the scanned
 // directory. The source files of the mutants are relative to it.
 type Results struct {
 	Module    string
 	SourceDir string
-	Mutants   []mutator.Mutator
+	Mutants   []Completed
 	Elapsed   time.Duration
 }
 
+type fileGroup struct {
+	name      string
+	mutations []internal.Mutation
+	earliest  Completed
+}
+
 type reportStatus struct {
-	files map[string][]internal.Mutation
+	files []fileGroup
 
 	elapsed   *durafmt.Durafmt
 	module    string
 	sourceDir string
-	mutants   []mutator.Mutator
+	mutants   []Completed
 
 	killed     int
 	lived      int
@@ -83,27 +127,43 @@ func newReport(results Results) (*reportStatus, bool) {
 	if len(results.Mutants) == 0 {
 		return nil, false
 	}
+	sorted := slices.Clone(results.Mutants)
+	slices.SortStableFunc(sorted, compareCompleted)
+
 	rep := &reportStatus{
 		module:    results.Module,
 		sourceDir: results.SourceDir,
-		mutants:   results.Mutants,
+		mutants:   sorted,
 		elapsed:   durafmt.Parse(results.Elapsed).LimitFirstN(2),
 	}
-	rep.files = make(map[string][]internal.Mutation)
-	for _, m := range results.Mutants {
-		rep.files[m.Position().Filename] = append(rep.files[m.Position().Filename], internal.Mutation{
-			Line:             m.Position().Line,
-			Column:           m.Position().Column,
-			EndLine:          m.EndPosition().Line,
-			EndColumn:        m.EndPosition().Column,
-			Type:             m.Type().String(),
-			Status:           m.Status().String(),
-			EquivalentReason: m.EquivalentReason(),
+	groupIndex := make(map[string]int)
+	for _, m := range sorted {
+		displayName := m.Position.Filename
+		idx, ok := groupIndex[displayName]
+		if !ok {
+			idx = len(rep.files)
+			groupIndex[displayName] = idx
+			rep.files = append(rep.files, fileGroup{name: displayName, earliest: m})
+		}
+		rep.files[idx].mutations = append(rep.files[idx].mutations, internal.Mutation{
+			Line:             m.Position.Line,
+			Column:           m.Position.Column,
+			EndLine:          m.EndPosition.Line,
+			EndColumn:        m.EndPosition.Column,
+			Type:             m.Type.String(),
+			Status:           m.Status.String(),
+			EquivalentReason: m.EquivalentReason,
 		})
 
-		reportMutationStatus(m, rep)
-		reportMutatorType(m, rep)
+		reportMutationStatus(m.Status, rep)
+		reportMutatorType(m.Type, rep)
 	}
+	slices.SortStableFunc(rep.files, func(a, b fileGroup) int {
+		return cmp.Or(
+			compareCompleted(a.earliest, b.earliest),
+			cmp.Compare(a.name, b.name),
+		)
+	})
 	if !rep.isDryRun() {
 		if rep.killed > 0 {
 			rep.tEfficacy = float64(rep.killed) / float64(rep.killed+rep.lived) * 100
@@ -118,8 +178,8 @@ func newReport(results Results) (*reportStatus, bool) {
 	return rep, true
 }
 
-func reportMutationStatus(m mutator.Mutator, rep *reportStatus) {
-	switch m.Status() {
+func reportMutationStatus(status mutator.Status, rep *reportStatus) {
+	switch status {
 	case mutator.Killed:
 		rep.killed++
 	case mutator.Lived:
@@ -138,11 +198,12 @@ func reportMutationStatus(m mutator.Mutator, rep *reportStatus) {
 		rep.runnable++
 	case mutator.Equivalent:
 		rep.equivalent++
+	default:
 	}
 }
 
-func reportMutatorType(m mutator.Mutator, rep *reportStatus) {
-	switch m.Type() {
+func reportMutatorType(mt mutator.Type, rep *reportStatus) {
+	switch mt {
 	case mutator.ArithmeticBase:
 		rep.mutatorStatistics.ArithmeticBase++
 	case mutator.ConditionalsNegation:
@@ -171,6 +232,7 @@ func reportMutatorType(m mutator.Mutator, rep *reportStatus) {
 		rep.mutatorStatistics.ExtremeZero++
 	case mutator.ExtremeConstant:
 		rep.mutatorStatistics.ExtremeConstant++
+	default:
 	}
 }
 
@@ -202,10 +264,11 @@ func (r *reportStatus) fileReport() error {
 		return nil
 	}
 	files := make([]internal.OutputFile, 0, len(r.files))
-	for fName, mutations := range r.files {
-		of := internal.OutputFile{Filename: fName}
-		of.Mutations = append(of.Mutations, mutations...)
-		files = append(files, of)
+	for _, g := range r.files {
+		files = append(files, internal.OutputFile{
+			Filename:  g.name,
+			Mutations: slices.Clone(g.mutations),
+		})
 	}
 
 	result := internal.OutputResult{

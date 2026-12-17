@@ -40,6 +40,7 @@ import (
 	"github.com/OpenRAE/go-rae-gremlins/internal/gomodule"
 	"github.com/OpenRAE/go-rae-gremlins/internal/log"
 	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
+	"github.com/OpenRAE/go-rae-gremlins/internal/report"
 	"github.com/OpenRAE/go-rae-gremlins/internal/schemata"
 )
 
@@ -157,14 +158,14 @@ func newSchemataRunFixture(t *testing.T, mode string, prepare schemataPrepareFun
 
 // run runs the engine of the fixture and returns its mutants by type and
 // line.
-func (f *schemataRunFixture) run(ctx context.Context, t *testing.T) (map[string]mutator.Mutator, error) {
+func (f *schemataRunFixture) run(ctx context.Context, t *testing.T) (map[string]report.Completed, error) {
 	t.Helper()
 	cov := coverage.Profile{moduleFile: {{StartLine: 3, StartCol: 1, EndLine: 5, EndCol: 50}}}
 	eng := New(f.dealer.mod, CodeData{Cov: cov, Tests: f.tests}, f.dealer)
 	res, err := eng.Run(ctx)
-	got := map[string]mutator.Mutator{}
+	got := map[string]report.Completed{}
 	for _, m := range res.Mutants {
-		got[m.Type().String()+"@"+strconv.Itoa(m.Position().Line)] = m
+		got[m.Type.String()+"@"+strconv.Itoa(m.Position.Line)] = m
 	}
 
 	return got, err
@@ -245,11 +246,8 @@ func TestFeatureSchemataRunInProcess(t *testing.T) {
 
 			continue
 		}
-		if m.Status() != w {
-			t.Errorf("%s: %s, want %s", k, m.Status(), w)
-		}
-		if len(m.OrigSnippet()) == 0 || len(m.MutatedSnippet()) == 0 {
-			t.Errorf("%s has no snippets", k)
+		if m.Status != w {
+			t.Errorf("%s: %s, want %s", k, m.Status, w)
 		}
 	}
 	for _, line := range []string{
@@ -312,8 +310,8 @@ func TestFeatureSchemataRunInProcessCases(t *testing.T) {
 			t.Fatal(err)
 		}
 		for k, m := range got {
-			if m.Status() != mutator.Lived {
-				t.Errorf("%s: %s, want LIVED, as go test passes a package without test files", k, m.Status())
+			if m.Status != mutator.Lived {
+				t.Errorf("%s: %s, want LIVED, as go test passes a package without test files", k, m.Status)
 			}
 		}
 	})
@@ -422,7 +420,7 @@ func TestFeatureSchemataRunsTheCoveringTests(t *testing.T) {
 		return inner(ctx, name, args...)
 	}
 
-	got, err := f.run(context.Background(), t)
+	_, err := f.run(context.Background(), t)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -442,8 +440,5 @@ func TestFeatureSchemataRunsTheCoveringTests(t *testing.T) {
 	want := []string{"", "^(TestAdd)$", "^(TestLess)$", "^(TestLess)$"}
 	if diff := cmp.Diff(want, patterns); diff != "" {
 		t.Errorf("-test.run patterns of the binary runs mismatch (-want +got):\n%s", diff)
-	}
-	if diff := cmp.Diff([]string{modulePath + ".TestAdd"}, got["ARITHMETIC_BASE@3"].TestsRun()); diff != "" {
-		t.Errorf("TestsRun() of ARITHMETIC_BASE@3 mismatch (-want +got):\n%s", diff)
 	}
 }

@@ -19,6 +19,7 @@ package engine_test
 import (
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -26,8 +27,10 @@ import (
 	"github.com/OpenRAE/go-rae-gremlins/internal/coverage"
 	"github.com/OpenRAE/go-rae-gremlins/internal/engine"
 	"github.com/OpenRAE/go-rae-gremlins/internal/engine/workdir"
+	"github.com/OpenRAE/go-rae-gremlins/internal/engine/workerpool"
 	"github.com/OpenRAE/go-rae-gremlins/internal/gomodule"
 	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
+	"github.com/OpenRAE/go-rae-gremlins/internal/report"
 )
 
 const routingModule = "example.org/demo"
@@ -112,15 +115,17 @@ func TestRegressionMutantRunsTestsOfItsDirectory(t *testing.T) {
 	}
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			mutants := runRoutingModule(t, tc.callingDir, tc.wantPkgs)
-			checkRoutedMutants(t, mutants, tc.wantPkgs)
+			mutants, gotPkgs := runRoutingModule(t, tc.callingDir, tc.wantPkgs)
+			checkRoutedMutants(t, mutants, gotPkgs, tc.wantPkgs)
 		})
 	}
 }
 
 // runRoutingModule runs the engine with the real executor on a new routing
 // module from callingDir. It covers only the files of wantPkgs.
-func runRoutingModule(t *testing.T, callingDir string, wantPkgs map[string]string) []mutator.Mutator {
+func runRoutingModule(
+	t *testing.T, callingDir string, wantPkgs map[string]string,
+) ([]report.Completed, map[string]string) {
 	t.Helper()
 	root := writeRoutingModule(t)
 	mod, err := gomodule.Init(filepath.Join(root, filepath.FromSlash(callingDir)))
@@ -136,30 +141,49 @@ func runRoutingModule(t *testing.T, callingDir string, wantPkgs map[string]strin
 
 	wdDealer := workdir.NewCachedDealer(t.TempDir(), mod.Root)
 	defer wdDealer.Clean()
-	jDealer := newExecutorDealer(t, mod, wdDealer, 30*time.Second)
+	jDealer := &pkgRecordingDealer{
+		inner: newExecutorDealer(t, mod, wdDealer, 30*time.Second),
+		pkgs:  make(map[string]string),
+	}
 	codeData := engine.CodeData{Cov: wholeFilesCovered(wantPkgs)}
 	eng := engine.New(mod, codeData, jDealer)
 
-	return runEngine(t, eng).Mutants
+	return runEngine(t, eng).Mutants, jDealer.pkgs
+}
+
+type pkgRecordingDealer struct {
+	inner engine.ExecutorDealer
+	mu    sync.Mutex
+	pkgs  map[string]string
+}
+
+func (d *pkgRecordingDealer) NewExecutor(
+	mut mutator.Mutator, outCh chan<- engine.ExecutorResult, wg *sync.WaitGroup,
+) workerpool.Executor {
+	d.mu.Lock()
+	d.pkgs[mut.Position().Filename] = mut.Pkg()
+	d.mu.Unlock()
+
+	return d.inner.NewExecutor(mut, outCh, wg)
 }
 
 // checkRoutedMutants checks that each file of wantPkgs has mutants, and that
 // its package tests ran and killed each of them.
-func checkRoutedMutants(t *testing.T, mutants []mutator.Mutator, wantPkgs map[string]string) {
+func checkRoutedMutants(t *testing.T, mutants []report.Completed, gotPkgs, wantPkgs map[string]string) {
 	t.Helper()
 	got := make(map[string]int)
 	for _, m := range mutants {
-		file := m.Position().Filename
+		file := m.Position.Filename
 		wantPkg, ok := wantPkgs[file]
 		if !ok {
 			continue
 		}
 		got[file]++
-		if m.Pkg() != wantPkg {
-			t.Errorf("%s:%d %s package = %q, want %q", file, m.Position().Line, m.Type(), m.Pkg(), wantPkg)
+		if gotPkgs[file] != wantPkg {
+			t.Errorf("%s:%d %s package = %q, want %q", file, m.Position.Line, m.Type, gotPkgs[file], wantPkg)
 		}
-		if m.Status() != mutator.Killed {
-			t.Errorf("%s:%d %s status = %s, want %s", file, m.Position().Line, m.Type(), m.Status(), mutator.Killed)
+		if m.Status != mutator.Killed {
+			t.Errorf("%s:%d %s status = %s, want %s", file, m.Position.Line, m.Type, m.Status, mutator.Killed)
 		}
 	}
 	for file := range wantPkgs {

@@ -537,7 +537,7 @@ func checkMutation(t *testing.T, tc mutationsTest) {
 	}
 
 	for _, g := range got {
-		if g.Type() == tc.mutantType && g.Status() == tc.mutStatus && g.Pos() > 0 {
+		if g.Type == tc.mutantType && g.Status == tc.mutStatus && g.Position.Line > 0 {
 			return
 		}
 	}
@@ -566,7 +566,7 @@ func TestFeatureMutantSkipDisabled(t *testing.T) {
 			got := res.Mutants
 
 			for _, m := range got {
-				if m.Type() == mt {
+				if m.Type == mt {
 					t.Fatalf("Run() with %v disabled returned a %v mutant, want none", mt, mt)
 				}
 			}
@@ -590,9 +590,10 @@ func TestDisablingOneMutantTypeDoesNotDisableOthersForSameToken(t *testing.T) {
 
 	var hasNegation, hasBoundary bool
 	for _, m := range res.Mutants {
-		if m.Type() == mutator.ConditionalsNegation {
+		if m.Type == mutator.ConditionalsNegation {
 			hasNegation = true
-		} else if m.Type() == mutator.ConditionalsBoundary {
+		}
+		if m.Type == mutator.ConditionalsBoundary {
 			hasBoundary = true
 		}
 	}
@@ -654,7 +655,7 @@ func TestFeatureSkipTestdataVendorAndNestedModuleTrees(t *testing.T) {
 
 	files := make(map[string]int)
 	for _, m := range res.Mutants {
-		files[m.Position().Filename]++
+		files[m.Position.Filename]++
 	}
 	if files["pkg/file.go"] == 0 {
 		t.Errorf("got no mutants of pkg/file.go, want mutants; mutants by file: %v", files)
@@ -694,7 +695,7 @@ func TestRegressionSkipFilesTheGoToolIgnores(t *testing.T) {
 
 	files := make(map[string]int)
 	for _, m := range res.Mutants {
-		files[m.Position().Filename]++
+		files[m.Position.Filename]++
 	}
 	if files[mutated] == 0 {
 		t.Errorf("got no mutants of %s, want mutants; mutants by file: %v", mutated, files)
@@ -825,7 +826,7 @@ func TestFeatureRunWalksDirectoryNamedAsGoFile(t *testing.T) {
 
 	files := make(map[string]int)
 	for _, m := range res.Mutants {
-		files[m.Position().Filename]++
+		files[m.Position.Filename]++
 	}
 	if files[goodFile] == 0 || files["directory.go/x.go"] == 0 {
 		t.Errorf("got no mutants of good.go or directory.go/x.go, want mutants; mutants by file: %v", files)
@@ -872,8 +873,8 @@ func TestSkipNotDiffMutants(t *testing.T) {
 	}
 
 	for _, mutant := range res.Mutants {
-		if mutant.Status() != mutator.Skipped {
-			t.Errorf("all mutants should be skipped")
+		if mutant.Status != mutator.Skipped {
+			t.Error("all mutants should be skipped")
 		}
 	}
 }
@@ -949,7 +950,7 @@ type mutantLine struct {
 // and that each line of observable has a mutant. A mutant on an observable
 // line must have the status observedState. The other mutants must be skipped.
 func checkObservableStatuses(
-	t *testing.T, mutants []mutator.Mutator, observable map[mutantLine]bool, observedState mutator.Status,
+	t *testing.T, mutants []report.Completed, observable map[mutantLine]bool, observedState mutator.Status,
 ) {
 	t.Helper()
 	want := make(map[mutantLine]mutator.Status, len(observable))
@@ -964,20 +965,20 @@ func checkObservableStatuses(
 
 // checkLineStatuses checks that each mutant is on a line of want and has the
 // status of that line, and that each line of want has a mutant.
-func checkLineStatuses(t *testing.T, mutants []mutator.Mutator, want map[mutantLine]mutator.Status) {
+func checkLineStatuses(t *testing.T, mutants []report.Completed, want map[mutantLine]mutator.Status) {
 	t.Helper()
 	found := make(map[mutantLine]bool)
 	for _, m := range mutants {
-		at := mutantLine{m.Position().Filename, m.Position().Line}
+		at := mutantLine{m.Position.Filename, m.Position.Line}
 		wantStatus, ok := want[at]
 		if !ok {
-			t.Errorf("got %s mutant at %s, want no mutant on that line", m.Type(), m.Position())
+			t.Errorf("got %s mutant at %s, want no mutant on that line", m.Type, m.Position)
 
 			continue
 		}
 		found[at] = true
-		if m.Status() != wantStatus {
-			t.Errorf("%s mutant at %s: status = %s, want %s", m.Type(), m.Position(), m.Status(), wantStatus)
+		if m.Status != wantStatus {
+			t.Errorf("%s mutant at %s: status = %s, want %s", m.Type, m.Position, m.Status, wantStatus)
 		}
 	}
 	for at := range want {
@@ -1097,7 +1098,7 @@ func TestRegressionSkipTypeConstraintOperators(t *testing.T) {
 
 	lines := make(map[int]bool)
 	for _, m := range res.Mutants {
-		lines[m.Position().Line] = true
+		lines[m.Position.Line] = true
 	}
 	want := map[int]bool{11: true, 14: true}
 	if !maps.Equal(lines, want) {
@@ -1215,8 +1216,8 @@ func TestFeatureRunReturnsExecutorError(t *testing.T) {
 		t.Fatalf("Run() error = %v, want %v", err, errExecutor)
 	}
 	for _, m := range res.Mutants {
-		if m == failed {
-			t.Errorf("Run() results contain the failed mutant at %s", m.Position())
+		if m.Position == failed.Position() && m.Type == failed.Type() {
+			t.Errorf("Run() results contain the failed mutant at %s", m.Position)
 		}
 	}
 }
@@ -1333,9 +1334,9 @@ func TestFeatureRunDiscoversOnlyOriginalNegations(t *testing.T) {
 
 	var got []string
 	for _, m := range res.Mutants {
-		pos := m.Position()
-		if m.Type() != mutator.InvertLogical {
-			t.Errorf("mutant at %s has type %s, want %s", pos, m.Type(), mutator.InvertLogical)
+		pos := m.Position
+		if m.Type != mutator.InvertLogical {
+			t.Errorf("mutant at %s has type %s, want %s", pos, m.Type, mutator.InvertLogical)
 		}
 		if src[pos.Offset] == '!' {
 			got = append(got, fmt.Sprintf("%d:%d", pos.Line, pos.Column))

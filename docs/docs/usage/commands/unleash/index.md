@@ -442,6 +442,7 @@ gremlins unleash --extreme-zero
 
 The file for the HTML report. When it is empty, Gremlins writes no HTML report.
 The report shows each file that has a mutant, with its source and the status of each mutant.
+Each file's mutants are ordered by physical position and mutation type.
 It uses the viewer of [mutation-testing-elements](https://github.com/stryker-mutator/mutation-testing-elements) and its report schema, version 2.
 
 ```shell
@@ -686,8 +687,8 @@ The file has one JSON object on one line. This example is formatted for reading:
 | Field | Value |
 | --- | --- |
 | `go_module` | The module path. |
-| `files` | Each file with mutants. `file_name` is relative to the scanned directory. |
-| `mutations` | Each mutant of the file: `type`, `status`, and its [range](#mutant-range-in-the-report) in `line`, `column`, `end_line`, and `end_column`. A mutant with an [equivalent annotation](../../equivalent-mutants.md) also has `equivalent_reason`. |
+| `files` | Each file with mutants, ordered by physical file. `file_name` is relative to the scanned directory. When `//line` directives create display groups, each group is ordered by its earliest physical mutant. |
+| `mutations` | Each mutant of the file, ordered by physical position and mutation type: `type`, `status`, and its [range](#mutant-range-in-the-report) in `line`, `column`, `end_line`, and `end_column`. A mutant with an [equivalent annotation](../../equivalent-mutants.md) also has `equivalent_reason`. |
 | `test_efficacy` | The [test efficacy](#threshold-efficacy) as a percentage. |
 | `mutations_coverage` | The [mutant coverage](#threshold-mutant-coverage) as a percentage. |
 | `mutants_total` | The sum of the killed, lived, and not viable mutants. |

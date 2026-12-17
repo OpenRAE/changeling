@@ -673,15 +673,17 @@ func TestFeatureMutantSource(t *testing.T) {
 	}
 }
 
-// TestFeatureMutantSourceIsZeroWithoutText checks that a mutant of a file
-// whose text the engine did not keep has no source.
-func TestFeatureMutantSourceIsZeroWithoutText(t *testing.T) {
+// TestFeatureMutantSourceWithoutTextKeepsLocation checks that a mutant of a
+// file whose text the engine did not keep still reports its physical file and
+// byte range with nil Text.
+func TestFeatureMutantSourceWithoutTextKeepsLocation(t *testing.T) {
 	t.Parallel()
 
 	pf := parseSource(t, sourceFileName, "package p\n\nvar a = 1 >= 2\n")
 	m := builtins.newMutant(pf, "example.com/test", operatorsOf(t, pf, token.GEQ)[0], mutator.ConditionalsBoundary)
 
-	if diff := cmp.Diff(mutator.Source{}, m.Source()); diff != "" {
+	want := mutator.Source{File: sourceFileName, Start: 21, End: 23}
+	if diff := cmp.Diff(want, m.Source()); diff != "" {
 		t.Errorf("Source() mismatch (-want +got):\n%s", diff)
 	}
 }

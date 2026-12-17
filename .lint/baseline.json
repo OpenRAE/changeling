@@ -51,12 +51,6 @@
     },
     {
       "linter": "revive",
-      "file": "internal/engine/engine_test.go",
-      "fingerprint": "3cbcfc73b3b11c1ceea92bf8de084fd1603ddcf1c430ce16b10566204270aca2",
-      "count": 1
-    },
-    {
-      "linter": "revive",
       "file": "internal/engine/workerpool/workerpool.go",
       "fingerprint": "1a2d971773b7c16a8cc1926f3c71f477f3eaa20c6f89fbc3f6aae215af660291",
       "count": 1

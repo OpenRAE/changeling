@@ -18,7 +18,6 @@ package report
 
 import (
 	"bytes"
-	"cmp"
 	"crypto/sha256"
 	_ "embed" // The viewer and its notices are embedded files.
 	"encoding/base64"
@@ -146,12 +145,6 @@ type htmlPage struct {
 	DryRun    bool
 }
 
-// sourceMutant is a mutant and its source.
-type sourceMutant struct {
-	m   mutator.Mutator
-	src mutator.Source
-}
-
 // htmlReport writes the HTML report to the configured path. It returns nil
 // when no path is configured.
 func (r *reportStatus) htmlReport() error {
@@ -208,7 +201,7 @@ func (r *reportStatus) checkDestinations() error {
 	}
 	checked := make(map[string]bool)
 	for _, m := range r.mutants {
-		name := m.Source().File
+		name := m.Source.File
 		if name == "" || checked[name] {
 			continue
 		}
@@ -256,23 +249,9 @@ func viewerName(name string) string {
 }
 
 // viewerReport returns the payload of the viewer. The IDs follow the order of
-// the file, the range, the type, and the status of each mutant, so they do not
-// depend on the order in which the mutants ran.
+// the physical file, the start offset, the type, and the end offset of each
+// mutant, so they do not depend on the order in which the mutants ran.
 func (r *reportStatus) viewerReport() (viewerReport, error) {
-	mutants := make([]sourceMutant, 0, len(r.mutants))
-	for _, m := range r.mutants {
-		mutants = append(mutants, sourceMutant{m: m, src: m.Source()})
-	}
-	slices.SortFunc(mutants, func(a, b sourceMutant) int {
-		return cmp.Or(
-			cmp.Compare(a.src.File, b.src.File),
-			cmp.Compare(a.src.Start, b.src.Start),
-			cmp.Compare(a.src.End, b.src.End),
-			cmp.Compare(a.m.Type(), b.m.Type()),
-			cmp.Compare(a.m.Status(), b.m.Status()),
-		)
-	})
-
 	report := viewerReport{
 		SchemaVersion: viewerSchemaVersion,
 		Thresholds:    viewerThresholds{High: viewerHighBand, Low: viewerLowBand},
@@ -280,35 +259,35 @@ func (r *reportStatus) viewerReport() (viewerReport, error) {
 	}
 	var lines sourceLines
 	physical := make(map[string]string)
-	for i, sm := range mutants {
-		if err := checkSource(sm, lines); err != nil {
+	for i, m := range r.mutants {
+		if err := checkSource(m, lines); err != nil {
 			return viewerReport{}, err
 		}
-		if sm.src.File != lines.name {
-			lines = newSourceLines(sm.src)
-			key := viewerName(sm.src.File)
+		if m.Source.File != lines.name {
+			lines = newSourceLines(m.Source)
+			key := viewerName(m.Source.File)
 			if other, ok := physical[key]; ok {
-				return viewerReport{}, fmt.Errorf("the viewer shows the files %s and %s as one file", other, sm.src.File)
+				return viewerReport{}, fmt.Errorf("the viewer shows the files %s and %s as one file", other, m.Source.File)
 			}
-			physical[key] = sm.src.File
+			physical[key] = m.Source.File
 		}
-		location, err := lines.location(sm.src.Start, sm.src.End)
+		location, err := lines.location(m.Source.Start, m.Source.End)
 		if err != nil {
-			return viewerReport{}, fmt.Errorf("%s at %s: %w", sm.m.Type(), sm.m.Position(), err)
+			return viewerReport{}, fmt.Errorf("%s at %s: %w", m.Type, m.Position, err)
 		}
-		status, reason := viewerStatus(sm.m)
-		f, ok := report.Files[sm.src.File]
+		status, reason := viewerStatus(m)
+		f, ok := report.Files[m.Source.File]
 		if !ok {
-			f = viewerFile{Language: "go", Source: string(sm.src.Text)}
+			f = viewerFile{Language: "go", Source: string(m.Source.Text)}
 		}
 		f.Mutants = append(f.Mutants, viewerMutant{
 			ID:           strconv.Itoa(i + 1),
-			MutatorName:  sm.m.Type().String(),
+			MutatorName:  m.Type.String(),
 			Status:       status,
 			StatusReason: reason,
 			Location:     location,
 		})
-		report.Files[sm.src.File] = f
+		report.Files[m.Source.File] = f
 	}
 
 	return report, nil
@@ -317,14 +296,14 @@ func (r *reportStatus) viewerReport() (viewerReport, error) {
 // checkSource returns an error when the source of the mutant is missing, is
 // not valid UTF-8, or differs from the source of the previous mutant of the
 // same file.
-func checkSource(sm sourceMutant, previous sourceLines) error {
+func checkSource(m Completed, previous sourceLines) error {
 	switch {
-	case sm.src.File == "" || sm.src.Text == nil:
-		return fmt.Errorf("%s at %s has no source", sm.m.Type(), sm.m.Position())
-	case sm.src.File == previous.name && !bytes.Equal(sm.src.Text, previous.text):
-		return fmt.Errorf("%s at %s: the mutants of %s have different sources", sm.m.Type(), sm.m.Position(), sm.src.File)
-	case sm.src.File != previous.name && !utf8.Valid(sm.src.Text):
-		return fmt.Errorf("source %s is not valid UTF-8", sm.src.File)
+	case m.Source.File == "" || m.Source.Text == nil:
+		return fmt.Errorf("%s at %s has no source", m.Type, m.Position)
+	case m.Source.File == previous.name && !bytes.Equal(m.Source.Text, previous.text):
+		return fmt.Errorf("%s at %s: the mutants of %s have different sources", m.Type, m.Position, m.Source.File)
+	case m.Source.File != previous.name && !utf8.Valid(m.Source.Text):
+		return fmt.Errorf("source %s is not valid UTF-8", m.Source.File)
 	default:
 		return nil
 	}
@@ -391,8 +370,8 @@ func (s sourceLines) position(off int) (viewerPosition, error) {
 
 // viewerStatus returns the viewer status of the mutant. A status reason keeps
 // the Gremlins status when the viewer has no exact status for it.
-func viewerStatus(m mutator.Mutator) (status, reason string) {
-	switch m.Status() {
+func viewerStatus(m Completed) (status, reason string) {
+	switch m.Status {
 	case mutator.Killed:
 		return "Killed", ""
 	case mutator.Lived:
@@ -408,11 +387,11 @@ func viewerStatus(m mutator.Mutator) (status, reason string) {
 	case mutator.Skipped:
 		return "Ignored", "Gremlins status: SKIPPED."
 	case mutator.Equivalent:
-		return "Ignored", "Gremlins status: EQUIVALENT. Reason: " + m.EquivalentReason()
+		return "Ignored", "Gremlins status: EQUIVALENT. Reason: " + m.EquivalentReason
 	case mutator.Runnable:
 		return "Pending", ""
 	default:
-		panic(fmt.Sprintf("viewerStatus: unknown mutant status %v", m.Status()))
+		panic(fmt.Sprintf("viewerStatus: unknown mutant status %v", m.Status))
 	}
 }
 

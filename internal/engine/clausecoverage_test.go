@@ -254,7 +254,7 @@ func TestFeatureClauseExpressionCoverage(t *testing.T) {
 
 				got := make(map[string]mutator.Status)
 				for _, m := range res.Mutants {
-					got[clauseMutantKey(m.Position().Line, m.Position().Column, m.Type())] = m.Status()
+					got[clauseMutantKey(m.Position.Line, m.Position.Column, m.Type)] = m.Status
 				}
 				for _, w := range tc.mutants {
 					key := clauseMutantKey(w.line, w.col, w.mt)
