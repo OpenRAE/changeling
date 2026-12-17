@@ -68,7 +68,8 @@ type cliV1Report struct {
 	SchemaVersion int `json:"schema_version"`
 }
 
-func TestFeatureUnleashWritesJSONV1PopulatedAndEmptyReportsEndToEnd(t *testing.T) {
+func writeV1IntegrationModule(t *testing.T) string {
+	t.Helper()
 	modDir := t.TempDir()
 	files := map[string]string{
 		goModFile: "module example.com/v1e2e\n\ngo 1.26.0\n",
@@ -91,36 +92,44 @@ func TestFeatureUnleashWritesJSONV1PopulatedAndEmptyReportsEndToEnd(t *testing.T
 			t.Fatal(err)
 		}
 	}
+
+	return modDir
+}
+
+func runUnleashV1CLI(t *testing.T, outFile string, args ...string) cliV1Report {
+	t.Helper()
+	initIsolatedConfiguration(t, "")
+	c, err := newUnleashCmd(context.Background())
+	if err != nil {
+		t.Fatalf("newUnleashCmd() error = %v", err)
+	}
+	c.cmd.SetArgs(args)
+	if err := c.cmd.Execute(); err != nil {
+		t.Fatalf("Execute(%v) error = %v", args, err)
+	}
+	//nolint:gosec // test reads its own temporary report output
+	raw, err := os.ReadFile(outFile)
+	if err != nil {
+		t.Fatalf("read %s: %v", outFile, err)
+	}
+	var rep cliV1Report
+	if err := json.Unmarshal(raw, &rep); err != nil {
+		t.Fatalf("decode %s: %v", outFile, err)
+	}
+
+	return rep
+}
+
+func TestFeatureUnleashWritesJSONV1PopulatedAndEmptyReportsEndToEnd(t *testing.T) {
+	modDir := writeV1IntegrationModule(t)
 	t.Chdir(modDir)
 	t.Setenv("GOCACHE", testGoBuildCache(t))
 
 	outFile := filepath.Join(t.TempDir(), "report.json")
-	runCLI := func(args ...string) cliV1Report {
-		t.Helper()
-		initIsolatedConfiguration(t, "")
-		c, err := newUnleashCmd(context.Background())
-		if err != nil {
-			t.Fatalf("newUnleashCmd() error = %v", err)
-		}
-		c.cmd.SetArgs(args)
-		if err := c.cmd.Execute(); err != nil {
-			t.Fatalf("Execute(%v) error = %v", args, err)
-		}
-		//nolint:gosec // test reads its own temporary report output
-		raw, err := os.ReadFile(outFile)
-		if err != nil {
-			t.Fatalf("read %s: %v", outFile, err)
-		}
-		var rep cliV1Report
-		if err := json.Unmarshal(raw, &rep); err != nil {
-			t.Fatalf("decode %s: %v", outFile, err)
-		}
-
-		return rep
-	}
 
 	// 1. Populated root scan with edit text.
-	rootRep := runCLI(
+	rootRep := runUnleashV1CLI(
+		t, outFile,
 		"--output", outFile,
 		"--output-format", "json-v1",
 		"--output-edit-text",
@@ -139,7 +148,8 @@ func TestFeatureUnleashWritesJSONV1PopulatedAndEmptyReportsEndToEnd(t *testing.T
 	}
 
 	// 2. Subdirectory scan with schemata and test-selection must yield the exact same mutant ID.
-	subRep := runCLI(
+	subRep := runUnleashV1CLI(
+		t, outFile,
 		"--output", outFile,
 		"--output-format", "json-v1",
 		"--schemata",
@@ -157,7 +167,8 @@ func TestFeatureUnleashWritesJSONV1PopulatedAndEmptyReportsEndToEnd(t *testing.T
 	}
 
 	// 3. Empty selection overwrites the previous populated report at outFile.
-	emptyRep := runCLI(
+	emptyRep := runUnleashV1CLI(
+		t, outFile,
 		"--output", outFile,
 		"--output-format", "json-v1",
 		"--include-functions", "^NoSuchFunction$",
