@@ -70,9 +70,13 @@ func runFixtureModule(t *testing.T, root, name string, extra map[string]any) sch
 // engine run with the mutants that the run reported.
 func runFixtureModuleErr(t *testing.T, root, name string, extra map[string]any) (schemataRun, error) {
 	t.Helper()
-	// A generous margin: the adaptive timeout of a loaded machine must not
-	// stop a passing run, on either path, or the statuses differ for it.
-	settings := map[string]any{configuration.UnleashTimeoutSafetyMarginKey: 10}
+	// Generous timeouts: a loaded machine must not stop a run that ends, on
+	// either path, or the statuses differ for it. The coefficient sets the
+	// fallback timeout, which also caps the adaptive timeout of the margin.
+	settings := map[string]any{
+		configuration.UnleashTimeoutCoefficientKey:  20,
+		configuration.UnleashTimeoutSafetyMarginKey: 10,
+	}
 	maps.Copy(settings, extra)
 	viperSet(settings)
 	defer viperReset()
