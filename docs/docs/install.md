@@ -1,11 +1,11 @@
 # Install
 
-Install the `gremlins` binary from a release archive or from source.
-To run Gremlins, you also need Go 1.26 or later, because Gremlins runs `go test`.
+Install the `changeling` binary from a release archive or from source.
+To run Changeling, you also need Go 1.26 or later, because Changeling runs `go test`.
 
 ## Pre-compiled binaries
 
-Each [release](https://github.com/OpenRAE/go-rae-gremlins/releases/latest) has archives for these systems:
+Each [release](https://github.com/OpenRAE/changeling/releases/latest) has archives for these systems:
 
 | System | Architectures |
 | --- | --- |
@@ -16,7 +16,7 @@ Each [release](https://github.com/OpenRAE/go-rae-gremlins/releases/latest) has a
 All archives are `.tar.gz` files. A release also has a `checksums.txt` file with the SHA-256 of each archive.
 
 1. Download the archive for your system and the `checksums.txt` file of the same release.
-    The archive name is `gremlins_<version>_<os>_<arch>.tar.gz`.
+    The archive name is `changeling_<version>_<os>_<arch>.tar.gz`.
 
 2. Check the archive. For example, on Linux:
 
@@ -29,13 +29,13 @@ All archives are `.tar.gz` files. A release also has a `checksums.txt` file with
 3. Extract the archive:
 
     ```shell
-    tar -xzf gremlins_<version>_linux_amd64.tar.gz
+    tar -xzf changeling_<version>_linux_amd64.tar.gz
     ```
 
-4. Copy the `gremlins` binary to a directory in your `PATH`. For example:
+4. Copy the `changeling` binary to a directory in your `PATH`. For example:
 
     ```shell
-    sudo cp gremlins /usr/local/bin
+    sudo cp changeling /usr/local/bin
     ```
 
 ## From source
@@ -45,7 +45,7 @@ All archives are `.tar.gz` files. A release also has a `checksums.txt` file with
 You need the [Go toolchain](https://go.dev/dl/), 1.26 or later.
 
 ```shell
-go install github.com/OpenRAE/go-rae-gremlins/cmd/gremlins@v<version>
+go install github.com/OpenRAE/changeling/cmd/changeling@v<version>
 ```
 
 The `go` command puts the binary in `$(go env GOPATH)/bin`, or in `GOBIN` if it is set.
@@ -55,23 +55,23 @@ The `go` command puts the binary in `$(go env GOPATH)/bin`, or in `GOBIN` if it 
 You need the [Go toolchain](https://go.dev/dl/), Git, and `make`.
 
 ```shell
-git clone https://github.com/OpenRAE/go-rae-gremlins.git
-cd go-rae-gremlins
+git clone https://github.com/OpenRAE/changeling.git
+cd changeling
 make build
 ```
 
-The binary is `dist/bin/gremlins`.
+The binary is `dist/bin/changeling`.
 
 ## Check the installation
 
 Run this command:
 
 ```shell
-gremlins --version
+changeling --version
 ```
 
 The output gives the version, the operating system, and the architecture. For example:
 
 ```text
-gremlins version 0.10.0 linux/amd64
+changeling version 0.10.0 linux/amd64
 ```

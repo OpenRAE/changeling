@@ -29,17 +29,17 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/spf13/viper"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/coverage"
+	"github.com/OpenRAE/changeling/internal/coverage"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
-	"github.com/OpenRAE/go-rae-gremlins/internal/gomodule"
+	"github.com/OpenRAE/changeling/internal/configuration"
+	"github.com/OpenRAE/changeling/internal/gomodule"
 )
 
 const (
 	goModDownload  = "go mod download"
 	allPackages    = "./..."
 	exampleModule  = "example.com"
-	testBuildCache = "/gremlins-test/gocache"
+	testBuildCache = "/changeling-test/gocache"
 )
 
 type commandHolder struct {

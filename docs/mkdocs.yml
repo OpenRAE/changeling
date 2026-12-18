@@ -1,13 +1,12 @@
-site_name: Gremlins
-repo_url: https://github.com/OpenRAE/go-rae-gremlins
+site_name: Changeling
+site_url: https://openrae.github.io/changeling/
+repo_url: https://github.com/OpenRAE/changeling
 edit_uri: edit/dev/docs/docs
 site_description: A mutation testing tool for Go.
-copyright: Made with ❤️ by Gremlins contributors. <span xmlns:cc="http://creativecommons.org/ns#" >This work is licensed under <a href="http://creativecommons.org/licenses/by-sa/4.0/?ref=chooser-v1" target="_blank" rel="license noopener noreferrer" style="display:inline-block;">CC BY-SA 4.0<img style="height:22px!important;margin-left:3px;vertical-align:text-bottom;" src="https://mirrors.creativecommons.org/presskit/icons/cc.svg?ref=chooser-v1"><img style="height:22px!important;margin-left:3px;vertical-align:text-bottom;" src="https://mirrors.creativecommons.org/presskit/icons/by.svg?ref=chooser-v1"><img style="height:22px!important;margin-left:3px;vertical-align:text-bottom;" src="https://mirrors.creativecommons.org/presskit/icons/sa.svg?ref=chooser-v1"></a></span>
-repo_name: OpenRAE/go-rae-gremlins
+copyright: Based on the documentation of <a href="https://github.com/go-gremlins/gremlins">Gremlins</a>. License - <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.
+repo_name: OpenRAE/changeling
 theme:
   name: material
-  logo: assets/images/logo.png
-  favicon: assets/images/favicon.png
   language: en
   palette:
     primary: cyan
@@ -25,7 +24,7 @@ theme:
 extra:
   social:
     - icon: fontawesome/brands/github-alt
-      link: https://github.com/OpenRAE/go-rae-gremlins
+      link: https://github.com/OpenRAE/changeling
       name: GitHub
 
 nav:
@@ -64,10 +63,10 @@ nav:
   - Explanation:
       - Coverage: usage/coverage.md
   - Repository guides:
-      - Contributing: https://github.com/OpenRAE/go-rae-gremlins/blob/dev/docs/CONTRIBUTING.md
-      - Maintainer setup: https://github.com/OpenRAE/go-rae-gremlins/blob/dev/docs/MAINTAINER_SETUP.md
-      - Architecture decisions: https://github.com/OpenRAE/go-rae-gremlins/blob/dev/docs/adr/README.md
-      - Security reporting: https://github.com/OpenRAE/go-rae-gremlins/blob/dev/SECURITY.md
+      - Contributing: https://github.com/OpenRAE/changeling/blob/dev/docs/CONTRIBUTING.md
+      - Maintainer setup: https://github.com/OpenRAE/changeling/blob/dev/docs/MAINTAINER_SETUP.md
+      - Architecture decisions: https://github.com/OpenRAE/changeling/blob/dev/docs/adr/README.md
+      - Security reporting: https://github.com/OpenRAE/changeling/blob/dev/SECURITY.md
 
 plugins:
   - search

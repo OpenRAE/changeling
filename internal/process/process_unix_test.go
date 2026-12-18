@@ -28,7 +28,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/process"
+	"github.com/OpenRAE/changeling/internal/process"
 )
 
 // runWaitDelay is the documented bound of Run on open output pipes.

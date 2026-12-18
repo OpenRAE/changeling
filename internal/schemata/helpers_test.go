@@ -29,7 +29,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/schemata"
+	"github.com/OpenRAE/changeling/internal/schemata"
 )
 
 // testPrefix is deliberately not "_g": a template that forgot to substitute
@@ -337,7 +337,7 @@ func goCmd(t *testing.T, dir string, env []string, args ...string) ([]byte, erro
 	t.Helper()
 	cmd := exec.CommandContext(t.Context(), "go", args...) //nolint:gosec // G204: the args are this test's own literals
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=-buildvcs=false", "GREMLINS_MUTANT=")
+	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=-buildvcs=false", "CHANGELING_MUTANT=")
 	cmd.Env = append(cmd.Env, env...)
 
 	return cmd.CombinedOutput()

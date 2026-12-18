@@ -178,9 +178,9 @@ class ReportTests(unittest.TestCase):
         tool = self.root / lint.CONTEXT_TOOL
         tool.mkdir(parents=True)
         source = (lint.REPOSITORY / lint.CONTEXT_TOOL / "main.go").read_text()
-        source = source.replace('import (', 'import (\n_ "github.com/OpenRAE/go-rae-gremlins/internal/unsafe"', 1)
+        source = source.replace('import (', 'import (\n_ "github.com/OpenRAE/changeling/internal/unsafe"', 1)
         (tool / "main.go").write_text(source, encoding="utf-8")
-        (self.root / "go.mod").write_text("module github.com/OpenRAE/go-rae-gremlins\n\ngo 1.25.0\n", encoding="utf-8")
+        (self.root / "go.mod").write_text("module github.com/OpenRAE/changeling\n\ngo 1.25.0\n", encoding="utf-8")
         unsafe = self.root / "internal/unsafe"
         unsafe.mkdir(parents=True)
         marker = self.root / "initializer-ran"

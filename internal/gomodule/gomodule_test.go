@@ -22,7 +22,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/gomodule"
+	"github.com/OpenRAE/changeling/internal/gomodule"
 )
 
 const exampleModule = "example.com/m"

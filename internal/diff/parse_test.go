@@ -21,7 +21,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
+	"github.com/OpenRAE/changeling/internal/configuration"
 )
 
 const testDir = "module/dir"

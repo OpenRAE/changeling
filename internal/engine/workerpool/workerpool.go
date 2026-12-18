@@ -22,7 +22,7 @@ import (
 	"runtime"
 	"sync"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
+	"github.com/OpenRAE/changeling/internal/configuration"
 )
 
 // Executor is the unit of work that executes a task.

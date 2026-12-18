@@ -1,6 +1,6 @@
 # Versioned JSON report (#266)
 
-This note describes the design of the versioned JSON report for [issue #266](https://github.com/OpenRAE/go-rae-gremlins/issues/266).
+This note describes the design of the versioned JSON report for [issue #266](https://github.com/OpenRAE/changeling/issues/266).
 The [preflight note](versioned-json-preflight.md) records the repository assessment and guardrails.
 [ADR 0015](../adr/0015-versioned-json-report.md) records the contract decision.
 
@@ -10,8 +10,8 @@ Two optional settings extend the `unleash` output contract:
 
 | Flag | Configuration key | Environment variable | Default |
 | --- | --- | --- | --- |
-| `--output-format` | `unleash.output-format` | `GREMLINS_UNLEASH_OUTPUT_FORMAT` | `json` |
-| `--output-edit-text` | `unleash.output-edit-text` | `GREMLINS_UNLEASH_OUTPUT_EDIT_TEXT` | `false` |
+| `--output-format` | `unleash.output-format` | `CHANGELING_UNLEASH_OUTPUT_FORMAT` | `json` |
+| `--output-edit-text` | `unleash.output-edit-text` | `CHANGELING_UNLEASH_OUTPUT_EDIT_TEXT` | `false` |
 
 `cmd/unleash.go` binds both flags through `flags.Set`.
 `internal/configuration` validates both keys in `Validate` before coverage starts:
@@ -84,7 +84,7 @@ flowchart TD
 ```
 
 No deployment diagram or mutant-state diagram changes.
-Gremlins still runs as one local CLI process that invokes `git` and `go` child processes.
+Changeling still runs as one local CLI process that invokes `git` and `go` child processes.
 Mutant statuses and lifecycle transitions do not change.
 
 ## Systems security engineering
@@ -92,7 +92,7 @@ Mutant statuses and lifecycle transitions do not change.
 | Item | Design |
 | --- | --- |
 | Protected assets | Source confidentiality, source tree integrity, report integrity, and diagnostic log safety. |
-| Trust boundary | The operator supplies flags, `.gremlins.yaml`, and `GREMLINS_*` variables; Gremlins and target tests run with operator permissions. |
+| Trust boundary | The operator supplies flags, `.changeling.yaml`, and `CHANGELING_*` variables; Changeling and target tests run with operator permissions. |
 | Threat: source or reason leakage | Default reports leak proprietary code, diffs, test output, or annotation prose. Control: default `json-v1` omits source, snippets, diffs, test output, raw configuration, host paths, and `equivalent_reason`; `--output-edit-text` is opt-in and writes mode `0600` files before umask. Verification: schema and payload tests for default omission and Unix mode `0600`. |
 | Threat: input-file overwrite | `--output` points at a source file, `go.mod`, `go.sum`, HTML destination, or symbolic link, including on an empty run. Control: `checkDestinations` and `writeReportFile` reject non-regular files, links, HTML collisions, reported source aliases, `go.mod`/`go.sum` aliases, and existing `.go`/`go.mod`/`go.sum` targets before writing, then replace via an exclusive temporary file. Verification: destination collision, link, and empty-run tests. |
 | Threat: path escape in metadata | `CallingDir` or `//line` directives inject `..` or absolute paths into `file` or `scan_dir`. Control: discovery derives paths from `GoModule.Root` and physical `parsedFile.name`, ignores `//line`, and checks `filepath.IsLocal` and `fs.ValidPath`. Verification: `//line` and scan-root unit tests. |
@@ -103,8 +103,8 @@ Mutant statuses and lifecycle transitions do not change.
 
 ```mermaid
 flowchart LR
-  op[Operator] -->|CLI flags and GREMLINS_ variables| cfg[configuration.Validate]
-  cfgfile[(.gremlins.yaml)] -->|YAML settings| cfg
+  op[Operator] -->|CLI flags and CHANGELING_ variables| cfg[configuration.Validate]
+  cfgfile[(.changeling.yaml)] -->|YAML settings| cfg
   cfg -->|validated format, edit-text, filters| cmd[cmd/unleash.go]
   src[(Module Go files and go.mod)] -->|source bytes and module path| eng[Engine discovery]
   cmd -->|module, CodeData, Targets| eng
@@ -129,11 +129,11 @@ flowchart LR
 ```
 
 All stores stay on the local filesystem.
-The operator is the only external entity, and Gremlins performs no network request or remote schema lookup.
+The operator is the only external entity, and Changeling performs no network request or remote schema lookup.
 
 ## Policy, architecture models, and ADRs
 
-- `.architecture/designs/266.json` covers `cmd`, `cmd/gremlins`, `internal/configuration`, `internal/engine`, `internal/report`, and `internal/report/internal` with compatible contract changes.
+- `.architecture/designs/266.json` covers `cmd`, `cmd/changeling`, `internal/configuration`, `internal/engine`, `internal/report`, and `internal/report/internal` with compatible contract changes.
 - `make architecture-design` passed against model SHA-256 `1a9183e8776d9ddcdf78c496041d116108d25bcbe256b90f73883f4a8c254eaf` for rules `ARCH001`, `ARCH002`, `ARCH003`, and `ARCH004`.
 - `.architecture/model.json` and `architecture/model.yaml` need no change because package ownership and allowed import directions stay unchanged.
 - `docs/docs/schema/configuration.json` adds `unleash.output-format` and `unleash.output-edit-text`.

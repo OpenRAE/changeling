@@ -28,7 +28,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/schemata"
+	"github.com/OpenRAE/changeling/internal/schemata"
 )
 
 // TestFeatureFormsBehave renders every expression site of testdata/forms with
@@ -97,7 +97,7 @@ func TestFeatureFormsBehave(t *testing.T) {
 			t.Parallel()
 			mutated := p.apply(fset, src)
 			want := runFixture(t, buildFixture(t, map[string][]byte{formsFile: mutated, formsTestFile: driver}))
-			got := runFixture(t, schemaBin, "GREMLINS_MUTANT="+strconv.Itoa(p.id))
+			got := runFixture(t, schemaBin, "CHANGELING_MUTANT="+strconv.Itoa(p.id))
 			if !bytes.Equal(got, want) {
 				t.Errorf("schema with mutant %d printed\n%s\nthe plain mutant printed\n%s", p.id, got, want)
 			}

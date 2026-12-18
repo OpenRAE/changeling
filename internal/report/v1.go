@@ -28,10 +28,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
-	"github.com/OpenRAE/go-rae-gremlins/internal/execution"
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
-	"github.com/OpenRAE/go-rae-gremlins/internal/report/internal"
+	"github.com/OpenRAE/changeling/internal/configuration"
+	"github.com/OpenRAE/changeling/internal/execution"
+	"github.com/OpenRAE/changeling/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/report/internal"
 )
 
 const (

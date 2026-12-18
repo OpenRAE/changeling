@@ -1,7 +1,7 @@
 # Configuration
 
-You can configure Gremlins with command flags, environment variables, and a configuration file.
-When two sources set the same key, Gremlins uses the value of the source with the higher precedence:
+You can configure Changeling with command flags, environment variables, and a configuration file.
+When two sources set the same key, Changeling uses the value of the source with the higher precedence:
 
 1. Command flags
 2. Environment variables
@@ -15,39 +15,39 @@ For the flags of a command, see its [command reference](commands/index.md).
 
 ## Configuration files
 
-The configuration file is a YAML file with the name `.gremlins.yaml`.
-The file is optional. If Gremlins finds a file that it cannot read or parse, it stops with an error.
+The configuration file is a YAML file with the name `.changeling.yaml`.
+The file is optional. If Changeling finds a file that it cannot read or parse, it stops with an error.
 
 ### Location
 
-Gremlins searches these locations in this order, and reads only the first file that it finds:
+Changeling searches these locations in this order, and reads only the first file that it finds:
 
-1. `./.gremlins.yaml` (the current directory)
-2. `.gremlins.yaml` in the root of the Go module of the current directory
-3. `/etc/gremlins/.gremlins.yaml` (not on Windows)
-4. `$XDG_CONFIG_HOME/gremlins/.gremlins.yaml`
-5. `$HOME/.gremlins.yaml`
+1. `./.changeling.yaml` (the current directory)
+2. `.changeling.yaml` in the root of the Go module of the current directory
+3. `/etc/changeling/.changeling.yaml` (not on Windows)
+4. `$XDG_CONFIG_HOME/changeling/.changeling.yaml`
+5. `$HOME/.changeling.yaml`
 
 So a file in the project has precedence over a global file or a user file.
-Gremlins does not merge the values of two files.
+Changeling does not merge the values of two files.
 
 [//]: # (@formatter:off)
 !!! hint
-    When `XDG_CONFIG_HOME` is not set, or is not an absolute path, Gremlins uses `~/.config`.
+    When `XDG_CONFIG_HOME` is not set, or is not an absolute path, Changeling uses `~/.config`.
 
 [//]: # (@formatter:on)
 
 ### Override
 
-The `--config` flag sets the configuration file. Gremlins then does not search the locations above.
+The `--config` flag sets the configuration file. Changeling then does not search the locations above.
 
 ```shell
-gremlins unleash --config=myConfig.yaml
+changeling unleash --config=myConfig.yaml
 ```
 
-A value with a file extension is the file. If the file does not exist, Gremlins stops with an error.
-A value without an extension is a directory. Gremlins searches only that directory for `.gremlins.yaml`.
-If the directory has no such file, Gremlins uses no configuration file.
+A value with a file extension is the file. If the file does not exist, Changeling stops with an error.
+A value without an extension is a directory. Changeling searches only that directory for `.changeling.yaml`.
+If the directory has no such file, Changeling uses no configuration file.
 
 ### Reference
 
@@ -136,14 +136,14 @@ Each `mutants` key is the flag of its [mutation type](mutations/index.md).
 [//]: # (@formatter:off)
 !!! tip
     You can validate the configuration file with the [JSON Schema](../schema/configuration.json), for example in your
-    editor. Gremlins does not read the schema. It checks the values itself when the command starts.
+    editor. Changeling does not read the schema. It checks the values itself when the command starts.
 
 [//]: # (@formatter:on)
 
 ## Environment variables
 
 An environment variable sets one configuration key.
-The name is `GREMLINS_` and the key in upper case, with each `.` and `-` changed to `_`.
+The name is `CHANGELING_` and the key in upper case, with each `.` and `-` changed to `_`.
 
 For example, this key:
 
@@ -156,10 +156,10 @@ mutants:
 has this environment variable:
 
 ```shell
-export GREMLINS_MUTANTS_ARITHMETIC_BASE_ENABLED=true
+export CHANGELING_MUTANTS_ARITHMETIC_BASE_ENABLED=true
 ```
 
-Gremlins converts each value to the type of its key: boolean, integer, number, string, or list of strings.
-For a list, separate the items with spaces. For example, `GREMLINS_UNLEASH_EXCLUDE_FILES="_mock.go$ ^gen/"`.
+Changeling converts each value to the type of its key: boolean, integer, number, string, or list of strings.
+For a list, separate the items with spaces. For example, `CHANGELING_UNLEASH_EXCLUDE_FILES="_mock.go$ ^gen/"`.
 If a value does not convert, `unleash` stops with an error that names the configuration key.
 This check also applies to values from flags and from the configuration file.

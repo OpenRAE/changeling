@@ -28,15 +28,15 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
-	"github.com/OpenRAE/go-rae-gremlins/internal/coverage"
-	"github.com/OpenRAE/go-rae-gremlins/internal/diff"
-	"github.com/OpenRAE/go-rae-gremlins/internal/engine"
-	"github.com/OpenRAE/go-rae-gremlins/internal/gomodule"
-	"github.com/OpenRAE/go-rae-gremlins/internal/log"
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
-	"github.com/OpenRAE/go-rae-gremlins/internal/report"
-	"github.com/OpenRAE/go-rae-gremlins/internal/typeinfo"
+	"github.com/OpenRAE/changeling/internal/configuration"
+	"github.com/OpenRAE/changeling/internal/coverage"
+	"github.com/OpenRAE/changeling/internal/diff"
+	"github.com/OpenRAE/changeling/internal/engine"
+	"github.com/OpenRAE/changeling/internal/gomodule"
+	"github.com/OpenRAE/changeling/internal/log"
+	"github.com/OpenRAE/changeling/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/report"
+	"github.com/OpenRAE/changeling/internal/typeinfo"
 )
 
 // annotatedSrc has a same-line annotation of the first < on line 4 and a
@@ -45,11 +45,11 @@ import (
 const annotatedSrc = `package main
 
 func f(a, b, c, d int) bool {
-	return a < b && c < d //gremlins:equivalent CONDITIONALS_BOUNDARY@11 the bound is unreachable
+	return a < b && c < d //changeling:equivalent CONDITIONALS_BOUNDARY@11 the bound is unreachable
 }
 
 func g(a, b int) bool {
-	//gremlins:equivalent CONDITIONALS_NEGATION the result does not reach the caller
+	//changeling:equivalent CONDITIONALS_NEGATION the result does not reach the caller
 	return a < b
 }
 `
@@ -175,7 +175,7 @@ func TestFeatureEquivalentAnnotationSelectsOneMutant(t *testing.T) {
 // The | of the type union on the same line is not a mutant.
 func TestRegressionEquivalentAnnotationIgnoresTypeConstraintOperators(t *testing.T) {
 	src := "package main\n\n" +
-		"func Or[T ~int | ~uint](a, b T) T { return a | b } //gremlins:equivalent INVERT_BITWISE no effect\n"
+		"func Or[T ~int | ~uint](a, b T) T { return a | b } //changeling:equivalent INVERT_BITWISE no effect\n"
 	sys := fstest.MapFS{fileA: {Data: []byte(src)}}
 	settings := map[string]any{configuration.MutantTypeEnabledKey(mutator.InvertBitwise): true}
 
@@ -246,7 +246,7 @@ func TestFeatureEquivalentAnnotationOfDisabledTypeIsValid(t *testing.T) {
 // selects the INVERT_LOGICAL mutant of a ! on a line that also has a &&.
 func TestFeatureEquivalentAnnotationSelectsNegation(t *testing.T) {
 	const src = "package main\n\nfunc f(a, b bool) bool {\n" +
-		"\treturn !a && b //gremlins:equivalent INVERT_LOGICAL@9 a is always true here\n}\n"
+		"\treturn !a && b //changeling:equivalent INVERT_LOGICAL@9 a is always true here\n}\n"
 	sys := fstest.MapFS{fileA: {Data: []byte(src)}}
 	codeData := engine.CodeData{Cov: wholeFileProfile(fileA)}
 
@@ -273,52 +273,52 @@ func TestFeatureEquivalentAnnotationErrors(t *testing.T) {
 		src      string
 		wantLine int
 	}{
-		{name: "no arguments", src: lineFourSrc("//gremlins:equivalent"), wantLine: 4},
-		{name: "missing reason", src: lineFourSrc("//gremlins:equivalent CONDITIONALS_BOUNDARY@11"), wantLine: 4},
-		{name: "blank reason", src: lineFourSrc("//gremlins:equivalent CONDITIONALS_BOUNDARY@11 \t "), wantLine: 4},
-		{name: "unknown type", src: lineFourSrc("//gremlins:equivalent BOUNDARY@11 r"), wantLine: 4},
-		{name: "lowercase type", src: lineFourSrc("//gremlins:equivalent conditionals_boundary@11 r"), wantLine: 4},
-		{name: "empty column", src: lineFourSrc("//gremlins:equivalent CONDITIONALS_BOUNDARY@ r"), wantLine: 4},
-		{name: "text column", src: lineFourSrc("//gremlins:equivalent CONDITIONALS_BOUNDARY@x r"), wantLine: 4},
-		{name: "zero column", src: lineFourSrc("//gremlins:equivalent CONDITIONALS_BOUNDARY@0 r"), wantLine: 4},
-		{name: "signed column", src: lineFourSrc("//gremlins:equivalent CONDITIONALS_BOUNDARY@+11 r"), wantLine: 4},
-		{name: "stale column", src: lineFourSrc("//gremlins:equivalent CONDITIONALS_BOUNDARY@12 r"), wantLine: 4},
-		{name: "type not on line", src: lineFourSrc("//gremlins:equivalent INVERT_LOOPCTRL r"), wantLine: 4},
-		{name: "ambiguous without column", src: lineFourSrc("//gremlins:equivalent CONDITIONALS_BOUNDARY r"), wantLine: 4},
+		{name: "no arguments", src: lineFourSrc("//changeling:equivalent"), wantLine: 4},
+		{name: "missing reason", src: lineFourSrc("//changeling:equivalent CONDITIONALS_BOUNDARY@11"), wantLine: 4},
+		{name: "blank reason", src: lineFourSrc("//changeling:equivalent CONDITIONALS_BOUNDARY@11 \t "), wantLine: 4},
+		{name: "unknown type", src: lineFourSrc("//changeling:equivalent BOUNDARY@11 r"), wantLine: 4},
+		{name: "lowercase type", src: lineFourSrc("//changeling:equivalent conditionals_boundary@11 r"), wantLine: 4},
+		{name: "empty column", src: lineFourSrc("//changeling:equivalent CONDITIONALS_BOUNDARY@ r"), wantLine: 4},
+		{name: "text column", src: lineFourSrc("//changeling:equivalent CONDITIONALS_BOUNDARY@x r"), wantLine: 4},
+		{name: "zero column", src: lineFourSrc("//changeling:equivalent CONDITIONALS_BOUNDARY@0 r"), wantLine: 4},
+		{name: "signed column", src: lineFourSrc("//changeling:equivalent CONDITIONALS_BOUNDARY@+11 r"), wantLine: 4},
+		{name: "stale column", src: lineFourSrc("//changeling:equivalent CONDITIONALS_BOUNDARY@12 r"), wantLine: 4},
+		{name: "type not on line", src: lineFourSrc("//changeling:equivalent INVERT_LOOPCTRL r"), wantLine: 4},
+		{name: "ambiguous without column", src: lineFourSrc("//changeling:equivalent CONDITIONALS_BOUNDARY r"), wantLine: 4},
 		{
 			name: "unary minus has no arithmetic base mutant",
 			src: "package main\n\nfunc f(a int) int {\n" +
-				"\treturn -a //gremlins:equivalent ARITHMETIC_BASE r\n}\n",
+				"\treturn -a //changeling:equivalent ARITHMETIC_BASE r\n}\n",
 			wantLine: 4,
 		},
 		{
 			name: "break outside a loop has no loop control mutant",
 			src: "package main\n\nfunc f(a bool) {\n\tswitch {\n\tcase a:\n" +
-				"\t\tbreak //gremlins:equivalent INVERT_LOOPCTRL r\n\t}\n}\n",
+				"\t\tbreak //changeling:equivalent INVERT_LOOPCTRL r\n\t}\n}\n",
 			wantLine: 6,
 		},
 		{
 			name: "ambiguous logical without column",
 			src: "package main\n\nfunc f(a, b bool) bool {\n" +
-				"\treturn !a && b //gremlins:equivalent INVERT_LOGICAL r\n}\n",
+				"\treturn !a && b //changeling:equivalent INVERT_LOGICAL r\n}\n",
 			wantLine: 4,
 		},
 		{
 			name: "duplicate target",
-			src: "package main\n\nfunc f(a, b int) bool {\n\t//gremlins:equivalent CONDITIONALS_BOUNDARY r\n" +
-				"\treturn a < b //gremlins:equivalent CONDITIONALS_BOUNDARY@11 r\n}\n",
+			src: "package main\n\nfunc f(a, b int) bool {\n\t//changeling:equivalent CONDITIONALS_BOUNDARY r\n" +
+				"\treturn a < b //changeling:equivalent CONDITIONALS_BOUNDARY@11 r\n}\n",
 			wantLine: 5,
 		},
 		{
 			name: "next line has no target",
-			src: "package main\n\nfunc f(a, b int) bool {\n\t//gremlins:equivalent CONDITIONALS_BOUNDARY r\n" +
+			src: "package main\n\nfunc f(a, b int) bool {\n\t//changeling:equivalent CONDITIONALS_BOUNDARY r\n" +
 				"\t_ = a\n\treturn a < b\n}\n",
 			wantLine: 4,
 		},
 		{
 			name: "line directive moves the target",
 			src: "package main\n\nfunc f(a, b int) bool {\n//line other.go:40\n" +
-				"\treturn a < b //gremlins:equivalent CONDITIONALS_BOUNDARY r\n}\n",
+				"\treturn a < b //changeling:equivalent CONDITIONALS_BOUNDARY r\n}\n",
 			wantLine: 5,
 		},
 	}
@@ -343,7 +343,7 @@ func TestFeatureEquivalentAnnotationErrors(t *testing.T) {
 // mutant that the facts remove selects no mutant.
 func TestFeatureEquivalentAnnotationUsesOperandFacts(t *testing.T) {
 	const src = "package main\n\nfunc f(s, t string) string {\n" +
-		"\treturn s + t //gremlins:equivalent ARITHMETIC_BASE r\n}\n"
+		"\treturn s + t //changeling:equivalent ARITHMETIC_BASE r\n}\n"
 	facts := typeinfo.Facts{fileBad: {strings.Index(src, "+ t"): typeinfo.InvalidSubtraction}}
 	sys := fstest.MapFS{fileBad: {Data: []byte(src)}}
 
@@ -358,7 +358,7 @@ func TestFeatureEquivalentAnnotationUsesOperandFacts(t *testing.T) {
 // engine binds the annotations of a file before it sends its mutants, so an
 // invalid annotation never lets a mutant of that file reach the results.
 func TestFeatureEquivalentAnnotationErrorSendsNoMutantOfTheFile(t *testing.T) {
-	sys := fstest.MapFS{fileBad: {Data: []byte(lineFourSrc("//gremlins:equivalent CONDITIONALS_BOUNDARY@12 r"))}}
+	sys := fstest.MapFS{fileBad: {Data: []byte(lineFourSrc("//changeling:equivalent CONDITIONALS_BOUNDARY@12 r"))}}
 
 	res, err := runEquivalentEngine(t, sys, engine.CodeData{}, map[string]any{})
 

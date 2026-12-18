@@ -29,7 +29,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/schemata"
+	"github.com/OpenRAE/changeling/internal/schemata"
 )
 
 func TestFeaturePrepare(t *testing.T) {
@@ -115,7 +115,7 @@ func TestFeaturePrepare(t *testing.T) {
 func TestFeaturePrepareNets(t *testing.T) {
 	t.Parallel()
 	a, b := prepareMod+"/a", prepareMod+"/b"
-	outside := filepath.Join(os.TempDir(), "gremlins-outside-the-module", "x.go")
+	outside := filepath.Join(os.TempDir(), "changeling-outside-the-module", "x.go")
 	testCases := map[string]struct {
 		change func(*schemata.Candidate)
 		// wantNetted maps a package to a substring every netted reason of

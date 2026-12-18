@@ -24,7 +24,7 @@ import (
 
 // errSignaled is the error of a test run that a signal terminated. A
 // timeout and a stop by the memory watchdog have their own status, so the
-// signal came from outside Gremlins, for example from a kernel OOM kill. The
+// signal came from outside Changeling, for example from a kernel OOM kill. The
 // tests gave no result, so the mutant gets no status.
 var errSignaled = errors.New("a signal terminated the test run, so the tests gave no result")
 

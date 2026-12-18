@@ -32,7 +32,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/schemata"
+	"github.com/OpenRAE/changeling/internal/schemata"
 )
 
 // formsMutators are the mutators with an expression form.
@@ -168,7 +168,7 @@ func runFixture(t *testing.T, bin string, env ...string) []byte {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, bin, "-test.run=^TestPrint$", "-test.timeout=50s")
-	cmd.Env = append(os.Environ(), "GREMLINS_MUTANT=")
+	cmd.Env = append(os.Environ(), "CHANGELING_MUTANT=")
 	cmd.Env = append(cmd.Env, env...)
 	out, err := cmd.CombinedOutput()
 	if err != nil {

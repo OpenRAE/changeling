@@ -2,6 +2,8 @@
 
 Status: Accepted when #64 merges.
 
+> Current context: [ADR 0016](0016-rename-to-changeling.md) replaces the binary name decision and the documentation site decision.
+
 ## Decision
 
 - The binary name stays `gremlins`. The CLI is a contract for the dependent repositories and the documentation.

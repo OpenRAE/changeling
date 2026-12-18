@@ -27,11 +27,11 @@ import (
 	"golang.org/x/mod/module"
 )
 
-// GoModule represents the current execution context in Gremlins.
+// GoModule represents the current execution context in Changeling.
 //
-//	Name is the module name of the Go module being tested by Gremlins.
+//	Name is the module name of the Go module being tested by Changeling.
 //	Root is the root folder of the Go module.
-//	CallingDir is the folder in which Gremlins is running.
+//	CallingDir is the folder in which Changeling is running.
 type GoModule struct {
 	Name       string
 	Root       string

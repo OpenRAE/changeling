@@ -8,11 +8,11 @@ A mutation is a small change to one operator of the source code. For example, `>
 A mutant is one mutation at one position in the code.
 Each mutation belongs to a mutation type. The type name is the name that the report shows.
 
-Gremlins does not create a mutant when it can find before the test that the changed code cannot build.
+Changeling does not create a mutant when it can find before the test that the changed code cannot build.
 It also creates only one mutant for each change. Each type page gives its conditions.
 
 Some mutants can still fail to build. For example, a change to a constant expression can divide by zero. These mutants get the `NOT VIABLE` status.
-Gremlins does not mutate test files.
+Changeling does not mutate test files.
 
 You can enable or disable each mutation type with its flag or its configuration key.
 The configuration key is `mutants.<flag name>.enabled`. For example, `mutants.arithmetic-base.enabled`.
@@ -44,4 +44,4 @@ A function with no results loses its statements. A function with results returns
 An extreme mutant that lives shows a function whose behavior no test checks.
 
 The [`--descartes`](../commands/unleash/index.md#descartes) flag runs only the extreme types.
-[ADR 0012](https://github.com/OpenRAE/go-rae-gremlins/blob/dev/docs/adr/0012-descartes-extreme-mutation.md) records the design.
+[ADR 0012](https://github.com/OpenRAE/changeling/blob/dev/docs/adr/0012-descartes-extreme-mutation.md) records the design.

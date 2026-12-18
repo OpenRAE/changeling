@@ -4,7 +4,7 @@ The [Phase E workflow](../../.github/workflows/ground-control-phase-e.yml) runs 
 It calls Ground Control's existing merged-PR finalizer to post the delivery report and close the delivered issue.
 It does not merge PRs or execute delivered Go code, tests, hooks, or workflow commands.
 
-This page is for the maintainer. The workflow and its CI transport tests run only in `OpenRAE/go-rae-gremlins`.
+This page is for the maintainer. The workflow and its CI transport tests run only in `OpenRAE/changeling`.
 A fork skips them ([ADR 0010](../adr/0010-maintainer-integrations-in-the-canonical-repository.md)).
 
 The finalizer finds the issue from the `<issue>-<slug>` head branch of the merged PR.
@@ -14,7 +14,7 @@ A PR without such a branch and record is a successful no-op, for example a `dev`
 
 ## Configure release access
 
-Add the Actions secret `GROUND_CONTROL_READ_TOKEN` to `OpenRAE/go-rae-gremlins`.
+Add the Actions secret `GROUND_CONTROL_READ_TOKEN` to `OpenRAE/changeling`.
 Use a fine-grained token restricted to `autarchy-ai/Ground-Control` with **Contents: read-only** and its mandatory metadata read access.
 Authorize organization access if required. Do not reuse an operator-wide write token.
 The finalizer needs no Sonar access.
@@ -57,7 +57,7 @@ Repair the named cause, such as expired release access or unavailable evidence.
 Rerun that workflow run, or dispatch it from `main` with the merged PR number:
 
 ```shell
-gh workflow run ground-control-phase-e.yml --repo OpenRAE/go-rae-gremlins --ref main -f pr=123
+gh workflow run ground-control-phase-e.yml --repo OpenRAE/changeling --ref main -f pr=123
 ```
 
 Replace `123` with the delivered PR number.

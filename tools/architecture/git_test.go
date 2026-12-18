@@ -261,7 +261,7 @@ func TestFeatureCLIContractSourcesRequireCompatibilityReview(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, tc := range []struct{ file, contract string }{
-		{"cmd/gremlins.go", "cli_persistent"}, {"cmd/internal/flags/flags.go", "cli_binding"},
+		{"cmd/changeling.go", "cli_persistent"}, {"cmd/internal/flags/flags.go", "cli_binding"},
 	} {
 		t.Run(tc.contract, func(t *testing.T) {
 			root := gitFixture(t)

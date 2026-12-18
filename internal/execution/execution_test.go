@@ -19,7 +19,7 @@ package execution_test
 import (
 	"testing"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/execution"
+	"github.com/OpenRAE/changeling/internal/execution"
 )
 
 func TestExitErr(t *testing.T) {

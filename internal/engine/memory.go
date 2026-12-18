@@ -22,7 +22,7 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
+	"github.com/OpenRAE/changeling/internal/configuration"
 )
 
 const (

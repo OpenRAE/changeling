@@ -30,9 +30,9 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/coverage"
-	"github.com/OpenRAE/go-rae-gremlins/internal/gomodule"
-	"github.com/OpenRAE/go-rae-gremlins/internal/log"
+	"github.com/OpenRAE/changeling/internal/coverage"
+	"github.com/OpenRAE/changeling/internal/gomodule"
+	"github.com/OpenRAE/changeling/internal/log"
 )
 
 // The fixture is the shape that makes cross-package selection worth having: the
@@ -55,20 +55,20 @@ const (
 // which has to name them in the `go list` output it fakes. The directories have
 // to exist: the builder runs each test binary in its package's directory, the
 // way `go test` does.
-const pkgDirsEnv = "GREMLINS_TEST_PKG_ROOT"
+const pkgDirsEnv = "CHANGELING_TEST_PKG_ROOT"
 
 // buildIDsEnv lets a test decide what `go tool buildid` reports for each
 // package, which is how it controls whether the cache hits.
-const buildIDsEnv = "GREMLINS_TEST_BUILD_IDS"
+const buildIDsEnv = "CHANGELING_TEST_BUILD_IDS"
 
 // invocationLogEnv names a file the helper appends to, so a test can see which
 // commands were actually issued — the only way to tell a cache hit from a
 // rebuild that produced the same answer.
-const invocationLogEnv = "GREMLINS_TEST_INVOCATION_LOG"
+const invocationLogEnv = "CHANGELING_TEST_INVOCATION_LOG"
 
 // testLogEnv gives the records that the fake test binary writes to its test
 // log, separated by ";". The value "none" writes no test log.
-const testLogEnv = "GREMLINS_TEST_LOG_RECORDS"
+const testLogEnv = "CHANGELING_TEST_LOG_RECORDS"
 
 func fixtureRoot(t *testing.T) string {
 	t.Helper()

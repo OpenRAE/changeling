@@ -29,7 +29,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/process"
+	"github.com/OpenRAE/changeling/internal/process"
 )
 
 // cacheVersion is the shape of the cache file. A cache written by a different
@@ -120,7 +120,7 @@ func (c *Coverage) cachePath() (string, error) {
 	}
 	sum := sha256.Sum256([]byte(modName + "\x00" + root))
 
-	return filepath.Join(base, "gremlins", "testmap", hex.EncodeToString(sum[:])+".json"), nil
+	return filepath.Join(base, "changeling", "testmap", hex.EncodeToString(sum[:])+".json"), nil
 }
 
 // loadCache reads the cache, or returns an empty one.
@@ -132,7 +132,7 @@ func (c *Coverage) cachePath() (string, error) {
 func loadCache(path, key string) *mapCache {
 	empty := newMapCache(key)
 
-	data, err := os.ReadFile(path) //nolint:gosec // G304: the path is Gremlins' own cache directory
+	data, err := os.ReadFile(path) //nolint:gosec // G304: the path is Changeling's own cache directory
 	if err != nil {
 		return empty
 	}

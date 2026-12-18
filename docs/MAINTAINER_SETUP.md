@@ -1,10 +1,10 @@
 # Maintainer setup
 
-This guide sets up the local checks for maintainers of `OpenRAE/go-rae-gremlins`, and it describes the maintainer tooling.
+This guide sets up the local checks for maintainers of `OpenRAE/changeling`, and it describes the maintainer tooling.
 Contributors can use ordinary Git, GitHub, and the Go commands in the Makefile.
 They need no Ground Control installation and no review-provider credentials.
 
-The module path is `github.com/OpenRAE/go-rae-gremlins`, as [ADR 0001](adr/0001-module-path.md) records.
+The module path is `github.com/OpenRAE/changeling`, as [ADR 0016](adr/0016-rename-to-changeling.md) records.
 Pull requests target `dev`.
 The maintainer merges them; see [Hosted checks](development/checks.md#merge-queue).
 

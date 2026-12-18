@@ -1,16 +1,16 @@
-# The go-rae-archcheck architecture model of go-rae-gremlins. See docs/development/architecture.md.
+# The go-archcheck architecture model of Changeling. See docs/development/architecture.md.
 version: 1
-module: github.com/OpenRAE/go-rae-gremlins
+module: github.com/OpenRAE/changeling
 
 system:
-  id: gremlins
-  name: Gremlins
+  id: changeling
+  name: Changeling
   description: A mutation testing tool for Go. It changes the source code of a module and runs its tests on each change.
 
 people:
   - id: developer
     name: Developer
-    description: Runs Gremlins on a Go module, on a workstation or in CI.
+    description: Runs Changeling on a Go module, on a workstation or in CI.
 
 external_systems:
   - id: go-command
@@ -22,14 +22,14 @@ external_systems:
 
 relationships:
   - from: developer
-    to: gremlins-cli
+    to: changeling-cli
     description: Runs
     technology: Command line
-  - from: gremlins-cli
+  - from: changeling-cli
     to: go-command
     description: Gets coverage, type information, test binaries and test results from
     technology: go test, go test -c, go list
-  - from: gremlins-cli
+  - from: changeling-cli
     to: git
     description: Gets the changed lines from
     technology: git diff
@@ -39,10 +39,10 @@ relationships:
     technology: Make
 
 containers:
-  - id: gremlins-cli
-    name: gremlins
+  - id: changeling-cli
+    name: changeling
     technology: Go
-    description: The gremlins command.
+    description: The changeling command.
   - id: repository-tools
     name: Repository tools
     technology: Go
@@ -175,15 +175,15 @@ layers:
 
 components:
   - id: entry-point
-    containers: [gremlins-cli]
+    containers: [changeling-cli]
     description: The binary entry point. It cancels the run context on a signal and sets the exit code.
-    packages: [github.com/OpenRAE/go-rae-gremlins/cmd/gremlins]
+    packages: [github.com/OpenRAE/changeling/cmd/changeling]
     depends_on: [commands, execution, log]
     modules: [github.com/fatih/color]
   - id: commands
-    containers: [gremlins-cli]
+    containers: [changeling-cli]
     description: The cobra commands of the CLI.
-    packages: [github.com/OpenRAE/go-rae-gremlins/cmd]
+    packages: [github.com/OpenRAE/changeling/cmd]
     depends_on:
       - flags
       - configuration
@@ -200,15 +200,15 @@ components:
       - typeinfo
     modules: [github.com/MakeNowJust/heredoc, github.com/spf13/cobra, github.com/spf13/pflag]
   - id: flags
-    containers: [gremlins-cli]
+    containers: [changeling-cli]
     description: The shared flag binding of the commands.
-    packages: [github.com/OpenRAE/go-rae-gremlins/cmd/internal/flags]
+    packages: [github.com/OpenRAE/changeling/cmd/internal/flags]
     depends_on: []
     modules: [github.com/spf13/cobra, github.com/spf13/pflag, github.com/spf13/viper]
   - id: engine
-    containers: [gremlins-cli]
+    containers: [changeling-cli]
     description: Walks the source files, finds the mutants and runs them.
-    packages: [github.com/OpenRAE/go-rae-gremlins/internal/engine]
+    packages: [github.com/OpenRAE/changeling/internal/engine]
     depends_on:
       - configuration
       - coverage
@@ -224,100 +224,100 @@ components:
       - schemata
       - typeinfo
   - id: schemata
-    containers: [gremlins-cli]
+    containers: [changeling-cli]
     description: Rewrites the mutation sites to tests of the active mutant and builds the test binaries once.
-    packages: [github.com/OpenRAE/go-rae-gremlins/internal/schemata]
+    packages: [github.com/OpenRAE/changeling/internal/schemata]
     depends_on: [log, process]
     modules: [golang.org/x/tools]
   - id: workdir
-    containers: [gremlins-cli]
+    containers: [changeling-cli]
     description: The temporary module copy that each mutant runs in.
-    packages: [github.com/OpenRAE/go-rae-gremlins/internal/engine/workdir]
+    packages: [github.com/OpenRAE/changeling/internal/engine/workdir]
     depends_on: [log]
   - id: workerpool
-    containers: [gremlins-cli]
+    containers: [changeling-cli]
     description: The worker pool that runs the mutants.
-    packages: [github.com/OpenRAE/go-rae-gremlins/internal/engine/workerpool]
+    packages: [github.com/OpenRAE/changeling/internal/engine/workerpool]
     depends_on: [configuration, mutator]
   - id: coverage
-    containers: [gremlins-cli]
+    containers: [changeling-cli]
     description: Gets the covered positions from go test.
-    packages: [github.com/OpenRAE/go-rae-gremlins/internal/coverage]
+    packages: [github.com/OpenRAE/changeling/internal/coverage]
     depends_on: [configuration, gomodule, log, process]
     modules: [golang.org/x/tools]
   - id: deps
-    containers: [gremlins-cli]
+    containers: [changeling-cli]
     description: Gets the packages that depend on each package from go list.
-    packages: [github.com/OpenRAE/go-rae-gremlins/internal/deps]
+    packages: [github.com/OpenRAE/changeling/internal/deps]
     depends_on: [process]
   - id: diff
-    containers: [gremlins-cli]
+    containers: [changeling-cli]
     description: Gets the changed lines from git diff.
-    packages: [github.com/OpenRAE/go-rae-gremlins/internal/diff]
+    packages: [github.com/OpenRAE/changeling/internal/diff]
     depends_on: [configuration, log]
     modules: [github.com/bluekeyes/go-gitdiff]
   - id: typeinfo
-    containers: [gremlins-cli]
+    containers: [changeling-cli]
     description: Loads the type information of the packages under test.
-    packages: [github.com/OpenRAE/go-rae-gremlins/internal/typeinfo]
+    packages: [github.com/OpenRAE/changeling/internal/typeinfo]
     depends_on: [log]
     modules: [golang.org/x/tools]
   - id: report
-    containers: [gremlins-cli]
+    containers: [changeling-cli]
     description: Writes the console report, the JSON output file, and the HTML report.
     packages:
-      - github.com/OpenRAE/go-rae-gremlins/internal/report
-      - github.com/OpenRAE/go-rae-gremlins/internal/report/internal
+      - github.com/OpenRAE/changeling/internal/report
+      - github.com/OpenRAE/changeling/internal/report/internal
     depends_on: [configuration, execution, log, mutator]
     modules: [github.com/aymanbagabas/go-udiff, github.com/fatih/color, github.com/hako/durafmt, github.com/santhosh-tekuri/jsonschema/v6]
   - id: exclusion
-    containers: [gremlins-cli]
+    containers: [changeling-cli]
     description: Applies the file exclusion rules.
-    packages: [github.com/OpenRAE/go-rae-gremlins/internal/exclusion]
+    packages: [github.com/OpenRAE/changeling/internal/exclusion]
     depends_on: [configuration]
   - id: gomodule
-    containers: [gremlins-cli]
+    containers: [changeling-cli]
     description: Finds the Go module and its path.
-    packages: [github.com/OpenRAE/go-rae-gremlins/internal/gomodule]
+    packages: [github.com/OpenRAE/changeling/internal/gomodule]
     depends_on: []
     modules: [golang.org/x/mod]
   - id: log
-    containers: [gremlins-cli, repository-tools]
+    containers: [changeling-cli, repository-tools]
     description: All console and error output.
-    packages: [github.com/OpenRAE/go-rae-gremlins/internal/log]
+    packages: [github.com/OpenRAE/changeling/internal/log]
     depends_on: [configuration]
     modules: [github.com/fatih/color]
   - id: configuration
-    containers: [gremlins-cli]
+    containers: [changeling-cli]
     description: The settings from the flags, the configuration file and the environment.
-    packages: [github.com/OpenRAE/go-rae-gremlins/internal/configuration]
+    packages: [github.com/OpenRAE/changeling/internal/configuration]
     depends_on: [mutator]
     modules: [github.com/spf13/viper, github.com/mitchellh/go-homedir]
   - id: process
-    containers: [gremlins-cli]
+    containers: [changeling-cli]
     description: Command runs that stop the process group.
-    packages: [github.com/OpenRAE/go-rae-gremlins/internal/process]
+    packages: [github.com/OpenRAE/changeling/internal/process]
     depends_on: []
     modules: [golang.org/x/sys]
   - id: execution
-    containers: [gremlins-cli]
+    containers: [changeling-cli]
     description: The process exit codes.
-    packages: [github.com/OpenRAE/go-rae-gremlins/internal/execution]
+    packages: [github.com/OpenRAE/changeling/internal/execution]
     depends_on: []
   - id: mutator
-    containers: [gremlins-cli]
+    containers: [changeling-cli]
     description: The mutation types and the mutant status values.
-    packages: [github.com/OpenRAE/go-rae-gremlins/internal/mutator]
+    packages: [github.com/OpenRAE/changeling/internal/mutator]
     depends_on: []
   - id: architecture-tool
     containers: [repository-tools]
     description: The architecture model and design check of the repository.
-    packages: [github.com/OpenRAE/go-rae-gremlins/tools/architecture]
+    packages: [github.com/OpenRAE/changeling/tools/architecture]
     depends_on: [log]
   - id: lintcontext
     containers: [repository-tools]
     description: Gives the declaration identities for the lint baseline.
-    packages: [github.com/OpenRAE/go-rae-gremlins/tools/lintcontext]
+    packages: [github.com/OpenRAE/changeling/tools/lintcontext]
     depends_on: []
 
 test_modules:

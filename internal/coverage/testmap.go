@@ -31,8 +31,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/log"
-	"github.com/OpenRAE/go-rae-gremlins/internal/process"
+	"github.com/OpenRAE/changeling/internal/log"
+	"github.com/OpenRAE/changeling/internal/process"
 )
 
 // TestID identifies one top-level test function by the package that declares it
@@ -493,13 +493,13 @@ func (c *Coverage) profileForTest(ctx context.Context, pkg *testPackage, name st
 		return nil, fmt.Errorf("%w\n%s", err, out.String())
 	}
 
-	testLog, err := os.ReadFile(logPath) //nolint:gosec // G304: the path is Gremlins' own working directory
+	testLog, err := os.ReadFile(logPath) //nolint:gosec // G304: the path is Changeling's own working directory
 	if err != nil {
 		testLog = nil
 	}
 	inputs.add(testLog, pkg.dir)
 
-	profile, err := os.ReadFile(profilePath) //nolint:gosec // G304: the path is Gremlins' own working directory
+	profile, err := os.ReadFile(profilePath) //nolint:gosec // G304: the path is Changeling's own working directory
 	if err != nil {
 		return nil, err
 	}

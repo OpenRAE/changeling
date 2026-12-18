@@ -23,8 +23,8 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
-	"github.com/OpenRAE/go-rae-gremlins/internal/schemata"
+	"github.com/OpenRAE/changeling/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/schemata"
 )
 
 // ErrNoMutation means that the mutation type has no mutation for the

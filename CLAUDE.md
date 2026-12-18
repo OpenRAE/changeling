@@ -3,7 +3,7 @@ working with code in this repository.
 
 ## Project Overview
 
-Gremlins is a mutation testing tool for Go that validates test
+Changeling is a mutation testing tool for Go that validates test
 effectiveness by introducing mutations to source code and verifying if
 tests catch them. It works best on small to medium-sized Go modules
 (microservices).
@@ -14,7 +14,7 @@ tests catch them. It works best on small to medium-sized Go modules
 
 ```bash
 # Build the binary
-make build                    # Creates dist/bin/gremlins
+make build                    # Creates dist/bin/changeling
 
 # Run all tests with race detector
 make test                     # go test -race ./...
@@ -56,17 +56,17 @@ make docs-changed
 Use the shared `documentation` skill of doc-tools v0.1.0. See
 [Documentation](docs/CONTRIBUTING.md#documentation) for setup.
 
-### Running Gremlins
+### Running Changeling
 
 ```bash
 # Basic mutation testing
-gremlins unleash              # Or: gremlins run, gremlins r
+changeling unleash              # Or: changeling run, changeling r
 
 # Dry-run mode: run the coverage tests and find mutants, but run no mutant tests
-gremlins unleash --dry-run    # Or: -d
+changeling unleash --dry-run    # Or: -d
 
 # Configuration file
-# Uses .gremlins.yaml in project root
+# Uses .changeling.yaml in project root
 ```
 
 ### Development Workflow
@@ -143,7 +143,7 @@ make clean
 - Does not import `internal/engine` or `internal/mutator`: each spec gives
   the edit of its mutants (`spec.edit`), and the engine passes the edits
 - `internal/engine/schemata.go` runs each placed mutant with its test
-  binary and `GREMLINS_MUTANT=<id>`. A mutant that the build cannot place
+  binary and `CHANGELING_MUTANT=<id>`. A mutant that the build cannot place
   runs with `go test`
 
 **Report (`internal/report/`)**
@@ -158,7 +158,7 @@ make clean
 
 **Configuration (`internal/configuration/`)**
 
-- Manages settings via flags, config file (.gremlins.yaml), and
+- Manages settings via flags, config file (.changeling.yaml), and
   environment
 - Uses Viper for configuration handling
 - Controls which mutation types are enabled
@@ -178,9 +178,9 @@ make clean
    in registration order. A spec selects only operators whose mutants
    can build
 6. Create mutators with status (`Runnable`, `NotCovered`, `Skipped`,
-   `Equivalent`). A `//gremlins:equivalent` directive selects an
+   `Equivalent`). A `//changeling:equivalent` directive selects an
    `Equivalent` mutant (see `internal/engine/equivalent.go`). A
-   `//gremlins:ignore` directive removes mutants of a line, a block,
+   `//changeling:ignore` directive removes mutants of a line, a block,
    or a file before they are created (see `internal/engine/ignore.go`)
 7. With `--schemata`, the engine collects the mutants and builds the
    schema build. Each placed mutant runs with its prebuilt test binary,
@@ -228,7 +228,7 @@ CLI, configuration, and report contracts.
   parallelism
 - **Configuration cascade**: Flags override config file, which
   overrides defaults
-- **Context cancellation**: `signalContext()` in `cmd/gremlins/main.go`
+- **Context cancellation**: `signalContext()` in `cmd/changeling/main.go`
   cancels the run context on SIGINT/SIGTERM. Coverage, scheduling, and
   mutant execution stop on it, and a cancelled run returns an error
 
@@ -241,8 +241,8 @@ Use the [contributor guide](docs/CONTRIBUTING.md#verify-the-change) for local an
 ## Module Structure
 
 ```text
-cmd/                    - CLI commands (gremlins.go, unleash.go, cobra setup)
-  gremlins/            - Binary entry point (main.go)
+cmd/                    - CLI commands (changeling.go, unleash.go, cobra setup)
+  changeling/            - Binary entry point (main.go)
   internal/flags/      - Shared flag binding
 internal/
   configuration/        - Config handling (Viper-based)
@@ -274,7 +274,7 @@ tools/
   Fix debt, then use `make lint-shrink`; never add baseline allowances.
 - CI sends test coverage to SonarCloud
 - All commits must pass: lint, tests, build
-- Mutation testing runs on itself (`.gremlins.yaml` configured)
+- Mutation testing runs on itself (`.changeling.yaml` configured)
 
 ## Architecture design check
 

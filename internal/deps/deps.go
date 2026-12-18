@@ -26,7 +26,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/process"
+	"github.com/OpenRAE/changeling/internal/process"
 )
 
 // execContext makes a command, as exec.CommandContext does, so tests can stand
@@ -93,7 +93,7 @@ func NewWithCmd(ctx context.Context, cmdContext execContext, cfg Config) (*Graph
 	cmd := cmdContext(ctx, "go", args...)
 	cmd.Dir = cfg.Root
 	// exec.Cmd uses the last value of a duplicate variable, so GOCACHE
-	// replaces the value in the environment of Gremlins.
+	// replaces the value in the environment of Changeling.
 	cmd.Env = append(cmd.Environ(), "GOCACHE="+cfg.BuildCache)
 	var out, stderr bytes.Buffer
 	cmd.Stdout = &out

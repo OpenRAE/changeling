@@ -1,9 +1,9 @@
 # Repository guidance
 
-This is the OpenRAE fork of Gremlins, a Go mutation testing CLI. The module
-path is `github.com/OpenRAE/go-rae-gremlins`, as
-[ADR 0001](docs/adr/0001-module-path.md) records. `origin` points to
-`OpenRAE/go-rae-gremlins`. Pull requests target `dev`.
+Changeling is the OpenRAE fork of Gremlins, a Go mutation testing CLI. The module
+path is `github.com/OpenRAE/changeling`, as
+[ADR 0016](docs/adr/0016-rename-to-changeling.md) records. `origin` points to
+`OpenRAE/changeling`. Pull requests target `dev`.
 
 Read [CLAUDE.md](CLAUDE.md) for package responsibilities and
 [contributing](docs/CONTRIBUTING.md) for contribution conventions. The Go
@@ -37,6 +37,6 @@ agents do not need it. Use the Git, GitHub, Go, and Make commands above.
 `.ground-control.yaml`, `.gc/`, and `.github/ground-control/` belong to that
 tooling. Change them only when the issue asks for it.
 
-Some workflows run only in `OpenRAE/go-rae-gremlins`. A fork skips them, as
+Some workflows run only in `OpenRAE/changeling`. A fork skips them, as
 [ADR 0010](docs/adr/0010-maintainer-integrations-in-the-canonical-repository.md)
 records.

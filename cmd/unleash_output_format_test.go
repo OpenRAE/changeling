@@ -24,7 +24,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
+	"github.com/OpenRAE/changeling/internal/configuration"
 )
 
 func TestFeatureUnleashRegistersOutputFormatFlags(t *testing.T) {
@@ -84,7 +84,7 @@ func TestFeatureUnleashRejectsInvalidOutputFormatBeforeCoverage(t *testing.T) {
 			wantKey: configuration.UnleashOutputEditTextKey,
 		},
 		"unknown output-format from environment": {
-			env:     map[string]string{"GREMLINS_UNLEASH_OUTPUT": "out.json", "GREMLINS_UNLEASH_OUTPUT_FORMAT": "v2"},
+			env:     map[string]string{"CHANGELING_UNLEASH_OUTPUT": "out.json", "CHANGELING_UNLEASH_OUTPUT_FORMAT": "v2"},
 			wantKey: configuration.UnleashOutputFormatKey,
 		},
 	}

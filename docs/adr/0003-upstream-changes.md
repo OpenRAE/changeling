@@ -2,6 +2,9 @@
 
 Status: Accepted when #64 merges.
 
+> Current context: [ADR 0016](0016-rename-to-changeling.md) changes the module path to `github.com/OpenRAE/changeling`.
+> Use that path and the new names in step 3.
+
 ## Context
 
 The maintainer's pre-push guard permits only merges of `dev` into a feature branch, and it blocks Claude and Codex

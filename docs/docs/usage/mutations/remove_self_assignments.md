@@ -25,7 +25,7 @@ The left operand then gets the value of the right operand, not the result of the
 
 ## Conditions
 
-- Gremlins does not mutate a `<<=` or `>>=` whose shift count has a type that the left operand cannot hold.
+- Changeling does not mutate a `<<=` or `>>=` whose shift count has a type that the left operand cannot hold.
   For example, with `var a int64` and `var n uint`, `a = n` cannot build.
 
 ## Examples

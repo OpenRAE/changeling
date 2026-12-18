@@ -81,7 +81,7 @@ func writeV1IntegrationModule(t *testing.T) string {
 			"\t\tt.Fatalf(\"Add(2, 3) = %d, want 5\", got)\n" +
 			"\t}\n" +
 			"}\n",
-		".gremlins.yaml": "",
+		".changeling.yaml": "",
 	}
 	for name, content := range files {
 		full := filepath.Join(modDir, name)

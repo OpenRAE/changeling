@@ -1,6 +1,6 @@
 # Release
 
-ADR 0002 records the release decisions. This page describes the steps and the differences from upstream Gremlins.
+[ADR 0002](../adr/0002-binary-name-and-versions.md) records the release decisions. This page describes the steps and the differences from upstream Gremlins.
 
 ## Steps
 
@@ -26,17 +26,17 @@ upstream v0.6.0. The first fork release was v0.7.0, with the changes since upstr
 
 ## Assets
 
-Each release has `gremlins` archives for Linux (386, amd64, arm64), macOS (amd64, arm64), and Windows (386, amd64,
-arm64), a source archive, and `checksums.txt`. `gremlins --version` prints the release version.
+Each release has `changeling` archives for Linux (386, amd64, arm64), macOS (amd64, arm64), and Windows (386, amd64,
+arm64), a source archive, and `checksums.txt`. `changeling --version` prints the release version.
 
 A dependent repository can also pin a module version, for example
-`go install github.com/OpenRAE/go-rae-gremlins/cmd/gremlins@v0.7.0`. That binary also prints the release version.
+`go install github.com/OpenRAE/changeling/cmd/changeling@v<version>`. That binary also prints the release version.
 
 ## Differences from upstream
 
 `docs/development/upstream-release.md` describes the upstream process.
 
-| | Upstream Gremlins | go-rae-gremlins |
+| | Upstream Gremlins | Changeling |
 | --- | --- | --- |
 | Start | A maintainer pushes a `v*` tag. | A maintainer merges the release pull request into `main`. |
 | Version | The maintainer chooses the tag. | release-please sets it from the Conventional Commits. |
@@ -45,6 +45,6 @@ A dependent repository can also pin a module version, for example
 | Assets | Archives, source, checksums, deb, and rpm | Archives, source, and checksums |
 | Docker image | `docker.io/gogremlins/gremlins` | None |
 | Homebrew | `go-gremlins/homebrew-tap` | None |
-| Documentation site | gremlins.dev, deployed with mike | None |
+| Documentation site | gremlins.dev, deployed with mike | `https://openrae.github.io/changeling/`, deployed from `main` with GitHub Pages |
 | Credentials | `WORKFLOW_PAT` and `DOCKER_HUB_TOKEN` | `GITHUB_TOKEN` only |
 | goreleaser | Any v2 release | v2.19.0 in the Release workflow |

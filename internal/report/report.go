@@ -33,10 +33,10 @@ import (
 	"github.com/fatih/color"
 	"github.com/hako/durafmt"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
-	"github.com/OpenRAE/go-rae-gremlins/internal/log"
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
-	"github.com/OpenRAE/go-rae-gremlins/internal/report/internal"
+	"github.com/OpenRAE/changeling/internal/configuration"
+	"github.com/OpenRAE/changeling/internal/log"
+	"github.com/OpenRAE/changeling/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/report/internal"
 )
 
 var (
@@ -414,7 +414,7 @@ func (r *reportStatus) equivalentReport() {
 }
 
 // Do generates the report of the Results received.
-// This function uses the log package in gremlins to write to the
+// This function uses the log package in changeling to write to the
 // chosen io.Writer, so it is necessary to call log.Init before
 // the report generation.
 //
@@ -451,7 +451,7 @@ func Do(results Results) error {
 
 // Mutant logs a mutator.Mutator.
 // It reports the mutant.Status, the mutator.Type and its position.
-// This function uses the log package in gremlins to write to the
+// This function uses the log package in changeling to write to the
 // chosen io.Writer, so it is necessary to call log.Init before
 // the report generation.
 func Mutant(m mutator.Mutator) {
@@ -499,7 +499,7 @@ func reportTestsRun(m mutator.Mutator) {
 }
 
 // MutantDiff logs the unified diff between the original and mutated code snippets.
-// This function uses the log package in gremlins to write to the
+// This function uses the log package in changeling to write to the
 // chosen io.Writer, so it is necessary to call log.Init before
 // the report generation.
 func MutantDiff(m mutator.Mutator) {

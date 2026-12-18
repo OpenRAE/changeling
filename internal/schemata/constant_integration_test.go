@@ -31,7 +31,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/schemata"
+	"github.com/OpenRAE/changeling/internal/schemata"
 )
 
 // TestFeatureConstantFormsBehave renders every default-mutator site of the app
@@ -115,7 +115,7 @@ func TestFeatureConstantFormsBehave(t *testing.T) {
 	module := map[string][]byte{"foo/foo.go": fooSrc, "app/app_test.go": driver}
 	schemaFiles := maps.Clone(module)
 	schemaFiles["app/app.go"] = out
-	schemaFiles["app/gremlins_schemata.go"] = helpers
+	schemaFiles["app/changeling_schemata.go"] = helpers
 	schemaBin := buildApp(t, schemaFiles)
 	origFiles := maps.Clone(module)
 	origFiles["app/app.go"] = src
@@ -132,7 +132,7 @@ func TestFeatureConstantFormsBehave(t *testing.T) {
 		name := fmt.Sprintf("id%d_%s_%s_line%d", p.id, p.mt, p.tok, fset.Position(p.pos).Line)
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			got := runFixture(t, schemaBin, "GREMLINS_MUTANT="+strconv.Itoa(p.id))
+			got := runFixture(t, schemaBin, "CHANGELING_MUTANT="+strconv.Itoa(p.id))
 			if refused[p.pos] {
 				if !bytes.Equal(got, orig) {
 					t.Errorf("refused site's mutant %d changed the schema:\n%s", p.id, got)

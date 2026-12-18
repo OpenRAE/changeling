@@ -21,7 +21,7 @@ import (
 	"go/token"
 	"testing"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/engine"
+	"github.com/OpenRAE/changeling/internal/engine"
 )
 
 func TestNewTokenNode(t *testing.T) {

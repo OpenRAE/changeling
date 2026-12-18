@@ -1,0 +1,280 @@
+{
+  "version": 1,
+  "issue": 313,
+  "summary": "Rename the fork to Changeling. The module path, the command, the configuration file name, the configuration directories, the environment variable prefix, and the source directive prefix change. The package cmd/gremlins becomes cmd/changeling. The old names have no fallback. The mutant ID prefix gremlins-mutant-v1, the report fields, and the exit codes do not change. Each package changes because its import paths change; no package dependency changes. The README, the documentation, and a documentation site on GitHub Pages use the new name. ADR 0016 records the decision.",
+  "changes": [
+    {
+      "package": "cmd",
+      "imports": [
+        "cmd/internal/flags",
+        "internal/configuration",
+        "internal/coverage",
+        "internal/deps",
+        "internal/diff",
+        "internal/engine",
+        "internal/engine/workdir",
+        "internal/exclusion",
+        "internal/gomodule",
+        "internal/log",
+        "internal/mutator",
+        "internal/report",
+        "internal/typeinfo"
+      ],
+      "test_imports": [
+        "cmd/internal/flags",
+        "internal/configuration",
+        "internal/coverage",
+        "internal/engine",
+        "internal/gomodule",
+        "internal/mutator",
+        "internal/report"
+      ]
+    },
+    {
+      "package": "cmd/changeling",
+      "imports": [
+        "cmd",
+        "internal/execution",
+        "internal/log"
+      ]
+    },
+    {
+      "package": "cmd/internal/flags"
+    },
+    {
+      "package": "internal/configuration",
+      "imports": [
+        "internal/mutator"
+      ],
+      "test_imports": [
+        "internal/mutator"
+      ]
+    },
+    {
+      "package": "internal/coverage",
+      "imports": [
+        "internal/configuration",
+        "internal/gomodule",
+        "internal/log",
+        "internal/process"
+      ],
+      "test_imports": [
+        "internal/configuration",
+        "internal/gomodule",
+        "internal/log"
+      ]
+    },
+    {
+      "package": "internal/deps",
+      "imports": [
+        "internal/process"
+      ]
+    },
+    {
+      "package": "internal/diff",
+      "imports": [
+        "internal/configuration",
+        "internal/log"
+      ],
+      "test_imports": [
+        "internal/configuration"
+      ]
+    },
+    {
+      "package": "internal/engine",
+      "imports": [
+        "internal/configuration",
+        "internal/coverage",
+        "internal/diff",
+        "internal/engine/workdir",
+        "internal/engine/workerpool",
+        "internal/exclusion",
+        "internal/gomodule",
+        "internal/log",
+        "internal/mutator",
+        "internal/process",
+        "internal/report",
+        "internal/schemata",
+        "internal/typeinfo"
+      ],
+      "test_imports": [
+        "internal/configuration",
+        "internal/coverage",
+        "internal/diff",
+        "internal/engine/workdir",
+        "internal/engine/workerpool",
+        "internal/exclusion",
+        "internal/gomodule",
+        "internal/log",
+        "internal/mutator",
+        "internal/report",
+        "internal/schemata",
+        "internal/typeinfo"
+      ]
+    },
+    {
+      "package": "internal/engine/workdir",
+      "imports": [
+        "internal/log"
+      ]
+    },
+    {
+      "package": "internal/engine/workerpool",
+      "imports": [
+        "internal/configuration"
+      ],
+      "test_imports": [
+        "internal/configuration",
+        "internal/mutator"
+      ]
+    },
+    {
+      "package": "internal/exclusion",
+      "imports": [
+        "internal/configuration"
+      ],
+      "test_imports": [
+        "internal/configuration"
+      ]
+    },
+    {
+      "package": "internal/execution"
+    },
+    {
+      "package": "internal/gomodule"
+    },
+    {
+      "package": "internal/log",
+      "imports": [
+        "internal/configuration"
+      ],
+      "test_imports": [
+        "internal/configuration"
+      ]
+    },
+    {
+      "package": "internal/mutator"
+    },
+    {
+      "package": "internal/process"
+    },
+    {
+      "package": "internal/report",
+      "imports": [
+        "internal/configuration",
+        "internal/execution",
+        "internal/log",
+        "internal/mutator",
+        "internal/report/internal"
+      ],
+      "test_imports": [
+        "internal/configuration",
+        "internal/execution",
+        "internal/log",
+        "internal/mutator",
+        "internal/report/internal"
+      ]
+    },
+    {
+      "package": "internal/report/internal"
+    },
+    {
+      "package": "internal/schemata",
+      "imports": [
+        "internal/log",
+        "internal/process"
+      ]
+    },
+    {
+      "package": "internal/typeinfo",
+      "imports": [
+        "internal/log"
+      ]
+    },
+    {
+      "package": "tools/architecture",
+      "imports": [
+        "internal/log"
+      ]
+    },
+    {
+      "package": "tools/lintcontext"
+    }
+  ],
+  "contracts": [
+    "cli",
+    "cli_persistent",
+    "cli_binding",
+    "configuration",
+    "schema",
+    "report",
+    "exit_codes"
+  ],
+  "contract_changes": {
+    "cli": "breaking",
+    "cli_persistent": "breaking",
+    "cli_binding": "compatible",
+    "configuration": "breaking",
+    "schema": "breaking",
+    "report": "compatible",
+    "exit_codes": "compatible"
+  },
+  "policies": [
+    "model",
+    "build",
+    "ci",
+    "guidance",
+    "contributing",
+    "lint",
+    "workflow",
+    "delivery_finalization",
+    "fork_finalization"
+  ],
+  "trust_boundaries": "The new documentation_site boundary builds the public documentation in GitHub Actions from main and publishes it to GitHub Pages. The build job has read permission for the repository contents. Only the deploy job has the Pages and OIDC permissions. The workflow runs no Go code of the repository and uses no stored secret. The other boundaries do not change.",
+  "conflicts": [],
+  "trust_changes": {
+    "development_checks": {
+      "destinations": [
+        "local",
+        "existing-ci"
+      ],
+      "network": false,
+      "execute_source": false
+    },
+    "delivery_finalization": {
+      "destinations": [
+        "existing-ci",
+        "github-api",
+        "ground-control-release",
+        "npm-registry"
+      ],
+      "network": true,
+      "execute_source": false
+    },
+    "merge_queue_policy": {
+      "destinations": [
+        "existing-ci",
+        "github-api"
+      ],
+      "network": true,
+      "execute_source": false
+    },
+    "transport_verification": {
+      "destinations": [
+        "existing-ci",
+        "ground-control-release",
+        "npm-registry"
+      ],
+      "network": true,
+      "execute_source": true
+    },
+    "documentation_site": {
+      "destinations": [
+        "existing-ci",
+        "github-pages"
+      ],
+      "network": true,
+      "execute_source": false
+    }
+  }
+}

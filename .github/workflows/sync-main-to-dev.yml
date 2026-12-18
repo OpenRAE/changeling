@@ -32,7 +32,7 @@ concurrency:
 jobs:
   backmerge:
     name: Open main -> dev back-merge PR
-    # Runs only in OpenRAE/go-rae-gremlins; forks skip it (ADR 0010).
+    # Runs only in OpenRAE/changeling; forks skip it (ADR 0010).
     if: github.repository_id == '1441387140'
     runs-on: ubuntu-latest
     steps:

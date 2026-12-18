@@ -51,7 +51,7 @@ type processTree struct {
 
 // newProcessTree creates the job object and makes cmd start suspended in a
 // new process group. The job stops its processes when its last handle
-// closes, so the tree stops also when Gremlins exits.
+// closes, so the tree stops also when Changeling exits.
 func newProcessTree(cmd *exec.Cmd) (*processTree, error) {
 	job, err := windows.CreateJobObject(nil, nil)
 	if err != nil {

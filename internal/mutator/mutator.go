@@ -33,7 +33,7 @@ import "go/token"
 //     limit, so the Go runtime stopped it.
 //   - Equivalent means that a reviewed annotation marks the TokenMutant as
 //     equivalent: it does not change the observable behavior, so a test
-//     cannot kill it. Gremlins does not run its tests.
+//     cannot kill it. Changeling does not run its tests.
 type Status int
 
 // Currently supported MutantStatus.
@@ -82,7 +82,7 @@ func (ms Status) String() string {
 // or `>=` in case of ConditionalsNegation.
 type Type int
 
-// The currently supported Type in Gremlins.
+// The currently supported Type in Changeling.
 const (
 	ArithmeticBase Type = iota
 	ConditionalsBoundary

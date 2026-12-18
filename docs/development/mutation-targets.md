@@ -1,6 +1,6 @@
 # Mutation target filters (#29)
 
-This note describes the design of the file and function target filters for [issue #29](https://github.com/OpenRAE/go-rae-gremlins/issues/29).
+This note describes the design of the file and function target filters for [issue #29](https://github.com/OpenRAE/changeling/issues/29).
 The [preflight note](mutation-targets-preflight.md) records the repository assessment and guardrails.
 The `unleash [path]` argument already selects a directory or a `<dir>/...` package tree.
 This design adds optional regular-expression filters for files and functions inside that directory.
@@ -11,13 +11,13 @@ Two optional settings select mutation targets inside the scanned directory:
 
 | Flag | Configuration key | Environment variable | Default |
 | --- | --- | --- | --- |
-| `--include-files` | `unleash.include-files` | `GREMLINS_UNLEASH_INCLUDE_FILES` | `[]` |
-| `--include-functions` | `unleash.include-functions` | `GREMLINS_UNLEASH_INCLUDE_FUNCTIONS` | `[]` |
+| `--include-files` | `unleash.include-files` | `CHANGELING_UNLEASH_INCLUDE_FILES` | `[]` |
+| `--include-functions` | `unleash.include-functions` | `CHANGELING_UNLEASH_INCLUDE_FUNCTIONS` | `[]` |
 
 `cmd/unleash.go` registers both flags with `flags.Set` and `[]string(nil)`.
 That binding uses `pflag.FlagSet.StringArray`, so repeated flags add expressions without comma splitting.
 `internal/configuration` registers both keys in `typedKeys` with `checkStringSlice`.
-Command flags override environment variables, which override `.gremlins.yaml`, which overrides the empty defaults.
+Command flags override environment variables, which override `.changeling.yaml`, which overrides the empty defaults.
 When `--include-files` or `--include-functions` is set on the command line, `cmd/unleash.go` reads the parsed flag slice directly.
 That direct read preserves an explicit empty flag argument instead of dropping it during CSV flag formatting.
 
@@ -44,7 +44,7 @@ File and function filters combine with logical AND, and `exclusion.Rules` always
 | Outside functions | Excludes bodyless declarations, package-level initializers, and their closures when `--include-functions` is active. |
 
 Out-of-target candidates create no mutants.
-Retained candidates keep existing mutation-type, `//gremlins:ignore`, `--diff`, build-tag, coverage, and `//gremlins:equivalent` rules.
+Retained candidates keep existing mutation-type, `//changeling:ignore`, `--diff`, build-tag, coverage, and `//changeling:equivalent` rules.
 Coverage runs, test maps, dependent-package graphs, module copies, and schemata builds keep their existing scopes.
 Thresholds and reports describe the selected mutant population without new JSON fields or exit codes.
 When no mutant matches, `report.Do` keeps its empty-result behavior: it checks no threshold and writes no new output file.
@@ -65,7 +65,7 @@ flowchart TD
 ```
 
 No deployment diagram or state diagram changes.
-Gremlins still runs as one local CLI process that starts the existing `git` and `go` child processes.
+Changeling still runs as one local CLI process that starts the existing `git` and `go` child processes.
 Mutant status transitions and worker lifecycles do not change.
 
 ## Systems security engineering
@@ -73,20 +73,20 @@ Mutant status transitions and worker lifecycles do not change.
 | Item | Design |
 | --- | --- |
 | Protected assets | Mutation report accuracy, source tree integrity, local process isolation, and diagnostic log safety. |
-| Trust boundary | The operator supplies flags, `.gremlins.yaml`, and `GREMLINS_*` variables; Gremlins and target tests run with operator permissions. |
+| Trust boundary | The operator supplies flags, `.changeling.yaml`, and `CHANGELING_*` variables; Changeling and target tests run with operator permissions. |
 | Threat: path or scope escape | A file expression tries to read outside the scanned directory. Control: `Targets.MatchFile` filters only paths already found by `fs.WalkDir` inside the module directory; expressions are never opened as paths. Verification: unit tests with traversal text and subdirectory targets. |
 | Threat: argument or command injection | An expression reaches `git`, `go test -run`, or a shell. Control: matching uses `regexp.Regexp` in memory only; child-process arguments do not receive target expressions. Verification: engine and CLI tests with metacharacters and commas. |
 | Threat: denial of service from bad regex | Complex or malformed input stalls compilation or matching. Control: Go `regexp` guarantees linear-time matching and bounded repetition counts; `NewTargets` fails fast before coverage runs. Verification: invalid-expression and empty-item tests. |
 | Threat: log or terminal injection | Malformed expressions with control bytes corrupt CI logs (CWE-117). Control: `NewTargets` formats expressions and `regexp/syntax` error text with `%q`. Verification: unit tests asserting escaped control characters in errors. |
 | Threat: silent false confidence | A typo matches zero functions, or a partial score looks like a full score. Residual risk: zero matches are valid empty results, and thresholds score only selected mutants; documentation states both limits. Verification: empty-selection and threshold tests plus usage documentation. |
-| Threat: secret exposure in argv | An operator puts sensitive text in `GREMLINS_UNLEASH_INCLUDE_*` under `scripts/run-bounded.sh`. Residual risk: selectors are non-secret configuration data; documentation and design treat them as public identifiers. Verification: documentation review. |
+| Threat: secret exposure in argv | An operator puts sensitive text in `CHANGELING_UNLEASH_INCLUDE_*` under `scripts/run-bounded.sh`. Residual risk: selectors are non-secret configuration data; documentation and design treat them as public identifiers. Verification: documentation review. |
 
 ## Data flow diagram
 
 ```mermaid
 flowchart LR
-  op[Operator] -->|CLI flags and GREMLINS_ variables| cfg[configuration.Validate]
-  cfgfile[(.gremlins.yaml)] -->|YAML settings| cfg
+  op[Operator] -->|CLI flags and CHANGELING_ variables| cfg[configuration.Validate]
+  cfgfile[(.changeling.yaml)] -->|YAML settings| cfg
   cfg -->|validated slices| cmd[cmd/unleash.go]
   cmd -->|raw expressions| compile[engine.NewTargets]
   compile -->|compiled Targets| eng[engine.Run discovery]

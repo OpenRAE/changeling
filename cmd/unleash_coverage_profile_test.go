@@ -27,7 +27,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
+	"github.com/OpenRAE/changeling/internal/configuration"
 )
 
 // goModFile is the name of the module file of a test module.
@@ -63,7 +63,7 @@ func TestFeatureUnleashRejectsIncompleteCoverageProfileSettings(t *testing.T) {
 	if err := configuration.Init([]string{t.TempDir()}); err != nil {
 		t.Fatalf("configuration.Init error = %v, want nil", err)
 	}
-	t.Setenv("GREMLINS_UNLEASH_COVERAGE_PROFILE", "cover.out")
+	t.Setenv("CHANGELING_UNLEASH_COVERAGE_PROFILE", "cover.out")
 
 	err := runUnleash(context.Background())(nil, []string{t.TempDir()})
 	if err == nil || !strings.Contains(err.Error(), configuration.UnleashCoverageElapsedKey) {

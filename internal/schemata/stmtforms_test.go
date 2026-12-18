@@ -30,7 +30,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/schemata"
+	"github.com/OpenRAE/changeling/internal/schemata"
 )
 
 // assignMutators are the mutators with a statement form.
@@ -169,7 +169,7 @@ func (fx *stmtFixture) runBehave(t *testing.T, mustPrint []string) {
 				goModFile: fx.gomod, fx.name + ".go": plainSource(t, fx.src, fx.fset, p), fx.name + "_test.go": fx.driver,
 			}
 			want := runFixture(t, buildFixture(t, files))
-			got := runFixture(t, fx.schemaBin, "GREMLINS_MUTANT="+strconv.Itoa(p.id))
+			got := runFixture(t, fx.schemaBin, "CHANGELING_MUTANT="+strconv.Itoa(p.id))
 			if !bytes.Equal(got, want) {
 				t.Errorf("schema with mutant %d printed\n%s\nthe plain mutant printed\n%s", p.id, got, want)
 			}

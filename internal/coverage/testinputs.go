@@ -36,7 +36,7 @@ import (
 // can reuse a cached test result.
 const testLogHeader = "# test log"
 
-// maxTestLogLine is the longest record of a test log that Gremlins reads. A
+// maxTestLogLine is the longest record of a test log that Changeling reads. A
 // longer record makes the inputs unknown.
 const maxTestLogLine = 1 << 20
 

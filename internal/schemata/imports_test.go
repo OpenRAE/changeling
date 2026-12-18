@@ -21,7 +21,7 @@ import (
 	"go/token"
 	"go/types"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/schemata"
+	"github.com/OpenRAE/changeling/internal/schemata"
 )
 
 // dropTok returns a rewriter factory that wraps NewRewriter but rewrites

@@ -29,7 +29,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/schemata"
+	"github.com/OpenRAE/changeling/internal/schemata"
 )
 
 // TestFeatureAddReturnBehave renders the AddReturn sites of a fixture and its
@@ -126,7 +126,7 @@ func TestPrint(t *testing.T) {
 		t.Run("op"+strconv.Itoa(p.id), func(t *testing.T) {
 			t.Parallel()
 			want := runFixture(t, buildFixture(t, map[string][]byte{pkgFile: p.apply(fset, src), pkgTestFile: driver}))
-			if got := runFixture(t, schemaBin, "GREMLINS_MUTANT="+strconv.Itoa(p.id)); !bytes.Equal(got, want) {
+			if got := runFixture(t, schemaBin, "CHANGELING_MUTANT="+strconv.Itoa(p.id)); !bytes.Equal(got, want) {
 				t.Errorf("schema with mutant %d printed\n%s\nthe plain mutant printed\n%s", p.id, got, want)
 			}
 		})
@@ -150,7 +150,7 @@ func TestPrint(t *testing.T) {
 				if bytes.Equal(want, orig) {
 					t.Fatalf("plain mutant %d prints what the original prints: the fixture does not observe it", m.ID)
 				}
-				if got := runFixture(t, schemaBin, "GREMLINS_MUTANT="+strconv.Itoa(m.ID)); !bytes.Equal(got, want) {
+				if got := runFixture(t, schemaBin, "CHANGELING_MUTANT="+strconv.Itoa(m.ID)); !bytes.Equal(got, want) {
 					t.Errorf("schema with mutant %d printed\n%s\nthe plain mutant printed\n%s", m.ID, got, want)
 				}
 			})

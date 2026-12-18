@@ -64,7 +64,7 @@ func TestFeatureRewritePackageInProcess(t *testing.T) {
 	}
 	cases := map[string]rewriteCase{
 		"placed": {
-			setup: twoPkg, wantPlaced: []int{1, 2}, wantText: "return _gremlinsADD_SUB(1, a, b)",
+			setup: twoPkg, wantPlaced: []int{1, 2}, wantText: "return _changelingADD_SUB(1, a, b)",
 		},
 		"type_error_drops_its_site": {
 			setup: twoPkg, newRW: breakTokens(token.LSS),
@@ -154,7 +154,7 @@ func TestFeatureRewritePackageInProcess(t *testing.T) {
 				return pkg, append(sites, ret)
 			},
 			wantPlaced: []int{1, 2, 3}, wantDropped: map[int]error{4: ErrTypeCheck},
-			wantText: "if _gremlinsActive == 3 { return 0 };",
+			wantText: "if _changelingActive == 3 { return 0 };",
 		},
 		"duplicate_error_drops_its_mutant": {
 			setup: func(t *testing.T) (*packages.Package, []Site) {
@@ -169,7 +169,7 @@ func TestFeatureRewritePackageInProcess(t *testing.T) {
 			},
 			// 200 + 100 overflows uint8: only the copy for mutant 1 fails.
 			wantPlaced: []int{2, 3}, wantDropped: map[int]error{1: ErrTypeCheck},
-			wantText: "func _gremlins_D2_F() int",
+			wantText: "func _changeling_D2_F() int",
 		},
 	}
 	runRewriteCases(t, cases)
@@ -212,7 +212,7 @@ func TestFeatureRewritePackageRetriesAChildOfADroppedParent(t *testing.T) {
 	rounds := 0
 	check := func(ctx context.Context, dir string, overlay map[string][]byte, tags string) ([]typeError, error) {
 		rounds++
-		at := map[int]string{1: "_gremlinsADD_SUB(", 2: "_gremlinsLSS_LEQ("}[rounds]
+		at := map[int]string{1: "_changelingADD_SUB(", 2: "_changelingLSS_LEQ("}[rounds]
 		for path, content := range overlay {
 			if i := bytes.Index(content, []byte(at)); at != "" && i >= 0 {
 				return []typeError{{file: path, offset: i, msg: "cannot infer T"}}, nil
@@ -229,7 +229,7 @@ func TestFeatureRewritePackageRetriesAChildOfADroppedParent(t *testing.T) {
 	if len(dropped) != 1 || dropped[0].Site.Muts[0].ID != 1 || !errors.Is(dropped[0].Err, ErrTypeCheck) {
 		t.Errorf("dropped %v, want the parent's mutant 1 alone", dropped)
 	}
-	if !containsText(files, "_gremlinsADD_SUB(2, a, b) < c") {
+	if !containsText(files, "_changelingADD_SUB(2, a, b) < c") {
 		t.Errorf("files lack the child's rewrite:\n%s", joinFiles(files))
 	}
 }

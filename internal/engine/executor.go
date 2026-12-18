@@ -27,15 +27,15 @@ import (
 	"sync"
 	"time"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
-	"github.com/OpenRAE/go-rae-gremlins/internal/coverage"
-	"github.com/OpenRAE/go-rae-gremlins/internal/engine/workdir"
-	"github.com/OpenRAE/go-rae-gremlins/internal/engine/workerpool"
-	"github.com/OpenRAE/go-rae-gremlins/internal/gomodule"
-	"github.com/OpenRAE/go-rae-gremlins/internal/log"
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
-	"github.com/OpenRAE/go-rae-gremlins/internal/process"
-	"github.com/OpenRAE/go-rae-gremlins/internal/report"
+	"github.com/OpenRAE/changeling/internal/configuration"
+	"github.com/OpenRAE/changeling/internal/coverage"
+	"github.com/OpenRAE/changeling/internal/engine/workdir"
+	"github.com/OpenRAE/changeling/internal/engine/workerpool"
+	"github.com/OpenRAE/changeling/internal/gomodule"
+	"github.com/OpenRAE/changeling/internal/log"
+	"github.com/OpenRAE/changeling/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/process"
+	"github.com/OpenRAE/changeling/internal/report"
 )
 
 // ExecutorDealer is the initializer for new workerpool.Executor.
@@ -296,7 +296,7 @@ func (m *mutantExecutor) discard(workerName string, cause error) error {
 // An error not caused by the test run itself (for example a missing `go`
 // executable) is returned as an error rather than folded into a status, so
 // an infrastructure failure is never reported as a passing mutant. A test
-// run that a signal from outside Gremlins terminated is such an error: the
+// run that a signal from outside Changeling terminated is such an error: the
 // tests gave no result, so the run is not KILLED and not NOT VIABLE.
 func (m *mutantExecutor) runTests(ctx context.Context, rootDir string) (mutator.Status, report.Execution, error) {
 	release, err := m.memory.reserve(ctx)
@@ -317,7 +317,7 @@ func (m *mutantExecutor) runTests(ctx context.Context, rootDir string) (mutator.
 		cmd.Dir = rootDir
 	}
 	// exec.Cmd uses the last value of a duplicate variable, so GOTMPDIR and
-	// GOCACHE replace the values in the environment of Gremlins.
+	// GOCACHE replace the values in the environment of Changeling.
 	cmd.Env = append(cmd.Env, os.Environ()...)
 	cmd.Env = append(cmd.Env, fmt.Sprintf("GOTMPDIR=%s", m.wdDealer.WorkDir()), "GOCACHE="+m.buildCache)
 
@@ -403,7 +403,7 @@ func (m *mutantExecutor) getTestArgs(run testRun, timeout time.Duration) []strin
 	if m.buildTags != "" {
 		args = append(args, "-tags", m.buildTags)
 	}
-	// Here we add some seconds to the timeout to be sure it's gremlins that catches the test
+	// Here we add some seconds to the timeout to be sure it's changeling that catches the test
 	// timeout and not the test itself. The timeout on the test prevents the test.* processes
 	// from hanging forever.
 	args = append(args, "-timeout", (testTimeoutGrace + timeout).String())

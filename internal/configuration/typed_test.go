@@ -27,16 +27,16 @@ import (
 	"github.com/spf13/pflag"
 	"github.com/spf13/viper"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/mutator"
 )
 
 const (
-	envDryRun       = "GREMLINS_UNLEASH_DRY_RUN"
-	envWorkers      = "GREMLINS_UNLEASH_WORKERS"
-	envEfficacy     = "GREMLINS_UNLEASH_THRESHOLD_EFFICACY"
-	envExcludes     = "GREMLINS_UNLEASH_EXCLUDE_FILES"
-	envIncludeFiles = "GREMLINS_UNLEASH_INCLUDE_FILES"
-	envIncludeFuncs = "GREMLINS_UNLEASH_INCLUDE_FUNCTIONS"
+	envDryRun       = "CHANGELING_UNLEASH_DRY_RUN"
+	envWorkers      = "CHANGELING_UNLEASH_WORKERS"
+	envEfficacy     = "CHANGELING_UNLEASH_THRESHOLD_EFFICACY"
+	envExcludes     = "CHANGELING_UNLEASH_EXCLUDE_FILES"
+	envIncludeFiles = "CHANGELING_UNLEASH_INCLUDE_FILES"
+	envIncludeFuncs = "CHANGELING_UNLEASH_INCLUDE_FUNCTIONS"
 	trueValue       = "true"
 	badBool         = "maybe"
 	badInt          = "four"
@@ -58,7 +58,7 @@ const precedenceConfig = `unleash:
     efficacy: 50
 `
 
-// initIsolated resets Viper, clears inherited GREMLINS_* values, and loads
+// initIsolated resets Viper, clears inherited CHANGELING_* values, and loads
 // only the configuration in dir.
 func initIsolated(t *testing.T, dir string) {
 	t.Helper()
@@ -66,7 +66,7 @@ func initIsolated(t *testing.T, dir string) {
 	t.Cleanup(Reset)
 	for _, e := range os.Environ() {
 		name, _, _ := strings.Cut(e, "=")
-		if strings.HasPrefix(name, gremlinsEnvVarPrefix+"_") {
+		if strings.HasPrefix(name, changelingEnvVarPrefix+"_") {
 			t.Setenv(name, "")
 			if err := os.Unsetenv(name); err != nil {
 				t.Fatalf("unset %s: %v", name, err)
@@ -81,7 +81,7 @@ func initIsolated(t *testing.T, dir string) {
 func writeConfig(t *testing.T, content string) string {
 	t.Helper()
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, gremlinsCfgName+".yaml"), []byte(content), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, changelingCfgName+".yaml"), []byte(content), 0o600); err != nil {
 		t.Fatalf("write config: %v", err)
 	}
 
@@ -320,7 +320,7 @@ func TestFeatureValidateRejectsInvalidValues(t *testing.T) {
 		},
 		{
 			name:    "descartes from environment",
-			env:     map[string]string{"GREMLINS_UNLEASH_DESCARTES": badBool},
+			env:     map[string]string{"CHANGELING_UNLEASH_DESCARTES": badBool},
 			wantKey: []string{UnleashDescartesKey},
 		},
 		{
@@ -373,7 +373,7 @@ func TestFeatureValidateRejectsInvalidValues(t *testing.T) {
 		},
 		{
 			name:    "minimum timeout not a duration from environment",
-			env:     map[string]string{"GREMLINS_UNLEASH_TIMEOUT_MIN": "soon"},
+			env:     map[string]string{"CHANGELING_UNLEASH_TIMEOUT_MIN": "soon"},
 			wantKey: []string{UnleashTimeoutMinKey},
 		},
 		{

@@ -291,6 +291,38 @@ class RegressionProofTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "no first-parent change adds and proves"):
             module.prove_changes(self.root, self.base, [(".", "TestRegressionValue")])
 
+    def add_command_package(self):
+        self.write("cmd/old/main.go", "package main\nfunc Value() int { return 1 }\nfunc main() {}\n")
+        self.commit("add command")
+
+    def fix_command_package(self):
+        self.write("cmd/old/main.go", "package main\nfunc Value() int { return 2 }\nfunc main() {}\n")
+        self.write("cmd/old/main_test.go", 'package main\nimport "testing"\n'
+                   'func TestRegressionValue(t *testing.T) { if Value() != 2 { t.Fatal("wrong value") } }\n')
+        self.commit("fix command")
+
+    def move_command_package(self):
+        self.git("mv", "cmd/old", "cmd/new")
+        self.commit("move command")
+
+    def test_moved_package_keeps_existing_test_identity(self):
+        self.add_command_package()
+        self.fix_command_package()
+        self.base = self.git("rev-parse", "HEAD").strip()
+        self.move_command_package()
+        result = self.proof()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("No new TestRegression", result.stdout)
+
+    def test_per_change_proves_regression_before_package_move(self):
+        self.add_command_package()
+        self.base = self.git("rev-parse", "HEAD").strip()
+        self.fix_command_package()
+        self.move_command_package()
+        result = self.per_change_proof()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("./cmd/old:TestRegressionValue proved", result.stdout)
+
     def test_test_package(self):
         module = self.helper()
         self.assertEqual(module.test_package("value_test.go"), ".")

@@ -28,8 +28,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/coverage"
-	"github.com/OpenRAE/go-rae-gremlins/internal/gomodule"
+	"github.com/OpenRAE/changeling/internal/coverage"
+	"github.com/OpenRAE/changeling/internal/gomodule"
 )
 
 // suppliedProfile is a profile of the module example.com. The entry of the
@@ -158,7 +158,7 @@ func TestFeatureCoverageRunRejectsInvalidSuppliedProfile(t *testing.T) {
 			if !errors.Is(err, tc.wantErr) {
 				t.Fatalf("Run() error = %v, want %v", err, tc.wantErr)
 			}
-			// An error of the os package has the raw path; Gremlins quotes it.
+			// An error of the os package has the raw path; Changeling quotes it.
 			if !strings.Contains(err.Error(), path) && !strings.Contains(err.Error(), strconv.Quote(path)) {
 				t.Errorf("Run() error = %q, want it to name %q", err, path)
 			}

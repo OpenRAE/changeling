@@ -30,11 +30,11 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
-	"github.com/OpenRAE/go-rae-gremlins/internal/coverage"
-	"github.com/OpenRAE/go-rae-gremlins/internal/engine"
-	"github.com/OpenRAE/go-rae-gremlins/internal/gomodule"
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/configuration"
+	"github.com/OpenRAE/changeling/internal/coverage"
+	"github.com/OpenRAE/changeling/internal/engine"
+	"github.com/OpenRAE/changeling/internal/gomodule"
+	"github.com/OpenRAE/changeling/internal/mutator"
 )
 
 func TestUnleash(t *testing.T) {
@@ -230,7 +230,7 @@ func TestFeatureUnleashRejectsInvalidConfiguration(t *testing.T) {
 			if err := configuration.Init([]string{t.TempDir()}); err != nil {
 				t.Fatalf("configuration.Init error = %v, want nil", err)
 			}
-			t.Setenv("GREMLINS_UNLEASH_WORKERS", tc.workers)
+			t.Setenv("CHANGELING_UNLEASH_WORKERS", tc.workers)
 
 			err := runUnleash(context.Background())(nil, []string{t.TempDir()})
 			if err == nil {
@@ -258,7 +258,7 @@ func TestFeatureUnleashRequiresGoModule(t *testing.T) {
 }
 
 func TestFeatureRunBuildCache(t *testing.T) {
-	workDir := filepath.Join(t.TempDir(), "gremlins-1")
+	workDir := filepath.Join(t.TempDir(), "changeling-1")
 	testCases := []struct {
 		name  string
 		cache string

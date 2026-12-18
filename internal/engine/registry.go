@@ -23,7 +23,7 @@ import (
 	"iter"
 	"slices"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/mutator"
 )
 
 // errInvalidRegistry means that a list of specs cannot form a registry.

@@ -30,7 +30,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/log"
+	"github.com/OpenRAE/changeling/internal/log"
 )
 
 // Dealer is the responsible for creating and returning the reference
@@ -39,7 +39,7 @@ import (
 //
 // The caller must call Clean to remove all the created folders.
 type Dealer interface {
-	// Get returns the folder of idf that Gremlins uses as workdir.
+	// Get returns the folder of idf that Changeling uses as workdir.
 	Get(idf string) (string, error)
 	// Discard removes the folder of idf. The next Get for idf returns a
 	// new copy.
@@ -52,7 +52,7 @@ type Dealer interface {
 
 // CachedDealer is the implementation of the Dealer interface, responsible
 // for creating a working directory of a source directory. It allows
-// Gremlins not to work in the actual source directory messing up
+// Changeling not to work in the actual source directory messing up
 // with the source code files.
 type CachedDealer struct {
 	mutex     *sync.RWMutex

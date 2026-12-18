@@ -76,7 +76,7 @@ linters:
           files: [$all]
           allow:
             - $gostd
-            - github.com/OpenRAE/go-rae-gremlins/
+            - github.com/OpenRAE/changeling/
             - github.com/MakeNowJust/heredoc$
             - github.com/aymanbagabas/go-udiff$
             - github.com/bluekeyes/go-gitdiff/gitdiff$
@@ -169,7 +169,7 @@ formatters:
     gofmt:
       simplify: true
     goimports:
-      local-prefixes: [github.com/OpenRAE/go-rae-gremlins]
+      local-prefixes: [github.com/OpenRAE/changeling]
   exclusions:
     generated: strict
     paths:

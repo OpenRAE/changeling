@@ -23,15 +23,15 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/mutator"
 )
 
 const (
 	equivalentDirective = "equivalent"
-	equivalentSyntax    = "//gremlins:equivalent TYPE[@COLUMN] REASON"
+	equivalentSyntax    = "//changeling:equivalent TYPE[@COLUMN] REASON"
 )
 
-// ErrEquivalentAnnotation is the error of a //gremlins:equivalent directive
+// ErrEquivalentAnnotation is the error of a //changeling:equivalent directive
 // comment that is not a valid annotation of exactly one equivalent mutant.
 var ErrEquivalentAnnotation = errors.New("invalid equivalent mutant annotation")
 
@@ -46,7 +46,7 @@ type equivalentKey struct {
 // reason.
 type equivalents map[equivalentKey]string
 
-// annotation is one //gremlins:equivalent directive comment.
+// annotation is one //changeling:equivalent directive comment.
 type annotation struct {
 	at      token.Position
 	reason  string
@@ -56,7 +56,7 @@ type annotation struct {
 	mt      mutator.Type
 }
 
-// fileEquivalents returns the mutants that the //gremlins:equivalent
+// fileEquivalents returns the mutants that the //changeling:equivalent
 // directives dirs of a parsed file annotate. pkg holds the package-level
 // names of the package of the file. Each directive must select
 // exactly one mutant among all the mutation types of the operators of the
@@ -72,7 +72,7 @@ func fileEquivalents(set *token.FileSet, file *ast.File, dirs []directive, scope
 	return bindAnnotations(set, anns)
 }
 
-// parseAnnotations parses the arguments of the //gremlins:equivalent
+// parseAnnotations parses the arguments of the //changeling:equivalent
 // directives dirs.
 func parseAnnotations(dirs []directive) ([]*annotation, error) {
 	var anns []*annotation
@@ -94,7 +94,7 @@ func parseAnnotations(dirs []directive) ([]*annotation, error) {
 	return anns, errors.Join(errs...)
 }
 
-// parseAnnotation parses the arguments of a //gremlins:equivalent directive
+// parseAnnotation parses the arguments of a //changeling:equivalent directive
 // at the physical position at.
 func parseAnnotation(args string, at token.Position) (*annotation, error) {
 	selector, reason := splitWord(args)

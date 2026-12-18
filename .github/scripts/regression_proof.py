@@ -201,6 +201,18 @@ def test_package(name):
     return "." if directory == Path(".") else "./" + directory.as_posix()
 
 
+def moved_packages(root, revision):
+    """Map each tracked package that revision does not have to the one package its Go files moved from."""
+    fields = command(root, "git", "diff", "--cached", "-z", "-M", "--name-status",
+                     "--diff-filter=R", revision, "--", "*.go").decode().split("\0")
+    sources = {}
+    for old, new in zip(fields[1::3], fields[2::3]):
+        sources.setdefault(test_package(new), set()).add(test_package(old))
+    return {package: old.pop() for package, old in sources.items()
+            if len(old) == 1 and not command(root, "git", "ls-tree", revision, "--",
+                                             Path(package).as_posix())}
+
+
 def prove_changes(repo, merge_base, pending):
     """Prove each pending leaf against the first-parent change that added it."""
     pending = set(pending)
@@ -211,10 +223,13 @@ def prove_changes(repo, merge_base, pending):
         changed = command(repo, "git", "diff", "-z", "--name-only", parent, change).decode()
         touched = {test_package(name) for name in changed.split("\0")
                    if name and is_test_file(Path(name))}
-        packages = sorted({package for package, _ in pending} & touched)
+        # A later change can move a package, so use its name at this change.
+        moves = moved_packages(repo, change)
+        names = {(moves.get(package, package), name): (package, name) for package, name in pending}
+        packages = sorted({package for package, _ in names} & touched)
         if not packages:
             continue
-        with tempfile.TemporaryDirectory(prefix="gremlins-change-") as temporary:
+        with tempfile.TemporaryDirectory(prefix="changeling-change-") as temporary:
             head, base = Path(temporary, "head").resolve(), Path(temporary, "base").resolve()
             extract(repo, change, head)
             extract(repo, parent, base)
@@ -222,14 +237,14 @@ def prove_changes(repo, merge_base, pending):
             base_packages = [package for package in packages if (base / package).is_dir()]
             tests = discover(head, change, head_packages) if head_packages else set()
             before = discover(base, parent, base_packages) if base_packages else set()
-            leaves = [leaf for leaf in regression_leaves(tests - before, tests) if leaf in pending]
+            leaves = [leaf for leaf in regression_leaves(tests - before, tests) if leaf in names]
             if not leaves:
                 continue
             print(f"Change {change[:12]}:")
             tracked = command(repo, "git", "ls-tree", "-r", "-z", "--name-only",
                               change).decode().split("\0")
             prove_leaves(repo, head, base, parent, leaves, tracked)
-            pending -= set(leaves)
+            pending -= {names[leaf] for leaf in leaves}
         if not pending:
             return
     raise ValueError("no first-parent change adds and proves: " + ", ".join(
@@ -242,10 +257,13 @@ def prove(root, base_ref, per_change=False):
         print("No new TestRegression cases.")
         return
     merge_base = command(root, "git", "merge-base", "HEAD", base_ref).decode().strip()
-    with tempfile.TemporaryDirectory(prefix="gremlins-proof-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="changeling-proof-") as temporary:
         base = Path(temporary).resolve()
         extract(root, merge_base, base)
-        added = head_tests - discover(base, "base")
+        moves = moved_packages(root, merge_base)
+        base_tests = discover(base, "base")
+        added = {(package, name) for package, name in head_tests
+                 if (moves.get(package, package), name) not in base_tests}
         unclassified = sorted((package, name) for package, name in added
                               if not name.startswith(("TestRegression", "TestFeature")))
         if unclassified:

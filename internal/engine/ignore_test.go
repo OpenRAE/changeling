@@ -24,9 +24,9 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
-	"github.com/OpenRAE/go-rae-gremlins/internal/engine"
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/configuration"
+	"github.com/OpenRAE/changeling/internal/engine"
+	"github.com/OpenRAE/changeling/internal/mutator"
 )
 
 const plainFileB = "package main\n\nfunc g(a, b int) int {\n\treturn a + b\n}\n"
@@ -77,7 +77,7 @@ func TestFeatureIgnoreDirectiveScopes(t *testing.T) {
 		{
 			name: "after code it ignores all the types of its line",
 			files: map[string]string{fileA: "package main\n\nfunc f(a, b int) int {\n" +
-				"\tx := a + b //gremlins:ignore\n" +
+				"\tx := a + b //changeling:ignore\n" +
 				"\ty := a + b\n" +
 				"\treturn x + y\n}\n"},
 			want: []string{"a.go:5:9 ARITHMETIC_BASE", "a.go:6:11 ARITHMETIC_BASE"},
@@ -85,14 +85,14 @@ func TestFeatureIgnoreDirectiveScopes(t *testing.T) {
 		{
 			name: "after code it ignores only the listed types of its line",
 			files: map[string]string{fileA: "package main\n\nfunc f(a, b int) bool {\n" +
-				"\tx := a + b //gremlins:ignore CONDITIONALS_BOUNDARY, ARITHMETIC_BASE\n" +
-				"\treturn a < b //gremlins:ignore CONDITIONALS_BOUNDARY\n}\n"},
+				"\tx := a + b //changeling:ignore CONDITIONALS_BOUNDARY, ARITHMETIC_BASE\n" +
+				"\treturn a < b //changeling:ignore CONDITIONALS_BOUNDARY\n}\n"},
 			want: []string{"a.go:5:11 CONDITIONALS_NEGATION"},
 		},
 		{
 			name: "before a function it ignores the function",
 			files: map[string]string{fileA: "package main\n\n" +
-				"//gremlins:ignore\n" +
+				"//changeling:ignore\n" +
 				"func f(a, b int) int {\n\treturn a + b\n}\n\n" +
 				"func g(a, b int) int {\n\treturn a + b\n}\n"},
 			want: []string{"a.go:9:11 ARITHMETIC_BASE"},
@@ -100,7 +100,7 @@ func TestFeatureIgnoreDirectiveScopes(t *testing.T) {
 		{
 			name: "at the end of a documentation comment it ignores the function",
 			files: map[string]string{fileA: "package main\n\n" +
-				"// f adds.\n//\n//gremlins:ignore\n" +
+				"// f adds.\n//\n//changeling:ignore\n" +
 				"func f(a, b int) int {\n\treturn a + b\n}\n\n" +
 				"func g(a, b int) int {\n\treturn a + b\n}\n"},
 			want: []string{"a.go:11:11 ARITHMETIC_BASE"},
@@ -108,7 +108,7 @@ func TestFeatureIgnoreDirectiveScopes(t *testing.T) {
 		{
 			name: "before a statement it ignores the statement and its branches",
 			files: map[string]string{fileA: "package main\n\nfunc f(a, b int) bool {\n" +
-				"\t//gremlins:ignore CONDITIONALS_BOUNDARY\n" +
+				"\t//changeling:ignore CONDITIONALS_BOUNDARY\n" +
 				"\tif a < b {\n" +
 				"\t\treturn a + b > 0\n" +
 				"\t} else if a > b {\n" +
@@ -129,7 +129,7 @@ func TestFeatureIgnoreDirectiveScopes(t *testing.T) {
 		{
 			name: "before a line it ignores all the statements that start on that line",
 			files: map[string]string{fileA: "package main\n\nfunc f(a, b int) int {\n" +
-				"\t//gremlins:ignore\n" +
+				"\t//changeling:ignore\n" +
 				"\tx := a + b; y := a + b\n" +
 				"\treturn x + y\n}\n"},
 			want: []string{"a.go:6:11 ARITHMETIC_BASE"},
@@ -137,7 +137,7 @@ func TestFeatureIgnoreDirectiveScopes(t *testing.T) {
 		{
 			name: "before the package clause it ignores the file",
 			files: map[string]string{
-				fileA: "// Header.\n\n//gremlins:ignore\npackage main\n\n" +
+				fileA: "// Header.\n\n//changeling:ignore\npackage main\n\n" +
 					"func f(a, b int) int {\n\treturn a + b\n}\n",
 				"b.go": plainFileB,
 			},
@@ -146,15 +146,15 @@ func TestFeatureIgnoreDirectiveScopes(t *testing.T) {
 		{
 			name: "a string is not a directive",
 			files: map[string]string{fileA: "package main\n\nfunc f(b string) string {\n" +
-				"\treturn \"//gremlins:ignore\" + b\n}\n"},
-			want: []string{"a.go:4:29 ARITHMETIC_BASE"},
+				"\treturn \"//changeling:ignore\" + b\n}\n"},
+			want: []string{"a.go:4:31 ARITHMETIC_BASE"},
 		},
 		{
 			name: "a line directive does not move a scope",
 			files: map[string]string{fileA: "package main\n\nfunc f(a, b int) int {\n" +
 				"//line other.go:40\n" +
-				"\tx := a + b //gremlins:ignore\n" +
-				"\t//gremlins:ignore\n" +
+				"\tx := a + b //changeling:ignore\n" +
+				"\t//changeling:ignore\n" +
 				"\ty := x + b\n" +
 				"\treturn y + a\n}\n"},
 			want: []string{"other.go:43:0 ARITHMETIC_BASE"},
@@ -173,7 +173,7 @@ func TestFeatureIgnoreDirectiveScopes(t *testing.T) {
 
 func TestFeatureIgnoreDirectiveOfDisabledTypeIsValid(t *testing.T) {
 	files := map[string]string{fileA: "package main\n\nfunc f(a, b int) bool {\n" +
-		"\treturn a < b //gremlins:ignore CONDITIONALS_BOUNDARY\n}\n"}
+		"\treturn a < b //changeling:ignore CONDITIONALS_BOUNDARY\n}\n"}
 
 	got := mutantKeys(t, files, ignoreSettings(mutator.ConditionalsBoundary))
 
@@ -186,8 +186,8 @@ func TestFeatureIgnoreDirectiveOfDisabledTypeIsValid(t *testing.T) {
 // equivalent annotation in an ignored scope stays valid, and that the
 // ignored mutant is not created.
 func TestFeatureIgnoreDirectiveKeepsValidEquivalentAnnotation(t *testing.T) {
-	files := map[string]string{fileA: "//gremlins:ignore\npackage main\n\nfunc f(a, b int) bool {\n" +
-		"\treturn a < b //gremlins:equivalent CONDITIONALS_BOUNDARY the bound is unreachable\n}\n"}
+	files := map[string]string{fileA: "//changeling:ignore\npackage main\n\nfunc f(a, b int) bool {\n" +
+		"\treturn a < b //changeling:equivalent CONDITIONALS_BOUNDARY the bound is unreachable\n}\n"}
 
 	if got := mutantKeys(t, files, ignoreSettings()); len(got) != 0 {
 		t.Errorf("Run() mutants = %q, want none", got)
@@ -197,8 +197,8 @@ func TestFeatureIgnoreDirectiveKeepsValidEquivalentAnnotation(t *testing.T) {
 // TestFeatureIgnoreDirectiveDoesNotHideInvalidEquivalentAnnotation checks
 // that the engine binds equivalent annotations before it ignores mutants.
 func TestFeatureIgnoreDirectiveDoesNotHideInvalidEquivalentAnnotation(t *testing.T) {
-	src := "//gremlins:ignore\npackage main\n\nfunc f(a, b int) bool {\n" +
-		"\treturn a < b //gremlins:equivalent CONDITIONALS_BOUNDARY@12 r\n}\n"
+	src := "//changeling:ignore\npackage main\n\nfunc f(a, b int) bool {\n" +
+		"\treturn a < b //changeling:equivalent CONDITIONALS_BOUNDARY@12 r\n}\n"
 	sys := fstest.MapFS{fileBad: {Data: []byte(src)}}
 
 	_, err := runEquivalentEngine(t, sys, engine.CodeData{}, ignoreSettings())
@@ -215,22 +215,22 @@ func TestFeatureIgnoreDirectiveErrors(t *testing.T) {
 		src      string
 		wantLine int
 	}{
-		{name: "unknown type", src: head + "\treturn a + b //gremlins:ignore BOUNDARY\n}\n", wantLine: 4},
-		{name: "configuration name", src: head + "\treturn a + b //gremlins:ignore arithmetic-base\n}\n", wantLine: 4},
-		{name: "trailing comma", src: head + "\treturn a + b //gremlins:ignore ARITHMETIC_BASE,\n}\n", wantLine: 4},
+		{name: "unknown type", src: head + "\treturn a + b //changeling:ignore BOUNDARY\n}\n", wantLine: 4},
+		{name: "configuration name", src: head + "\treturn a + b //changeling:ignore arithmetic-base\n}\n", wantLine: 4},
+		{name: "trailing comma", src: head + "\treturn a + b //changeling:ignore ARITHMETIC_BASE,\n}\n", wantLine: 4},
 		{
 			name:     "empty entry",
-			src:      head + "\treturn a + b //gremlins:ignore ARITHMETIC_BASE,,CONDITIONALS_BOUNDARY\n}\n",
+			src:      head + "\treturn a + b //changeling:ignore ARITHMETIC_BASE,,CONDITIONALS_BOUNDARY\n}\n",
 			wantLine: 4,
 		},
 		{
 			name:     "types without a comma",
-			src:      head + "\treturn a + b //gremlins:ignore ARITHMETIC_BASE CONDITIONALS_BOUNDARY\n}\n",
+			src:      head + "\treturn a + b //changeling:ignore ARITHMETIC_BASE CONDITIONALS_BOUNDARY\n}\n",
 			wantLine: 4,
 		},
-		{name: "blank line after a directive", src: head + "\t//gremlins:ignore\n\n\treturn a + b\n}\n", wantLine: 4},
-		{name: "closing brace after a directive", src: head + "\treturn a + b\n\t//gremlins:ignore\n}\n", wantLine: 5},
-		{name: "end of file after a directive", src: head + "\treturn a + b\n}\n\n//gremlins:ignore\n", wantLine: 7},
+		{name: "blank line after a directive", src: head + "\t//changeling:ignore\n\n\treturn a + b\n}\n", wantLine: 4},
+		{name: "closing brace after a directive", src: head + "\treturn a + b\n\t//changeling:ignore\n}\n", wantLine: 5},
+		{name: "end of file after a directive", src: head + "\treturn a + b\n}\n\n//changeling:ignore\n", wantLine: 7},
 	}
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -252,7 +252,7 @@ func TestFeatureIgnoreDirectiveErrors(t *testing.T) {
 }
 
 func TestFeatureUnknownDirectiveIsAnError(t *testing.T) {
-	src := "package main\n\nfunc f(a, b int) int {\n\treturn a + b //gremlins:ignored\n}\n"
+	src := "package main\n\nfunc f(a, b int) int {\n\treturn a + b //changeling:ignored\n}\n"
 	sys := fstest.MapFS{fileBad: {Data: []byte(src)}}
 
 	_, err := runEquivalentEngine(t, sys, engine.CodeData{}, ignoreSettings())

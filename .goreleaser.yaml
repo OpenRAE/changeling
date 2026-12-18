@@ -1,5 +1,5 @@
 version: 2
-project_name: gremlins
+project_name: changeling
 before:
   hooks:
     - make clean
@@ -7,7 +7,7 @@ before:
 gomod:
   proxy: true
 builds:
-  - main: ./cmd/gremlins
+  - main: ./cmd/changeling
     env:
       - CGO_ENABLED=0
     goos:

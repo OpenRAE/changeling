@@ -144,7 +144,7 @@ PY
 cancel_case() {
 	"$RUN_BOUNDED" --budget 256M --slice "$OUTER_SLICE" -- /bin/sh -c 'sleep 60' >/dev/null 2>&1 &
 	local rbpid=$!
-	local glob="gremlins-bounded-${rbpid}-*"
+	local glob="changeling-bounded-${rbpid}-*"
 	local started=0
 	for _ in $(seq 1 50); do
 		if systemctl --user list-units --all --no-legend "$glob" 2>/dev/null | grep -q .; then
@@ -301,19 +301,19 @@ main() {
 		pass_or_fail ok "a manager-environment secret is not inherited by the unit"
 	fi
 
-	# Transparency: a safe GREMLINS_* configuration value survives into the unit, so
-	# a bounded run honors the same settings as a direct Gremlins command.
+	# Transparency: a safe CHANGELING_* configuration value survives into the unit, so
+	# a bounded run honors the same settings as a direct Changeling command.
 	local safe_out
-	safe_out="$(GREMLINS_MEMCHECK_MARKER=preserved \
+	safe_out="$(CHANGELING_MEMCHECK_MARKER=preserved \
 		timeout 90 "$RUN_BOUNDED" --budget "$FIT_BUDGET" "${sl[@]}" -- /usr/bin/env 2>/dev/null || true)"
-	if printf '%s' "$safe_out" | grep -q '^GREMLINS_MEMCHECK_MARKER=preserved$'; then
-		pass_or_fail ok "a safe GREMLINS_* setting survives into the unit"
+	if printf '%s' "$safe_out" | grep -q '^CHANGELING_MEMCHECK_MARKER=preserved$'; then
+		pass_or_fail ok "a safe CHANGELING_* setting survives into the unit"
 	else
-		pass_or_fail bad "a safe GREMLINS_* setting survives into the unit"
+		pass_or_fail bad "a safe CHANGELING_* setting survives into the unit"
 	fi
 
 	# Transparency: the caller's XDG_CONFIG_HOME selection survives, so the bounded
-	# run finds the same Gremlins configuration location as a direct command.
+	# run finds the same Changeling configuration location as a direct command.
 	local xdg_out
 	xdg_out="$(XDG_CONFIG_HOME=/tmp/memcheck-xdg \
 		timeout 90 "$RUN_BOUNDED" --budget "$FIT_BUDGET" "${sl[@]}" -- /usr/bin/env 2>/dev/null || true)"
@@ -324,7 +324,7 @@ main() {
 	fi
 
 	# Temp handling: the supervisor sets TMPDIR under its own root for cleanup but
-	# does not clobber GOTMPDIR, which the go command and Gremlins manage themselves.
+	# does not clobber GOTMPDIR, which the go command and Changeling manage themselves.
 	local tmp_out
 	tmp_out="$(timeout 90 "$RUN_BOUNDED" --budget "$FIT_BUDGET" "${sl[@]}" -- /usr/bin/env 2>/dev/null || true)"
 	if printf '%s' "$tmp_out" | grep -q '^GOTMPDIR='; then

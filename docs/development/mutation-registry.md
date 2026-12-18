@@ -103,7 +103,7 @@ It keys each fact by the module-relative file name and the byte offset of the op
 The engine converts the offsets of a file to positions of its own parse.
 
 A failure of the load stops the run with an error.
-A package with type errors gives no facts, and Gremlins logs it.
+A package with type errors gives no facts, and Changeling logs it.
 A file that the host build does not include gives no facts. Coverage cannot show its mutants, so they are `SKIPPED`.
 
 ## Registration rules
@@ -151,7 +151,7 @@ flowchart LR
   cache[(Run build cache)]
   work[(Worker module copy)]
   out[(Console and JSON report)]
-  subgraph process [Gremlins process]
+  subgraph process [Changeling process]
     types[Typeinfo: load package types]
     parse[Parse file and bind directives]
     match[Registry: eligible types]
@@ -182,7 +182,7 @@ flowchart LR
   report -- results --> out
 ```
 
-The process boundary separates the Gremlins process from the source tree, the worker copy, and the child process.
+The process boundary separates the Changeling process from the source tree, the worker copy, and the child process.
 The source tree is read-only for the engine. Only the worker copy receives mutated bytes.
 
 ## Apply sequence
@@ -234,7 +234,7 @@ A `//line` directive cannot change the worker file path.
 | Result integrity | A wrong result kind gives an extreme mutant that does not compile. | Unknown types are not eligible. A predeclared name counts only when the package, the file imports, and the function do not declare it. | `TestFeatureExtremeSpecEligibility`, `TestFeatureExtremeMutantsTypeCheck`. |
 | Result integrity | A wrong registration adds, removes, or reorders candidates. | Registry validation at start. A characterization test compares the candidates with an independent list. | `TestFeatureRegistryRejectsInvalidRegistration`, `TestFeatureRunDiscoversEachOperatorInOrder`, `TestFeatureSpecMutatesEachOperator`. |
 
-Gremlins runs operator-selected code with the permissions of the operator.
+Changeling runs operator-selected code with the permissions of the operator.
 A worker copy is not a sandbox for hostile code. This design adds no credential, network, or output surface.
 The type load runs `go list` in the module with the environment of the run, as the coverage step does.
 It reads the source and the build cache. It does not run tests or write to the module.

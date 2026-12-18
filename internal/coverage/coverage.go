@@ -31,11 +31,11 @@ import (
 
 	"golang.org/x/tools/cover"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/log"
+	"github.com/OpenRAE/changeling/internal/log"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
-	"github.com/OpenRAE/go-rae-gremlins/internal/gomodule"
-	"github.com/OpenRAE/go-rae-gremlins/internal/process"
+	"github.com/OpenRAE/changeling/internal/configuration"
+	"github.com/OpenRAE/changeling/internal/gomodule"
+	"github.com/OpenRAE/changeling/internal/process"
 )
 
 // allPackages is the package pattern of all the packages of the module.
@@ -208,7 +208,7 @@ func (c *Coverage) goCommand(ctx context.Context, args ...string) *exec.Cmd {
 	cmd := c.cmdContext(ctx, "go", args...)
 	cmd.Dir = c.mod.Root
 	// exec.Cmd uses the last value of a duplicate variable, so GOCACHE
-	// replaces the value in the environment of Gremlins.
+	// replaces the value in the environment of Changeling.
 	cmd.Env = append(cmd.Environ(), "GOCACHE="+c.buildCache)
 
 	return cmd

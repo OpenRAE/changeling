@@ -24,8 +24,8 @@ import (
 
 	"github.com/spf13/viper"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
-	"github.com/OpenRAE/go-rae-gremlins/internal/log"
+	"github.com/OpenRAE/changeling/internal/configuration"
+	"github.com/OpenRAE/changeling/internal/log"
 )
 
 func TestUninitialised(t *testing.T) {
@@ -191,7 +191,7 @@ func TestRegressionSilentModeFromEnvironment(t *testing.T) {
 	if err := configuration.Init([]string{t.TempDir()}); err != nil {
 		t.Fatalf("configuration.Init error = %v, want nil", err)
 	}
-	t.Setenv("GREMLINS_SILENT", "true")
+	t.Setenv("CHANGELING_SILENT", "true")
 	sOut := &bytes.Buffer{}
 	log.Init(sOut, &bytes.Buffer{})
 	t.Cleanup(log.Reset)

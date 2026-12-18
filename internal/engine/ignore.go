@@ -23,27 +23,27 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/mutator"
 )
 
 const (
 	ignoreDirective = "ignore"
-	ignoreSyntax    = "//gremlins:ignore [TYPE[,TYPE...]]"
+	ignoreSyntax    = "//changeling:ignore [TYPE[,TYPE...]]"
 )
 
-// ErrIgnoreDirective is the error of an invalid //gremlins:ignore directive
+// ErrIgnoreDirective is the error of an invalid //changeling:ignore directive
 // comment.
 var ErrIgnoreDirective = errors.New("invalid ignore directive")
 
 // ignoreScope is the source range [start, end) and the mutation types that
-// one //gremlins:ignore directive ignores. A nil types ignores all the types.
+// one //changeling:ignore directive ignores. A nil types ignores all the types.
 type ignoreScope struct {
 	types []mutator.Type
 	start token.Pos
 	end   token.Pos
 }
 
-// ignores are the scopes of the //gremlins:ignore directives of a parsed
+// ignores are the scopes of the //changeling:ignore directives of a parsed
 // file.
 type ignores []ignoreScope
 
@@ -58,14 +58,14 @@ func (igs ignores) ignored(pos token.Pos, mt mutator.Type) bool {
 	return false
 }
 
-// nextLineScope is the scope of a //gremlins:ignore directive alone on its
+// nextLineScope is the scope of a //changeling:ignore directive alone on its
 // line, before it binds to the code of the next line.
 type nextLineScope struct {
 	scope ignoreScope
 	at    token.Position
 }
 
-// fileIgnores returns the scopes of the //gremlins:ignore directives dirs of
+// fileIgnores returns the scopes of the //changeling:ignore directives dirs of
 // a parsed file. A directive after code ignores its physical line. A
 // directive alone on its line ignores the syntax nodes that start on the
 // physical line after its comment group. Before the package clause, that is
@@ -109,7 +109,7 @@ func fileIgnores(set *token.FileSet, file *ast.File, dirs []directive) (ignores,
 }
 
 // parseIgnoreTypes parses the comma-separated mutation types of a
-// //gremlins:ignore directive at the physical position at. It returns nil
+// //changeling:ignore directive at the physical position at. It returns nil
 // for no arguments, which ignores all the types.
 func parseIgnoreTypes(args string, at token.Position) ([]mutator.Type, error) {
 	if args == "" {

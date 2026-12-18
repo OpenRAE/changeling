@@ -25,7 +25,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/log"
+	"github.com/OpenRAE/changeling/internal/log"
 )
 
 const modelFile = ".architecture/model.json"

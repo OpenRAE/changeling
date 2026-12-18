@@ -12,7 +12,7 @@ import yaml
 
 
 WORKFLOWS = Path(__file__).resolve().parents[1] / "workflows"
-# The ID of OpenRAE/go-rae-gremlins. A rename or a transfer keeps it; a fork has another ID.
+# The ID of OpenRAE/changeling. A rename or a transfer keeps it; a fork has another ID.
 GUARD = "github.repository_id == '1441387140'"
 
 # Jobs and steps that need an OpenRAE credential, person, service, or branch setting.
@@ -21,6 +21,7 @@ MAINTAINER_ONLY = (
     ("ci.yml", "sonar-admission", None),
     ("ci.yml", "sonar", None),
     ("ci.yml", "policy", "Check the dev merge queue policy"),
+    ("docs.yml", "deploy", None),
     ("ggshield.yml", "ggshield", None),
     ("ground-control-fork-finalization.yml", "dispatch", None),
     ("ground-control-phase-e.yml", "finalize", None),
@@ -42,8 +43,9 @@ NATIVE = (
     ("ci.yml", "memory"),
     ("ci.yml", "transport-scope"),
     ("ci.yml", "gate"),
-    ("gremlins.yml", "gremlins"),
-    ("gremlins.yml", "regression-proof"),
+    ("changeling.yml", "changeling"),
+    ("changeling.yml", "regression-proof"),
+    ("docs.yml", "build"),
     ("policy.yml", "policy"),
     ("pr-title.yml", "lint-title"),
 )
@@ -124,7 +126,7 @@ class ConditionParserTests(unittest.TestCase):
             (GUARD + " && a || b", False),
             (GUARD + " && ('x || y' == a || b)", True),
             ("a || " + GUARD, False),
-            ("github.repository == 'OpenRAE/go-rae-gremlins'", False),
+            ("github.repository == 'OpenRAE/changeling'", False),
             ("", False),
         )
         for condition, want in cases:
