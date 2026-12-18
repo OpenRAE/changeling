@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "issue": 316,
+  "summary": "Design only. Review the projected package relationships of opt-in Go mutation specs. Positive facts from the existing package load select guard returns, returned errors, context arguments and deferred calls. The engine defines each reversible edit and its persistent identity independently of optional schema placement. Keep operator metadata in mutator and explicit report contracts. See docs/development/domain-operators.md and ADR 0018. Each implementation issue checks its own design. No runtime, policy or model change here.",
+  "changes": [
+    {
+      "package": "cmd",
+      "imports": ["cmd/internal/flags", "internal/configuration", "internal/mutator", "internal/engine", "internal/typeinfo"]
+    },
+    {
+      "package": "internal/configuration",
+      "imports": ["internal/mutator"]
+    },
+    {
+      "package": "internal/mutator"
+    },
+    {
+      "package": "internal/typeinfo",
+      "imports": ["internal/log"]
+    },
+    {
+      "package": "internal/engine",
+      "imports": ["internal/typeinfo", "internal/mutator", "internal/configuration", "internal/schemata", "internal/report"]
+    },
+    {
+      "package": "internal/report",
+      "imports": ["internal/mutator", "internal/report/internal"]
+    },
+    {
+      "package": "internal/report/internal"
+    }
+  ],
+  "contracts": [
+    "cli",
+    "configuration",
+    "schema",
+    "report",
+    "exit_codes"
+  ],
+  "policies": [],
+  "trust_boundaries": "The proposal keeps all executable rules in reviewed built-in specs. Type checks reuse the current package load. Tests run with existing permissions in worker copies. Preserve confinement of worker writes, bounded processes, rollback, output checks and opt-in disclosure of source. No dynamic code loading, new service, network destination, credential use or policy change. Static checks do not execute target source.",
+  "trust_changes": {
+    "development_checks": {
+      "destinations": ["local", "existing-ci"],
+      "network": false,
+      "execute_source": false
+    },
+    "delivery_finalization": {
+      "destinations": ["existing-ci", "github-api", "ground-control-release", "npm-registry"],
+      "network": true,
+      "execute_source": false
+    },
+    "merge_queue_policy": {
+      "destinations": ["existing-ci", "github-api"],
+      "network": true,
+      "execute_source": false
+    },
+    "transport_verification": {
+      "destinations": ["existing-ci", "ground-control-release", "npm-registry"],
+      "network": true,
+      "execute_source": true
+    },
+    "documentation_site": {
+      "destinations": ["existing-ci", "github-pages"],
+      "network": true,
+      "execute_source": false
+    }
+  },
+  "conflicts": [],
+  "contract_changes": {
+    "cli": "compatible",
+    "configuration": "compatible",
+    "schema": "compatible",
+    "report": "compatible",
+    "exit_codes": "compatible"
+  }
+}

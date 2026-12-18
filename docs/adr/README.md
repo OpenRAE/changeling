@@ -1,7 +1,7 @@
 # Architecture decision records
 
 This directory holds the architecture decision records (ADRs) of Changeling.
-This index lists the ADRs of both ADR directories and their status on 2026-12-18.
+This index lists the ADRs of both ADR directories and their status on 2026-12-19.
 Each ADR keeps its original status line and rationale.
 A current-context note in an ADR records later changes to its facts.
 
@@ -30,6 +30,9 @@ A current-context note in an ADR records later changes to its facts.
 Two ADRs use the number 0009.
 Identify each of them by its title and file name.
 The numbers do not change, because other documents link to both files.
+
+[ADR 0018](0018-domain-operators.md) records the decision to keep domain operators in the Go registry.
+It takes effect when #316 merges.
 
 ## architecture/adrs
 
