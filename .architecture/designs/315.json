@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "issue": 315,
+  "summary": "Design only. The proposed implementation reuses the listed package relationships and adds opt-in sample settings and versioned selection evidence. The engine selects runnable IDs before ordinary execution or schema preparation. The report separates sampled feedback from threshold decisions. See docs/development/mutant-selection.md and ADR 0017. Each delivery issue will check its own detailed design. This change alters no executable contract, package, policy or model.",
+  "changes": [
+    {
+      "package": "cmd",
+      "imports": ["cmd/internal/flags", "internal/configuration", "internal/engine", "internal/report"]
+    },
+    {
+      "package": "internal/configuration",
+      "imports": ["internal/mutator"]
+    },
+    {
+      "package": "internal/engine",
+      "imports": ["internal/configuration", "internal/mutator", "internal/report", "internal/schemata"]
+    },
+    {
+      "package": "internal/report",
+      "imports": ["internal/configuration", "internal/execution", "internal/log", "internal/mutator", "internal/report/internal"]
+    },
+    {
+      "package": "internal/report/internal"
+    }
+  ],
+  "contracts": [
+    "cli",
+    "configuration",
+    "schema",
+    "report",
+    "exit_codes"
+  ],
+  "contract_changes": {
+    "cli": "compatible",
+    "configuration": "compatible",
+    "schema": "compatible",
+    "report": "compatible",
+    "exit_codes": "compatible"
+  },
+  "policies": [],
+  "trust_boundaries": "This review covers documentation and projected interfaces. Use local non-secret settings, existing target execution and protected local report destinations. Do not send selector inputs to a new process or service. Preserve cancellation, output validation and default source omission. The modeled boundaries remain unchanged.",
+  "trust_changes": {
+    "development_checks": {
+      "destinations": ["local", "existing-ci"],
+      "network": false,
+      "execute_source": false
+    },
+    "delivery_finalization": {
+      "destinations": ["existing-ci", "github-api", "ground-control-release", "npm-registry"],
+      "network": true,
+      "execute_source": false
+    },
+    "merge_queue_policy": {
+      "destinations": ["existing-ci", "github-api"],
+      "network": true,
+      "execute_source": false
+    },
+    "transport_verification": {
+      "destinations": ["existing-ci", "ground-control-release", "npm-registry"],
+      "network": true,
+      "execute_source": true
+    },
+    "documentation_site": {
+      "destinations": ["existing-ci", "github-pages"],
+      "network": true,
+      "execute_source": false
+    }
+  },
+  "conflicts": []
+}

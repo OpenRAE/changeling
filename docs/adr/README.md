@@ -1,7 +1,7 @@
 # Architecture decision records
 
 This directory holds the architecture decision records (ADRs) of Changeling.
-This index lists the ADRs of both ADR directories and their status on 2026-12-18.
+This index lists the ADRs of both ADR directories and their status on 2026-12-19.
 Each ADR keeps its original status line and rationale.
 A current-context note in an ADR records later changes to its facts.
 
@@ -26,6 +26,7 @@ A current-context note in an ADR records later changes to its facts.
 | [0014](0014-html-report.md) | Write an HTML report with the mutation-testing-elements viewer | Accepted when #10 merges. |
 | [0015](0015-versioned-json-report.md) | Offer an opt-in versioned JSON report with persistent mutant IDs | Accepted when #266 merges. |
 | [0016](0016-rename-to-changeling.md) | Rename the fork to Changeling | Accepted when #313 merges. |
+| [0017](0017-mutant-selection.md) | Separate mutant samples from threshold decisions | Accepted when #315 merges. |
 
 Two ADRs use the number 0009.
 Identify each of them by its title and file name.
