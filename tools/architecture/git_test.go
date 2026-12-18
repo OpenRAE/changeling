@@ -182,7 +182,7 @@ func TestFeaturePreCodeDesignStep(t *testing.T) {
 	}{
 		{"valid", "tools/architecture/testdata/valid-design.json", "", "", false},
 		{"forbidden", "tools/architecture/testdata/invalid-design.json", "ARCH002", "cmd", true},
-		{"breaking contract", "tools/architecture/testdata/invalid-contract.json", "ARCH003", "cli", true},
+		{"breaking contract", "tools/architecture/testdata/invalid-contract.json", "ARCH003", "report", true},
 		{"prohibited transfer", "tools/architecture/testdata/invalid-trust.json", "ARCH004", "development_checks", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

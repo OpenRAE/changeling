@@ -4,10 +4,10 @@
   "summary": "Reject an incompatible proposed design.",
   "trust_boundaries": "Explicit development-check boundary review.",
   "contracts": [
-    "cli"
+    "report"
   ],
   "contract_changes": {
-    "cli": "breaking"
+    "report": "breaking"
   },
   "trust_changes": {
     "development_checks": {
