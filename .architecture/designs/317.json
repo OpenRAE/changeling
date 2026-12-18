@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "issue": 317,
+  "summary": "Design only. Projected relationships cover exact current-source resolution for explanation and replay, local patch export, an opt-in versioned diagnostic report, test observations and repeat attempts. Preserve identity, default reports, assessment rules and worker isolation. See docs/development/mutation-diagnostics.md and ADR 0019. Delivery issues check their own detailed designs. No runtime, policy or model change.",
+  "changes": [
+    {
+      "package": "cmd",
+      "imports": ["cmd/internal/flags", "internal/configuration", "internal/engine", "internal/typeinfo", "internal/report", "internal/gomodule"]
+    },
+    {
+      "package": "internal/configuration",
+      "imports": ["internal/mutator"]
+    },
+    {
+      "package": "internal/engine",
+      "imports": ["internal/coverage", "internal/mutator", "internal/process", "internal/report", "internal/schemata", "internal/typeinfo"]
+    },
+    {
+      "package": "internal/report",
+      "imports": ["internal/mutator", "internal/report/internal", "internal/execution", "internal/configuration"]
+    },
+    {
+      "package": "internal/report/internal"
+    }
+  ],
+  "contracts": [
+    "cli",
+    "cli_persistent",
+    "configuration",
+    "schema",
+    "report",
+    "exit_codes"
+  ],
+  "policies": [],
+  "trust_boundaries": "Static design review only. Treat local reports and child events as untrusted data. Recompute target IDs from the current module. Keep replay under existing process limits and worker confinement. Protect local patches and reports with destination checks. Do not retain child output or send source to any service. No credential, provider, publication, workflow or permission change.",
+  "trust_changes": {
+    "development_checks": {
+      "destinations": ["local", "existing-ci"],
+      "network": false,
+      "execute_source": false
+    },
+    "delivery_finalization": {
+      "destinations": ["existing-ci", "github-api", "ground-control-release", "npm-registry"],
+      "network": true,
+      "execute_source": false
+    },
+    "merge_queue_policy": {
+      "destinations": ["existing-ci", "github-api"],
+      "network": true,
+      "execute_source": false
+    },
+    "transport_verification": {
+      "destinations": ["existing-ci", "ground-control-release", "npm-registry"],
+      "network": true,
+      "execute_source": true
+    },
+    "documentation_site": {
+      "destinations": ["existing-ci", "github-pages"],
+      "network": true,
+      "execute_source": false
+    }
+  },
+  "conflicts": [],
+  "contract_changes": {
+    "cli": "compatible",
+    "cli_persistent": "compatible",
+    "configuration": "compatible",
+    "schema": "compatible",
+    "report": "compatible",
+    "exit_codes": "compatible"
+  }
+}
