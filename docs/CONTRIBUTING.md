@@ -133,7 +133,7 @@ Also review the accuracy, the links, and the diff.
 To build the documentation site, run this command in a Python virtual environment:
 
 ```shell
-python -m pip install --require-hashes -r docs/requirements.txt
+python -m pip install --only-binary :all: --require-hashes -r docs/requirements.txt
 mkdocs build --strict --config-file docs/mkdocs.yml
 ```
 

@@ -226,7 +226,7 @@ def prove_changes(repo, merge_base, pending):
         # A later change can move a package, so use its name at this change.
         moves = moved_packages(repo, change)
         names = {(moves.get(package, package), name): (package, name) for package, name in pending}
-        packages = sorted({package for package, _ in names} & touched)
+        packages = sorted({leaf[0] for leaf in names} & touched)
         if not packages:
             continue
         with tempfile.TemporaryDirectory(prefix="changeling-change-") as temporary:

@@ -30,9 +30,11 @@ func TestFeatureChoosePrefix(t *testing.T) {
 		srcs []string
 		want string
 	}{
-		"default_free":     {srcs: []string{"package p\nfunc f() { x := 1; _ = x }\n"}, want: prefixBase},
-		"prefix_taken":     {srcs: []string{"package p\nvar _changelingX = 1\n"}, want: secondPrefix},
-		"local_taken":      {srcs: []string{"package p\nfunc f() { _changeling := 1; _ = _changeling }\n"}, want: secondPrefix},
+		"default_free": {srcs: []string{"package p\nfunc f() { x := 1; _ = x }\n"}, want: prefixBase},
+		"prefix_taken": {srcs: []string{"package p\nvar _changelingX = 1\n"}, want: secondPrefix},
+		"local_taken": {srcs: []string{
+			"package p\nfunc f() { _changeling := 1; _ = _changeling }\n",
+		}, want: secondPrefix},
 		"digits_continue":  {srcs: []string{"package p\nvar _changeling23x = 1\n"}, want: "_changeling3"},
 		"base_only_digits": {srcs: []string{"package p\nvar _changeling1 = 1\n"}, want: secondPrefix},
 		"leading_zero":     {srcs: []string{"package p\nvar _changeling02 = 1\n"}, want: secondPrefix},
@@ -43,8 +45,11 @@ func TestFeatureChoosePrefix(t *testing.T) {
 			"package p\nvar _changeling2B = 1\n",
 			"package p\nvar _changeling3C = 1\n",
 		}, want: "_changeling4"},
-		"taken_in_later_file": {srcs: []string{"package p\nvar a = 1\n", "package p\nvar _changeling = 1\n"}, want: secondPrefix},
-		"two_taken":           {srcs: []string{"package p\nvar _changelingA, _changeling2B = 1, 2\n"}, want: "_changeling3"},
+		"taken_in_later_file": {srcs: []string{
+			"package p\nvar a = 1\n",
+			"package p\nvar _changeling = 1\n",
+		}, want: secondPrefix},
+		"two_taken": {srcs: []string{"package p\nvar _changelingA, _changeling2B = 1, 2\n"}, want: "_changeling3"},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
