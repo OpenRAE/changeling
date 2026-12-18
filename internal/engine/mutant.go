@@ -28,9 +28,9 @@ import (
 	"path/filepath"
 	"sync"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/coverage"
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
-	"github.com/OpenRAE/go-rae-gremlins/internal/schemata"
+	"github.com/OpenRAE/changeling/internal/coverage"
+	"github.com/OpenRAE/changeling/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/schemata"
 )
 
 // snippetContext is the number of lines before and after the mutated line in

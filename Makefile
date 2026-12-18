@@ -9,7 +9,7 @@ LINT_ADOPTION_BASE ?=
 GOVULNCHECK_VERSION=v1.9.0
 # The golang.org/x/tools version that go.mod requires. Review the tool before a change.
 FIELDALIGNMENT_VERSION=v0.53.0
-BINARY_NAME=gremlins
+BINARY_NAME=changeling
 COVER_OUT=coverage.out
 TARGET=dist
 BIN=${TARGET}/bin
@@ -22,7 +22,7 @@ snap: lint test snapshot
 .PHONY: build
 build:
 	mkdir -p ${BIN}
-	${GO_BUILD} -o ${BIN}/${BINARY_NAME} cmd/gremlins/main.go
+	${GO_BUILD} -o ${BIN}/${BINARY_NAME} cmd/changeling/main.go
 
 # The integration tag adds the tests that build and run Go programs with the
 # toolchain. Mutation runs and the regression proof run the tests without it.
@@ -75,7 +75,7 @@ policy:
 # Reads the live branch rules of the repository with gh.
 .PHONY: merge-queue-policy
 merge-queue-policy:
-	python3 .github/scripts/merge_queue_policy.py --repository OpenRAE/go-rae-gremlins
+	python3 .github/scripts/merge_queue_policy.py --repository OpenRAE/changeling
 
 .PHONY: hooks
 hooks:
@@ -152,7 +152,7 @@ archcheck:
 # of the repository, for example GH_TOKEN="$(gh auth token)".
 archcheck-reserve:
 	@if [ -z "${ISSUE}" ]; then echo "set ISSUE to the issue number" >&2; exit 2; fi
-	${ARCHCHECK} reserve -repo OpenRAE/go-rae-gremlins -issue "${ISSUE}"
+	${ARCHCHECK} reserve -repo OpenRAE/changeling -issue "${ISSUE}"
 
 # Prove that the cgroup-v2 memory budget stops a runaway allocator. Linux only.
 .PHONY: memcheck

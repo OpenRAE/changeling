@@ -23,8 +23,8 @@ import (
 
 	"github.com/bluekeyes/go-gitdiff/gitdiff"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
-	"github.com/OpenRAE/go-rae-gremlins/internal/log"
+	"github.com/OpenRAE/changeling/internal/configuration"
+	"github.com/OpenRAE/changeling/internal/log"
 )
 
 // New creates a new Diff by parsing git diff output using the default command executor.

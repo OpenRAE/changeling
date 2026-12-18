@@ -34,17 +34,17 @@ import (
 	"sync"
 	"time"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/coverage"
-	"github.com/OpenRAE/go-rae-gremlins/internal/diff"
-	"github.com/OpenRAE/go-rae-gremlins/internal/engine/workerpool"
-	"github.com/OpenRAE/go-rae-gremlins/internal/exclusion"
-	"github.com/OpenRAE/go-rae-gremlins/internal/log"
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
-	"github.com/OpenRAE/go-rae-gremlins/internal/report"
-	"github.com/OpenRAE/go-rae-gremlins/internal/typeinfo"
+	"github.com/OpenRAE/changeling/internal/coverage"
+	"github.com/OpenRAE/changeling/internal/diff"
+	"github.com/OpenRAE/changeling/internal/engine/workerpool"
+	"github.com/OpenRAE/changeling/internal/exclusion"
+	"github.com/OpenRAE/changeling/internal/log"
+	"github.com/OpenRAE/changeling/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/report"
+	"github.com/OpenRAE/changeling/internal/typeinfo"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
-	"github.com/OpenRAE/go-rae-gremlins/internal/gomodule"
+	"github.com/OpenRAE/changeling/internal/configuration"
+	"github.com/OpenRAE/changeling/internal/gomodule"
 )
 
 // Engine is the "engine" that performs the mutation testing.

@@ -30,7 +30,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/schemata"
+	"github.com/OpenRAE/changeling/internal/schemata"
 )
 
 // slowModule writes a module whose one package takes several seconds to

@@ -30,7 +30,7 @@ const (
 	falseValue = "false"
 )
 
-func TestGremlins(t *testing.T) {
+func TestFeatureRootCommand(t *testing.T) {
 	c, err := newRootCmd(context.Background(), "1.2.3")
 	if err != nil {
 		t.Fatalf("newRootCmd() error = %v, want nil", err)

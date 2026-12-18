@@ -22,7 +22,7 @@ import (
 	"regexp"
 	"testing"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/report"
+	"github.com/OpenRAE/changeling/internal/report"
 )
 
 // patternNode is the part of a JSON Schema definition that has the

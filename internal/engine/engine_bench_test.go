@@ -22,9 +22,9 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/coverage"
-	"github.com/OpenRAE/go-rae-gremlins/internal/engine"
-	"github.com/OpenRAE/go-rae-gremlins/internal/gomodule"
+	"github.com/OpenRAE/changeling/internal/coverage"
+	"github.com/OpenRAE/changeling/internal/engine"
+	"github.com/OpenRAE/changeling/internal/gomodule"
 )
 
 // benchmarkFile is the name of the benchmark source in the module.

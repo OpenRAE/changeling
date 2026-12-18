@@ -35,14 +35,14 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
-	"github.com/OpenRAE/go-rae-gremlins/internal/coverage"
-	"github.com/OpenRAE/go-rae-gremlins/internal/diff"
-	"github.com/OpenRAE/go-rae-gremlins/internal/engine"
-	"github.com/OpenRAE/go-rae-gremlins/internal/engine/workerpool"
-	"github.com/OpenRAE/go-rae-gremlins/internal/gomodule"
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
-	"github.com/OpenRAE/go-rae-gremlins/internal/report"
+	"github.com/OpenRAE/changeling/internal/configuration"
+	"github.com/OpenRAE/changeling/internal/coverage"
+	"github.com/OpenRAE/changeling/internal/diff"
+	"github.com/OpenRAE/changeling/internal/engine"
+	"github.com/OpenRAE/changeling/internal/engine/workerpool"
+	"github.com/OpenRAE/changeling/internal/gomodule"
+	"github.com/OpenRAE/changeling/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/report"
 )
 
 const (
@@ -898,7 +898,7 @@ func TestRegressionSkipMutantsThatCoverageCannotObserve(t *testing.T) {
 		hostFile:     {Data: fn},
 		otherFile:    {Data: fn},
 		"ignored.go": {Data: append([]byte("//go:build ignore\n\n"), fn...)},
-		"tagged.go":  {Data: append([]byte("//go:build gremlinstag\n\n"), fn...)},
+		"tagged.go":  {Data: append([]byte("//go:build changelingtag\n\n"), fn...)},
 	}
 	full := coverage.Profile{}
 	for name := range sys {
@@ -928,7 +928,7 @@ func TestRegressionSkipMutantsThatCoverageCannotObserve(t *testing.T) {
 			mod := gomodule.GoModule{Name: expectedModule, Root: ".", CallingDir: "."}
 			viperSet(map[string]any{
 				configuration.UnleashDryRunKey: true,
-				configuration.UnleashTagsKey:   "other,gremlinstag",
+				configuration.UnleashTagsKey:   "other,changelingtag",
 			})
 			defer viperReset()
 

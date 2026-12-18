@@ -29,7 +29,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/schemata"
+	"github.com/OpenRAE/changeling/internal/schemata"
 )
 
 // TestFeatureRewritePackageBlanksAnImportARewriteLeftUnused checks the unused
@@ -158,7 +158,7 @@ func TestFeatureRewritePackageBlanksAnImportARewriteLeftUnused(t *testing.T) {
 			}
 			for _, p := range plain {
 				want := runFixture(t, buildFixture(t, map[string][]byte{pkgFile: p.apply(pkg.Fset, []byte(tc.src)), pkgTestFile: []byte(driver)}))
-				got := runFixture(t, schemaBin, "GREMLINS_MUTANT="+strconv.Itoa(p.id))
+				got := runFixture(t, schemaBin, "CHANGELING_MUTANT="+strconv.Itoa(p.id))
 				if !bytes.Equal(got, want) {
 					t.Errorf("schema with mutant %d printed\n%s\nthe plain mutant printed\n%s", p.id, got, want)
 				}

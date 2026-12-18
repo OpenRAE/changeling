@@ -1,4 +1,4 @@
-module github.com/OpenRAE/go-rae-gremlins
+module github.com/OpenRAE/changeling
 
 go 1.26.0
 

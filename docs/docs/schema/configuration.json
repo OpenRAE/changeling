@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft-07/schema",
-  "$id": "https://gremlins.dev/schema/configuration.json",
-  "title": "The Gremlins configuration schema",
+  "$id": "https://openrae.github.io/changeling/schema/configuration.json",
+  "title": "The Changeling configuration schema",
   "type": "object",
   "properties": {
     "silent": {
@@ -69,7 +69,7 @@
         },
         "coverage-profile": {
           "title": "Coverage profile",
-          "description": "A Go coverage profile that a test run outside Gremlins wrote. Gremlins reads it and does not run the coverage tests. It needs coverage-elapsed. Empty runs the coverage tests",
+          "description": "A Go coverage profile that a test run outside Changeling wrote. Changeling reads it and does not run the coverage tests. It needs coverage-elapsed. Empty runs the coverage tests",
           "type": "string",
           "default": "",
           "examples": [
@@ -98,7 +98,7 @@
         },
         "diff": {
           "title": "Diff",
-          "description": "A Git branch or commit. Gremlins tests only the mutants in the code that changed since the merge base of this reference. Empty tests all the covered mutants",
+          "description": "A Git branch or commit. Changeling tests only the mutants in the code that changed since the merge base of this reference. Empty tests all the covered mutants",
           "type": "string",
           "default": "",
           "examples": [
@@ -107,7 +107,7 @@
         },
         "exclude-files": {
           "title": "Exclude files",
-          "description": "Go regular expressions. Gremlins skips each file whose path matches one of them. Gremlins always skips test files",
+          "description": "Go regular expressions. Changeling skips each file whose path matches one of them. Changeling always skips test files",
           "type": "array",
           "default": [],
           "items": {
@@ -122,7 +122,7 @@
         },
         "include-files": {
           "title": "Include files",
-          "description": "Go regular expressions. Gremlins finds mutants only in files whose slash-separated path relative to the scanned directory matches at least one expression. Exclusions still apply. Empty includes all non-test Go files",
+          "description": "Go regular expressions. Changeling finds mutants only in files whose slash-separated path relative to the scanned directory matches at least one expression. Exclusions still apply. Empty includes all non-test Go files",
           "type": "array",
           "default": [],
           "items": {
@@ -138,7 +138,7 @@
         },
         "include-functions": {
           "title": "Include functions",
-          "description": "Go regular expressions. Gremlins finds mutants only in functions (Name) or methods (Type.Name) whose name matches at least one expression. Empty includes all functions, methods, and package-level code",
+          "description": "Go regular expressions. Changeling finds mutants only in functions (Name) or methods (Type.Name) whose name matches at least one expression. Empty includes all functions, methods, and package-level code",
           "type": "array",
           "default": [],
           "items": {
@@ -187,12 +187,12 @@
           "type": "string",
           "default": "",
           "examples": [
-            "gremlins-report.html"
+            "changeling-report.html"
           ]
         },
         "output-statuses": {
           "title": "Output statuses",
-          "description": "Prints only the mutants with these statuses to the console: l LIVED, c NOT COVERED, t TIMED OUT, m MEMORY ERROR, k KILLED, v NOT VIABLE, s SKIPPED, r RUNNABLE, e EQUIVALENT. Empty prints all. Gremlins ignores an invalid filter with a warning. The JSON output does not change",
+          "description": "Prints only the mutants with these statuses to the console: l LIVED, c NOT COVERED, t TIMED OUT, m MEMORY ERROR, k KILLED, v NOT VIABLE, s SKIPPED, r RUNNABLE, e EQUIVALENT. Empty prints all. Changeling ignores an invalid filter with a warning. The JSON output does not change",
           "type": "string",
           "default": "",
           "pattern": "^[lctmkvsre]*$",
@@ -202,7 +202,7 @@
         },
         "output-diff-statuses": {
           "title": "Output diff statuses",
-          "description": "Prints the code diff of the printed mutants with these statuses: l LIVED, k KILLED. Empty prints no diff. Gremlins ignores an invalid filter with a warning",
+          "description": "Prints the code diff of the printed mutants with these statuses: l LIVED, k KILLED. Empty prints no diff. Changeling ignores an invalid filter with a warning",
           "type": "string",
           "default": "",
           "pattern": "^[lk]*$",
@@ -272,14 +272,14 @@
         },
         "threshold": {
           "title": "Thresholds",
-          "description": "The thresholds under which Gremlins exits with an error",
+          "description": "The thresholds under which Changeling exits with an error",
           "type": "object",
           "default": {},
           "required": [],
           "properties": {
             "efficacy": {
               "title": "Test efficacy",
-              "description": "The test efficacy percentage under which Gremlins exits with an error. 0 disables the check",
+              "description": "The test efficacy percentage under which Changeling exits with an error. 0 disables the check",
               "type": "number",
               "default": 0,
               "minimum": 0,
@@ -291,7 +291,7 @@
             },
             "mutant-coverage": {
               "title": "Mutant-coverage",
-              "description": "The mutant coverage percentage under which Gremlins exits with an error. 0 disables the check",
+              "description": "The mutant coverage percentage under which Changeling exits with an error. 0 disables the check",
               "type": "number",
               "default": 0,
               "minimum": 0,

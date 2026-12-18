@@ -23,8 +23,8 @@ import (
 	"go/types"
 	"slices"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
-	"github.com/OpenRAE/go-rae-gremlins/internal/schemata"
+	"github.com/OpenRAE/changeling/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/schemata"
 )
 
 // extremeSpec is a Descartes spec of ADR 0012. It adds a return statement

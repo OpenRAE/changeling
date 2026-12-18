@@ -14,10 +14,10 @@
  *    limitations under the License.
  */
 
-// Package internal provides data structures for the Gremlins JSON output format.
+// Package internal provides data structures for the Changeling JSON output format.
 package internal
 
-// OutputResult is the data structure for the Gremlins file output format.
+// OutputResult is the data structure for the Changeling file output format.
 type OutputResult struct {
 	GoModule          string       `json:"go_module"`
 	Files             []OutputFile `json:"files"`
@@ -116,7 +116,7 @@ type V1Thresholds struct {
 	MutationsCoveragePercent float64 `json:"mutations_coverage_percent"`
 }
 
-// V1Counts records explicit mutant counts for every Gremlins status and their sum.
+// V1Counts records explicit mutant counts for every Changeling status and their sum.
 type V1Counts struct {
 	Total       int `json:"total"`
 	Killed      int `json:"killed"`

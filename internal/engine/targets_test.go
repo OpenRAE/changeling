@@ -28,14 +28,14 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
-	"github.com/OpenRAE/go-rae-gremlins/internal/coverage"
-	"github.com/OpenRAE/go-rae-gremlins/internal/diff"
-	"github.com/OpenRAE/go-rae-gremlins/internal/engine"
-	"github.com/OpenRAE/go-rae-gremlins/internal/exclusion"
-	"github.com/OpenRAE/go-rae-gremlins/internal/gomodule"
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
-	"github.com/OpenRAE/go-rae-gremlins/internal/report"
+	"github.com/OpenRAE/changeling/internal/configuration"
+	"github.com/OpenRAE/changeling/internal/coverage"
+	"github.com/OpenRAE/changeling/internal/diff"
+	"github.com/OpenRAE/changeling/internal/engine"
+	"github.com/OpenRAE/changeling/internal/exclusion"
+	"github.com/OpenRAE/changeling/internal/gomodule"
+	"github.com/OpenRAE/changeling/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/report"
 )
 
 const (
@@ -156,7 +156,7 @@ func TestFeatureEngineFiltersFiles(t *testing.T) {
 		".hidden/h.go":    {Data: []byte("package h\n\nfunc H(a int) int { return a + 1 }\n")},
 		"nested/go.mod":   {Data: []byte("module example.com/nested\n\ngo 1.25\n")},
 		"nested/n.go":     {Data: []byte("package nested\n\nfunc N(a int) int { return a + 1 }\n")},
-		"unpicked/bad.go": {Data: []byte("package bad\n//gremlins:unknown\nfunc Bad(a int) int {\n\treturn a + 1\n}\n")},
+		"unpicked/bad.go": {Data: []byte("package bad\n//changeling:unknown\nfunc Bad(a int) int {\n\treturn a + 1\n}\n")},
 	}
 	cov := coverage.Profile{
 		"root.go":     {{StartLine: 1, StartCol: 1, EndLine: 10, EndCol: 1}},
@@ -453,7 +453,7 @@ func Selected(a int) int {
 }
 
 func Unselected(a int) int {
-	//gremlins:unknown
+	//changeling:unknown
 	return a + 2
 }
 `
@@ -478,9 +478,9 @@ func TestFeatureEngineTargetPreservesStatusAndTestMapRules(t *testing.T) {
 	const src = `package p
 
 func Selected(a int) int {
-	x := a + 1 //gremlins:ignore ARITHMETIC_BASE
-	y := x + 2 //gremlins:equivalent ARITHMETIC_BASE unchanged outside diff
-	z := y + 3 //gremlins:equivalent ARITHMETIC_BASE Algebraically identical
+	x := a + 1 //changeling:ignore ARITHMETIC_BASE
+	y := x + 2 //changeling:equivalent ARITHMETIC_BASE unchanged outside diff
+	z := y + 3 //changeling:equivalent ARITHMETIC_BASE Algebraically identical
 //line generated.go:200
 	w := z + 4
 	return w + 5

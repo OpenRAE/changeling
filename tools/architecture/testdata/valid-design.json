@@ -38,6 +38,14 @@
       ],
       "network": true,
       "execute_source": true
+    },
+    "documentation_site": {
+      "destinations": [
+        "existing-ci",
+        "github-pages"
+      ],
+      "network": true,
+      "execute_source": false
     }
   }
 }

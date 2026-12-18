@@ -35,7 +35,7 @@ import (
 // named prefix_D<k>_<name> and appended after the file's last line, and a
 // jump into it spliced after the original's opening brace:
 //
-//	func F(x int) int {if _gremlinsActive == 3 { return _gremlins_D3_F(x) }; ...
+//	func F(x int) int {if _changelingActive == 3 { return _changeling_D3_F(x) }; ...
 //
 // While mutant k is active, code inside the copy runs in one extra stack
 // frame, under the copy's name; nothing else differs.

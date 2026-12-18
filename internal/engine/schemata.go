@@ -31,12 +31,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/engine/workerpool"
-	"github.com/OpenRAE/go-rae-gremlins/internal/log"
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
-	"github.com/OpenRAE/go-rae-gremlins/internal/process"
-	"github.com/OpenRAE/go-rae-gremlins/internal/report"
-	"github.com/OpenRAE/go-rae-gremlins/internal/schemata"
+	"github.com/OpenRAE/changeling/internal/engine/workerpool"
+	"github.com/OpenRAE/changeling/internal/log"
+	"github.com/OpenRAE/changeling/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/process"
+	"github.com/OpenRAE/changeling/internal/report"
+	"github.com/OpenRAE/changeling/internal/schemata"
 )
 
 // SchemataKeepEnv names the environment variable that keeps the schema build
@@ -45,8 +45,8 @@ import (
 // source file (src/, relative to the module root) and index.json, which maps
 // each placed mutant's id to its position, type and package, and each package
 // to its kept binary. A kept binary runs a mutant in its package's directory
-// with GREMLINS_MUTANT=<id>.
-const SchemataKeepEnv = "GREMLINS_SCHEMATA_KEEP"
+// with CHANGELING_MUTANT=<id>.
+const SchemataKeepEnv = "CHANGELING_SCHEMATA_KEEP"
 
 const (
 	// schemataBuildID is the work directory dealer identifier of the
@@ -275,7 +275,7 @@ func (m MutantExecutorDealer) packageDir(root, pkg string) (string, bool) {
 }
 
 // schemaEnv returns the environment of a test binary of build b with the
-// overlay of the module copy that it runs in: the environment of Gremlins
+// overlay of the module copy that it runs in: the environment of Changeling
 // with the GOTMPDIR and the GOCACHE of a go test run of a mutant, and the
 // overlay in GOFLAGS, so that a test that runs the go command builds the
 // source of the binary. id is the active mutant, or 0 for none. exec.Cmd
@@ -320,7 +320,7 @@ func (m MutantExecutorDealer) testBinaryArgs(timeout time.Duration) []string {
 // its timeout is TIMED OUT, a failed run is KILLED, and a passed run is
 // LIVED, whose elapsed time is a timeout sample of pkg. A prebuilt binary
 // cannot fail to build. An error not caused by the test run itself is
-// returned as an error. A run that a signal from outside Gremlins terminated
+// returned as an error. A run that a signal from outside Changeling terminated
 // is such an error: the tests gave no result. extra adds arguments to the
 // binary, such as the -test.run pattern of test selection. A selected run is
 // a part of the test suite of pkg, so the timeout of pkg also bounds it.

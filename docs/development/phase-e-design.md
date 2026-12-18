@@ -73,7 +73,7 @@ The installation PR can still require local reentry because its readiness used t
 
 ## Repository applicability
 
-Issue #231 limits the integration to `OpenRAE/go-rae-gremlins` ([ADR 0010](../adr/0010-maintainer-integrations-in-the-canonical-repository.md)).
+Issue #231 limits the integration to `OpenRAE/changeling` ([ADR 0010](../adr/0010-maintainer-integrations-in-the-canonical-repository.md)).
 The finalization job and the fork dispatcher run only when `github.repository_id` is `1441387140`.
 This condition applies to the full job condition, also to manual dispatch.
 A rename or a transfer keeps the ID. A fork has a different ID, so it skips both jobs before a download or API write.

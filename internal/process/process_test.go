@@ -26,7 +26,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/process"
+	"github.com/OpenRAE/changeling/internal/process"
 )
 
 const (

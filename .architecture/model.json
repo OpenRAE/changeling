@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "module": "github.com/OpenRAE/go-rae-gremlins",
+  "module": "github.com/OpenRAE/changeling",
   "rules": [
     {
       "id": "ARCH001",
@@ -49,7 +49,7 @@
         "internal/mutator"
       ]
     },
-    "cmd/gremlins": {
+    "cmd/changeling": {
       "allow": [
         "cmd",
         "internal/execution",
@@ -193,7 +193,7 @@
     "schema": "docs/docs/schema/configuration.json",
     "report": "internal/report/internal/structure.go",
     "exit_codes": "internal/execution/execution.go",
-    "cli_persistent": "cmd/gremlins.go",
+    "cli_persistent": "cmd/changeling.go",
     "cli_binding": "cmd/internal/flags/flags.go"
   },
   "policies": {
@@ -221,13 +221,16 @@
   },
   "contract_changes": {
     "cli": [
-      "compatible"
+      "compatible",
+      "breaking"
     ],
     "configuration": [
-      "compatible"
+      "compatible",
+      "breaking"
     ],
     "schema": [
-      "compatible"
+      "compatible",
+      "breaking"
     ],
     "report": [
       "compatible"
@@ -236,7 +239,8 @@
       "compatible"
     ],
     "cli_persistent": [
-      "compatible"
+      "compatible",
+      "breaking"
     ],
     "cli_binding": [
       "compatible"
@@ -277,6 +281,14 @@
       ],
       "network": true,
       "execute_source": true
+    },
+    "documentation_site": {
+      "destinations": [
+        "existing-ci",
+        "github-pages"
+      ],
+      "network": true,
+      "execute_source": false
     }
   }
 }

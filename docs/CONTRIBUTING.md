@@ -1,8 +1,8 @@
-# Contributing to go-rae-gremlins
+# Contributing to Changeling
 
-go-rae-gremlins is the OpenRAE fork of Gremlins.
+Changeling is the OpenRAE fork of Gremlins.
 This guide gives the contribution tasks from issue to release.
-Use the [OpenRAE issue tracker](https://github.com/OpenRAE/go-rae-gremlins/issues) for work on this fork.
+Use the [OpenRAE issue tracker](https://github.com/OpenRAE/changeling/issues) for work on this fork.
 Follow the [Code of Conduct](../CODE_OF_CONDUCT.md).
 
 Related guidance:
@@ -17,7 +17,7 @@ Related guidance:
 
 1. Search the existing issues before you report a bug or suggest a feature.
 2. Use the issue templates where they apply.
-3. For a bug, give the Gremlins version, the Go version, and the operating system.
+3. For a bug, give the Changeling version, the Go version, and the operating system.
    Also give the steps, and the expected and actual results.
 4. For a feature, give the problem, the proposed behavior, and the alternatives.
 5. Before you start a significant change, agree on it with a maintainer.
@@ -130,6 +130,16 @@ The check does not examine `CHANGELOG.md`, `CODE_OF_CONDUCT.md`, or files in `te
 A passing check does not prove full ASD-STE100 conformance.
 Also review the accuracy, the links, and the diff.
 
+To build the documentation site, run this command in a Python virtual environment:
+
+```shell
+python -m pip install --only-binary :all: --require-hashes -r docs/requirements.txt
+mkdocs build --strict --config-file docs/mkdocs.yml
+```
+
+The Documentation workflow builds the site for each pull request.
+It publishes the site to <https://openrae.github.io/changeling/> after a push to `main`.
+
 For agent-assisted writing, use the shared `documentation` skill of the same release.
 First remove an older personal skill named `documentation`, because two skills with the same name can both show.
 In Claude Code, run these commands:
@@ -236,7 +246,7 @@ Contributors do not need it, and this guide does not depend on it.
 [`.ground-control.yaml`](../.ground-control.yaml) and [`.gc/plan-rules.md`](../.gc/plan-rules.md) configure that tooling for this repository.
 
 After a PR merges, the [Phase E workflow](../.github/workflows/ground-control-phase-e.yml) can post a final report and close the delivered issue.
-It runs only in `OpenRAE/go-rae-gremlins`.
+It runs only in `OpenRAE/changeling`.
 [Automatic Phase E finalization](development/phase-e.md) is for the maintainer.
 
 ## Release

@@ -26,12 +26,12 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
-	"github.com/OpenRAE/go-rae-gremlins/internal/engine"
-	"github.com/OpenRAE/go-rae-gremlins/internal/engine/workdir"
-	"github.com/OpenRAE/go-rae-gremlins/internal/engine/workerpool"
-	"github.com/OpenRAE/go-rae-gremlins/internal/gomodule"
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/configuration"
+	"github.com/OpenRAE/changeling/internal/engine"
+	"github.com/OpenRAE/changeling/internal/engine/workdir"
+	"github.com/OpenRAE/changeling/internal/engine/workerpool"
+	"github.com/OpenRAE/changeling/internal/gomodule"
+	"github.com/OpenRAE/changeling/internal/mutator"
 )
 
 // signalProbe is a module whose test binary terminates itself with SIGKILL

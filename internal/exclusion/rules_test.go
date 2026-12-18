@@ -19,7 +19,7 @@ package exclusion
 import (
 	"testing"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
+	"github.com/OpenRAE/changeling/internal/configuration"
 )
 
 var testPath = []string{

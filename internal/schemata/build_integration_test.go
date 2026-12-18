@@ -34,7 +34,7 @@ import (
 
 	"golang.org/x/tools/go/packages"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/schemata"
+	"github.com/OpenRAE/changeling/internal/schemata"
 )
 
 // TestFeatureRewritePackage checks the type-check gate: which sites are placed,
@@ -55,23 +55,23 @@ func TestFeatureRewritePackage(t *testing.T) {
 	}{
 		"all_placed": {
 			dir: twoPkgsDir, pattern: okPattern,
-			want: want{placed: []token.Token{token.ADD}, helper: gremlinsHelper},
+			want: want{placed: []token.Token{token.ADD}, helper: changelingHelper},
 		},
 		"prefix_taken_by_a_test_file": {
 			dir: "testdata/prefixclash", pattern: ".",
-			want: want{placed: []token.Token{token.ADD, token.LSS}, helper: "zz__gremlins2_schema.go"},
+			want: want{placed: []token.Token{token.ADD, token.LSS}, helper: "zz__changeling2_schema.go"},
 		},
 		"nested_site_that_does_not_type_check_is_dropped_alone": {
 			dir: twoPkgsDir, pattern: badPattern, factory: breakTok(token.MUL),
 			want: want{
-				placed: []token.Token{token.ADD, token.LSS}, helper: gremlinsHelper,
+				placed: []token.Token{token.ADD, token.LSS}, helper: changelingHelper,
 				dropped: []token.Token{token.MUL}, reason: undefinedNope,
 			},
 		},
 		"outer_site_that_does_not_type_check_is_dropped_alone": {
 			dir: twoPkgsDir, pattern: badPattern, factory: breakTok(token.ADD),
 			want: want{
-				placed: []token.Token{token.MUL, token.LSS}, helper: gremlinsHelper,
+				placed: []token.Token{token.MUL, token.LSS}, helper: changelingHelper,
 				dropped: []token.Token{token.ADD}, reason: undefinedNope,
 			},
 		},
@@ -81,14 +81,14 @@ func TestFeatureRewritePackage(t *testing.T) {
 		"nested_site_blamed_for_its_parents_error_is_retried": {
 			dir: twoPkgsDir, pattern: badPattern, factory: blameChild(token.ADD),
 			want: want{
-				placed: []token.Token{token.MUL, token.LSS}, helper: gremlinsHelper,
+				placed: []token.Token{token.MUL, token.LSS}, helper: changelingHelper,
 				dropped: []token.Token{token.ADD}, reason: "cannot use",
 			},
 		},
 		"refused_site_is_dropped_with_its_error": {
 			dir: twoPkgsDir, pattern: badPattern, factory: refuseTok(token.LSS),
 			want: want{
-				placed: []token.Token{token.ADD, token.MUL}, helper: gremlinsHelper,
+				placed: []token.Token{token.ADD, token.MUL}, helper: changelingHelper,
 				dropped: []token.Token{token.LSS}, reason: schemata.ErrUnsupported.Error(),
 			},
 		},
@@ -305,7 +305,7 @@ func TestFeatureBuildAllEmbedsOriginalSourcePaths(t *testing.T) {
 			"func Here() string {\n\t_, file, _, _ := runtime.Caller(0)\n\n\treturn file\n}\n"),
 		"caller/caller_test.go": []byte("package caller\n\nimport (\n\t\"os\"\n\t\"strings\"\n\t\"testing\"\n)\n\n" +
 			"func TestHere(t *testing.T) {\n\tsrc, err := os.ReadFile(Here())\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n" +
-			"\tif strings.Contains(string(src), \"_gremlins\") || !strings.Contains(string(src), \"return a + b\") {\n" +
+			"\tif strings.Contains(string(src), \"_changeling\") || !strings.Contains(string(src), \"return a + b\") {\n" +
 			"\t\tt.Fatalf(\"%s does not hold the original source:\\n%s\", Here(), src)\n\t}\n}\n"),
 	})
 	pkg := loadPkg(t, modRoot, "./caller")

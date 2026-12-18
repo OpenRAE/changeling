@@ -25,7 +25,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/mitchellh/go-homedir"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/mutator"
 )
 
 const (
@@ -48,7 +48,7 @@ func TestConfiguration(t *testing.T) {
 	}{
 		{
 			name:        "from single file",
-			configPaths: []string{"testdata/config1/.gremlins.yaml"},
+			configPaths: []string{"testdata/config1/.changeling.yaml"},
 			wantedConfig: map[string]any{
 				UnleashDryRunKey: true,
 				UnleashTagsKey:   testTags,
@@ -56,7 +56,7 @@ func TestConfiguration(t *testing.T) {
 		},
 		{
 			name:        "from returns error if unreadable",
-			configPaths: []string{"testdata/config1/.gremlin"},
+			configPaths: []string{"testdata/config1/.changelin"},
 			wantedConfig: map[string]any{
 				UnleashDryRunKey: true,
 				UnleashTagsKey:   testTags,
@@ -83,7 +83,7 @@ func TestConfiguration(t *testing.T) {
 			name: "from env",
 			envEntries: []envEntry{
 				{name: envDryRun, value: trueValue},
-				{name: "GREMLINS_UNLEASH_TAGS", value: testTags},
+				{name: "CHANGELING_UNLEASH_TAGS", value: testTags},
 			},
 			wantedConfig: map[string]any{
 				UnleashDryRunKey: trueValue,
@@ -93,7 +93,7 @@ func TestConfiguration(t *testing.T) {
 		{
 			name: "from cfg override with env",
 			envEntries: []envEntry{
-				{name: "GREMLINS_UNLEASH_TAGS", value: "tag1env,tag2env,tag3env"},
+				{name: "CHANGELING_UNLEASH_TAGS", value: "tag1env,tag2env,tag3env"},
 			},
 			configPaths: []string{testConfig1},
 			wantedConfig: map[string]any{
@@ -214,7 +214,7 @@ func runInitCases(t *testing.T, testCases []initCase) {
 
 func writeConfigFile(t *testing.T, dir, content string, perm os.FileMode) string {
 	t.Helper()
-	path := filepath.Join(dir, gremlinsCfgName+".yaml")
+	path := filepath.Join(dir, changelingCfgName+".yaml")
 	if err := os.WriteFile(path, []byte(content), perm); err != nil {
 		t.Fatal(err)
 	}
@@ -232,7 +232,7 @@ func TestConfigPaths(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		want := wantConfigPaths(moduleRoot, filepath.Join(home, ".config", "gremlins"), home)
+		want := wantConfigPaths(moduleRoot, filepath.Join(home, ".config", "changeling"), home)
 		if diff := cmp.Diff(want, defaultConfigPaths()); diff != "" {
 			t.Errorf("defaultConfigPaths() mismatch (-want +got):\n%s", diff)
 		}
@@ -241,7 +241,7 @@ func TestConfigPaths(t *testing.T) {
 	t.Run("no module root if not in go module", func(t *testing.T) {
 		t.Chdir(t.TempDir())
 
-		want := wantConfigPaths("", filepath.Join(home, ".config", "gremlins"), home)
+		want := wantConfigPaths("", filepath.Join(home, ".config", "changeling"), home)
 		if diff := cmp.Diff(want, defaultConfigPaths()); diff != "" {
 			t.Errorf("defaultConfigPaths() mismatch (-want +got):\n%s", diff)
 		}
@@ -252,7 +252,7 @@ func TestConfigPaths(t *testing.T) {
 		customPath := t.TempDir()
 		t.Setenv("XDG_CONFIG_HOME", customPath)
 
-		want := wantConfigPaths("", filepath.Join(customPath, "gremlins"), home)
+		want := wantConfigPaths("", filepath.Join(customPath, "changeling"), home)
 		if diff := cmp.Diff(want, defaultConfigPaths()); diff != "" {
 			t.Errorf("defaultConfigPaths() mismatch (-want +got):\n%s", diff)
 		}
@@ -267,7 +267,7 @@ func TestFeatureConfigPathsIgnoresARelativeXDGConfigHome(t *testing.T) {
 	t.Chdir(t.TempDir())
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join("my", "custom", "path"))
 
-	want := wantConfigPaths("", filepath.Join(home, ".config", "gremlins"), home)
+	want := wantConfigPaths("", filepath.Join(home, ".config", "changeling"), home)
 	if diff := cmp.Diff(want, defaultConfigPaths()); diff != "" {
 		t.Errorf("defaultConfigPaths() mismatch (-want +got):\n%s", diff)
 	}
@@ -282,7 +282,7 @@ func wantConfigPaths(moduleRoot, xdg, home string) []string {
 		want = append(want, moduleRoot)
 	}
 	if runtime.GOOS != windowsOs {
-		want = append(want, "/etc/gremlins")
+		want = append(want, "/etc/changeling")
 	}
 
 	return append(want, xdg, home)
@@ -347,11 +347,11 @@ func testConfigSelection(t *testing.T, testCases []selectionCase) {
 			moduleDir := t.TempDir()
 			cwdDir := filepath.Join(moduleDir, "pkg")
 			dirs := map[string]string{
-				locCWD: cwdDir, locModule: moduleDir, locXDG: filepath.Join(homeDir, ".config", "gremlins"), locHome: homeDir,
+				locCWD: cwdDir, locModule: moduleDir, locXDG: filepath.Join(homeDir, ".config", "changeling"), locHome: homeDir,
 			}
 			writeTestFile(t, filepath.Join(moduleDir, "go.mod"), "module example.com/m\n")
 			for _, f := range tc.files {
-				writeTestFile(t, filepath.Join(dirs[f], ".gremlins.yaml"), "unleash:\n  tags: "+f+"\n")
+				writeTestFile(t, filepath.Join(dirs[f], ".changeling.yaml"), "unleash:\n  tags: "+f+"\n")
 			}
 			if err := os.MkdirAll(cwdDir, 0o750); err != nil {
 				t.Fatal(err)

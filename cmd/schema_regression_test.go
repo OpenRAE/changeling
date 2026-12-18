@@ -32,7 +32,7 @@ import (
 	"github.com/google/go-cmp/cmp/cmpopts"
 	"github.com/spf13/viper"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
+	"github.com/OpenRAE/changeling/internal/configuration"
 )
 
 const (
@@ -285,7 +285,7 @@ func referenceExample(t *testing.T) string {
 	return block
 }
 
-// initIsolatedConfiguration resets Viper, clears inherited GREMLINS_* values,
+// initIsolatedConfiguration resets Viper, clears inherited CHANGELING_* values,
 // and loads only the configuration content from a private temporary file.
 func initIsolatedConfiguration(t *testing.T, content string) {
 	t.Helper()
@@ -293,14 +293,14 @@ func initIsolatedConfiguration(t *testing.T, content string) {
 	t.Cleanup(configuration.Reset)
 	for _, e := range os.Environ() {
 		name, _, _ := strings.Cut(e, "=")
-		if strings.HasPrefix(name, "GREMLINS_") {
+		if strings.HasPrefix(name, "CHANGELING_") {
 			t.Setenv(name, "")
 			if err := os.Unsetenv(name); err != nil {
 				t.Fatalf("unset %s: %v", name, err)
 			}
 		}
 	}
-	path := filepath.Join(t.TempDir(), ".gremlins.yaml")
+	path := filepath.Join(t.TempDir(), ".changeling.yaml")
 	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
 		t.Fatalf("write %s: %v", path, err)
 	}

@@ -1,4 +1,4 @@
-name: Gremlins
+name: Changeling
 
 on:
   push:
@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 jobs:
-  gremlins:
+  changeling:
     name: Mutation testing
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -28,7 +28,7 @@ jobs:
         with:
           go-version-file: 'go.mod'
       - name: Build this fork
-        run: go build -o "$RUNNER_TEMP/gremlins" ./cmd/gremlins
+        run: go build -o "$RUNNER_TEMP/changeling" ./cmd/changeling
       - name: Start the per-user systemd manager
         # loginctl enable-linger starts the per-user manager for the runner user.
         # It needs no sudo; polkit authorizes a user for their own account.
@@ -49,13 +49,13 @@ jobs:
         run: |
           XDG_RUNTIME_DIR="/run/user/$(id -u)"
           export XDG_RUNTIME_DIR
-          scripts/run-bounded.sh --budget 10G -- "$RUNNER_TEMP/gremlins" unleash --diff "$BASE_COMMIT"
+          scripts/run-bounded.sh --budget 10G -- "$RUNNER_TEMP/changeling" unleash --diff "$BASE_COMMIT"
       - name: Mutate the full repository inside a memory budget
         if: github.event_name == 'push'
         run: |
           XDG_RUNTIME_DIR="/run/user/$(id -u)"
           export XDG_RUNTIME_DIR
-          scripts/run-bounded.sh --budget 10G -- "$RUNNER_TEMP/gremlins" unleash --memory-budget 4G
+          scripts/run-bounded.sh --budget 10G -- "$RUNNER_TEMP/changeling" unleash --memory-budget 4G
 
   regression-proof:
     name: Regression proof

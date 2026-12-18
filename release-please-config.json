@@ -4,7 +4,7 @@
   "packages": {
     ".": {
       "release-type": "go",
-      "package-name": "go-rae-gremlins",
+      "package-name": "changeling",
       "include-component-in-tag": false
     }
   }

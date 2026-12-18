@@ -27,11 +27,11 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
-	"github.com/OpenRAE/go-rae-gremlins/internal/execution"
-	"github.com/OpenRAE/go-rae-gremlins/internal/log"
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
-	"github.com/OpenRAE/go-rae-gremlins/internal/report"
+	"github.com/OpenRAE/changeling/internal/configuration"
+	"github.com/OpenRAE/changeling/internal/execution"
+	"github.com/OpenRAE/changeling/internal/log"
+	"github.com/OpenRAE/changeling/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/report"
 )
 
 func mutantWith(status mutator.Status, col int, reason string) stubMutant {

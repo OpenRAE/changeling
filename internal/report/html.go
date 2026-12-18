@@ -31,8 +31,8 @@ import (
 	"unicode/utf16"
 	"unicode/utf8"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/configuration"
+	"github.com/OpenRAE/changeling/internal/mutator"
 )
 
 // viewerJS is the unchanged viewer bundle of mutation-testing-elements.
@@ -50,7 +50,7 @@ const bootstrapJS = `document.querySelector("mutation-test-report-app").report =
 	`JSON.parse(document.getElementById("report-data").textContent);`
 
 // The schema version and the display bands of the viewer. The bands only
-// color the viewer score. The Gremlins thresholds set the exit code.
+// color the viewer score. The Changeling thresholds set the exit code.
 const (
 	viewerSchemaVersion = "2"
 	viewerHighBand      = 80
@@ -68,20 +68,20 @@ var htmlTemplate = template.Must(template.New("report").Parse(`<!DOCTYPE html>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="{{.Policy}}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gremlins mutation testing report{{with .Module}}: {{.}}{{end}}</title>
+<title>Changeling mutation testing report{{with .Module}}: {{.}}{{end}}</title>
 <script>{{.Viewer}}</script>
 </head>
 <body>
 <header>
-<h1>Gremlins mutation testing report</h1>
+<h1>Changeling mutation testing report</h1>
 {{with .Module}}<p>Module: {{.}}</p>{{end}}
-{{if .DryRun}}<p>Dry run: no mutant test ran. Gremlins mutations coverage: {{.Coverage}}.</p>
-{{else}}<p>Gremlins test efficacy: {{.Efficacy}}. Gremlins mutations coverage: {{.Coverage}}.</p>
-{{end}}<p>The Gremlins thresholds use these values.
+{{if .DryRun}}<p>Dry run: no mutant test ran. Changeling mutations coverage: {{.Coverage}}.</p>
+{{else}}<p>Changeling test efficacy: {{.Efficacy}}. Changeling mutations coverage: {{.Coverage}}.</p>
+{{end}}<p>The Changeling thresholds use these values.
 The viewer below calculates its mutation score with other rules:
 it counts TIMED OUT mutants as detected and NOT COVERED mutants as not detected.</p>
 </header>
-<mutation-test-report-app title-postfix="Gremlins"></mutation-test-report-app>
+<mutation-test-report-app title-postfix="Changeling"></mutation-test-report-app>
 <footer>
 <details><summary>Third-party notices</summary><pre>{{.Notices}}</pre></details>
 </footer>
@@ -92,7 +92,7 @@ it counts TIMED OUT mutants as detected and NOT COVERED mutants as not detected.
 `))
 
 // The types below are the part of the mutation-testing-elements report schema
-// that Gremlins writes.
+// that Changeling writes.
 //
 //nolint:tagliatelle // The mutation-testing-elements schema sets these camel-case keys.
 type viewerReport struct {
@@ -377,7 +377,7 @@ func (s sourceLines) position(off int) (viewerPosition, error) {
 }
 
 // viewerStatus returns the viewer status of the mutant. A status reason keeps
-// the Gremlins status when the viewer has no exact status for it.
+// the Changeling status when the viewer has no exact status for it.
 func viewerStatus(m Completed) (status, reason string) {
 	switch m.Status {
 	case mutator.Killed:
@@ -391,11 +391,11 @@ func viewerStatus(m Completed) (status, reason string) {
 	case mutator.TimedOut:
 		return "Timeout", ""
 	case mutator.MemoryError:
-		return "RuntimeError", "Gremlins status: MEMORY ERROR. The test run passed the memory limit."
+		return "RuntimeError", "Changeling status: MEMORY ERROR. The test run passed the memory limit."
 	case mutator.Skipped:
-		return "Ignored", "Gremlins status: SKIPPED."
+		return "Ignored", "Changeling status: SKIPPED."
 	case mutator.Equivalent:
-		return "Ignored", "Gremlins status: EQUIVALENT. Reason: " + m.EquivalentReason
+		return "Ignored", "Changeling status: EQUIVALENT. Reason: " + m.EquivalentReason
 	case mutator.Runnable:
 		return "Pending", ""
 	default:

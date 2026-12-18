@@ -247,7 +247,7 @@ jobs:
   # Selects Phase E transport tests for a change to the transport or its verification
   # wiring (docs/development/phase-e-design.md). Only PR and merge group runs select a
   # change: a cache entry from dev or main would be readable by fork PRs. Only
-  # OpenRAE/go-rae-gremlins selects a change, because forks cannot read the release (ADR 0010).
+  # OpenRAE/changeling selects a change, because forks cannot read the release (ADR 0010).
   transport-scope:
     name: Phase E transport scope
     runs-on: ubuntu-latest
@@ -273,7 +273,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$MAINTAINER_REPOSITORY" != true ]]; then
-            echo '::notice::Only OpenRAE/go-rae-gremlins runs the Phase E transport tests.'
+            echo '::notice::Only OpenRAE/changeling runs the Phase E transport tests.'
             echo 'run=false' >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -391,7 +391,7 @@ jobs:
   # Validates coverage reports and scanner settings in a secret-free job.
   # The token-bearing scan runs separately. Secrets are not available to
   # pull requests from other repositories, so those skip the Sonar jobs.
-  # The Sonar project belongs to OpenRAE/go-rae-gremlins, so forks skip them too (ADR 0010).
+  # The Sonar project belongs to OpenRAE/changeling, so forks skip them too (ADR 0010).
   sonar-admission:
     name: Sonar admission
     if: github.repository_id == '1441387140' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
@@ -531,7 +531,7 @@ jobs:
           POLICY_RESULT: ${{ needs.policy.result }}
           MEMORY_RESULT: ${{ needs.memory.result }}
           SONAR_RESULT: ${{ needs.sonar.result }}
-          # SonarCloud runs only for OpenRAE/go-rae-gremlins events with secrets (ADR 0010).
+          # SonarCloud runs only for OpenRAE/changeling events with secrets (ADR 0010).
           SONAR_APPLIES: ${{ github.repository_id == '1441387140' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         run: |
           test "$ARCHITECTURE_RESULT" = success

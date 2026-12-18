@@ -34,11 +34,11 @@ import (
 	"github.com/google/go-cmp/cmp/cmpopts"
 	"github.com/santhosh-tekuri/jsonschema/v6"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
-	"github.com/OpenRAE/go-rae-gremlins/internal/log"
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
-	"github.com/OpenRAE/go-rae-gremlins/internal/report"
-	"github.com/OpenRAE/go-rae-gremlins/internal/report/internal"
+	"github.com/OpenRAE/changeling/internal/configuration"
+	"github.com/OpenRAE/changeling/internal/log"
+	"github.com/OpenRAE/changeling/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/report"
+	"github.com/OpenRAE/changeling/internal/report/internal"
 )
 
 // viewerSHA256 is the SHA-256 digest of the vendored viewer bundle that
@@ -106,12 +106,12 @@ func TestFeatureHTMLReportMapsEachStatus(t *testing.T) {
 		mutator.TimedOut:   {wantStatus: "Timeout"},
 		mutator.MemoryError: {
 			wantStatus: "RuntimeError",
-			wantReason: "Gremlins status: MEMORY ERROR. The test run passed the memory limit.",
+			wantReason: "Changeling status: MEMORY ERROR. The test run passed the memory limit.",
 		},
-		mutator.Skipped: {wantStatus: "Ignored", wantReason: "Gremlins status: SKIPPED."},
+		mutator.Skipped: {wantStatus: "Ignored", wantReason: "Changeling status: SKIPPED."},
 		mutator.Equivalent: {
 			wantStatus: "Ignored", reason: "same result",
-			wantReason: "Gremlins status: EQUIVALENT. Reason: same result",
+			wantReason: "Changeling status: EQUIVALENT. Reason: same result",
 		},
 		mutator.Runnable: {wantStatus: "Pending"},
 	}
@@ -302,7 +302,7 @@ func TestFeatureHTMLReportKeepsHostileTextAsData(t *testing.T) {
 	if f.Source != src {
 		t.Errorf("source = %q, want %q", f.Source, src)
 	}
-	if want := "Gremlins status: EQUIVALENT. Reason: " + hostile; f.Mutants[0].StatusReason != want {
+	if want := "Changeling status: EQUIVALENT. Reason: " + hostile; f.Mutants[0].StatusReason != want {
 		t.Errorf("status reason = %q, want %q", f.Mutants[0].StatusReason, want)
 	}
 }
@@ -349,7 +349,7 @@ func TestFeatureHTMLReportEmbedsThePinnedViewerOffline(t *testing.T) {
 	}
 }
 
-func TestFeatureHTMLReportShowsTheGremlinsMetrics(t *testing.T) {
+func TestFeatureHTMLReportShowsTheChangelingMetrics(t *testing.T) {
 	testCases := map[string]struct {
 		dryRun  bool
 		want    []string
@@ -357,15 +357,15 @@ func TestFeatureHTMLReportShowsTheGremlinsMetrics(t *testing.T) {
 	}{
 		"full run": {
 			want: []string{
-				"Gremlins test efficacy: 50.00%", "Gremlins mutations coverage: 66.67%",
+				"Changeling test efficacy: 50.00%", "Changeling mutations coverage: 66.67%",
 				"counts TIMED OUT mutants as detected",
 			},
 			notWant: []string{"Dry run"},
 		},
 		"dry run": {
 			dryRun:  true,
-			want:    []string{"Dry run: no mutant test ran.", "Gremlins mutations coverage: 75.00%"},
-			notWant: []string{"Gremlins test efficacy"},
+			want:    []string{"Dry run: no mutant test ran.", "Changeling mutations coverage: 75.00%"},
+			notWant: []string{"Changeling test efficacy"},
 		},
 	}
 	for name, tc := range testCases {
@@ -679,7 +679,7 @@ func TestFeatureHTMLReportRejectsFileNamesThatTheViewerMerges(t *testing.T) {
 }
 
 // TestFeatureHTMLReportRejectsLinksAndAliases checks that the HTML report
-// does not write through a symbolic link, and that Gremlins rejects aliases of
+// does not write through a symbolic link, and that Changeling rejects aliases of
 // the two destinations before it writes either report.
 func TestFeatureHTMLReportRejectsLinksAndAliases(t *testing.T) {
 	type paths struct{ json, html string }

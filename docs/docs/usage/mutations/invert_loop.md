@@ -19,9 +19,9 @@ title: Invert loop
 
 ## Conditions
 
-- Gremlins mutates a `break` only where a `continue` with the same label is valid.
+- Changeling mutates a `break` only where a `continue` with the same label is valid.
 - Without a label, the `break` must be in a `for` loop of the same function.
-  For example, Gremlins mutates a `break` in a `switch` in a loop, but not a `break` in a `switch` outside a loop.
+  For example, Changeling mutates a `break` in a `switch` in a loop, but not a `break` in a `switch` outside a loop.
 - With a label, the label must name a `for` loop.
 
 ## Examples

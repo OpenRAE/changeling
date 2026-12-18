@@ -36,12 +36,12 @@ import (
 	"github.com/spf13/pflag"
 	"github.com/spf13/viper"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
-	"github.com/OpenRAE/go-rae-gremlins/internal/execution"
-	"github.com/OpenRAE/go-rae-gremlins/internal/log"
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
-	"github.com/OpenRAE/go-rae-gremlins/internal/report"
-	"github.com/OpenRAE/go-rae-gremlins/internal/report/internal"
+	"github.com/OpenRAE/changeling/internal/configuration"
+	"github.com/OpenRAE/changeling/internal/execution"
+	"github.com/OpenRAE/changeling/internal/log"
+	"github.com/OpenRAE/changeling/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/report"
+	"github.com/OpenRAE/changeling/internal/report/internal"
 )
 
 var fakePosition = newPosition("aFolder/aFile.go", 3, 12)
@@ -72,7 +72,7 @@ func TestRegressionDryRunFromEnvironment(t *testing.T) {
 	if err := configuration.Init([]string{t.TempDir()}); err != nil {
 		t.Fatalf("configuration.Init error = %v, want nil", err)
 	}
-	t.Setenv("GREMLINS_UNLEASH_DRY_RUN", "true")
+	t.Setenv("CHANGELING_UNLEASH_DRY_RUN", "true")
 	configuration.Set(configuration.UnleashThresholdMCoverageKey, 90)
 	log.Init(&bytes.Buffer{}, &bytes.Buffer{})
 	t.Cleanup(log.Reset)

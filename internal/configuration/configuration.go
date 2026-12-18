@@ -33,12 +33,12 @@ import (
 	"github.com/mitchellh/go-homedir"
 	"github.com/spf13/viper"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/mutator"
 )
 
 // This is the list of the keys available in config files and as flags.
 const (
-	GremlinsSilentKey             = "silent"
+	ChangelingSilentKey           = "silent"
 	UnleashDryRunKey              = "unleash.dry-run"
 	UnleashDescartesKey           = "unleash.descartes"
 	UnleashOutputStatusesKey      = "unleash.output-statuses"
@@ -77,28 +77,28 @@ const (
 )
 
 const (
-	gremlinsCfgName      = ".gremlins"
-	gremlinsEnvVarPrefix = "GREMLINS"
+	changelingCfgName      = ".changeling"
+	changelingEnvVarPrefix = "CHANGELING"
 
 	xdgConfigHomeKey = "XDG_CONFIG_HOME"
 
 	windowsOs = "windows"
 )
 
-// Init initializes the viper configuration for Gremlins.
+// Init initializes the viper configuration for Changeling.
 //
-// It sets the configuration file name as .gremlins.yaml, adds the passed paths as ConfigPaths
-// AutomaticEnv configuration having GREMLINS as prefix.
+// It sets the configuration file name as .changeling.yaml, adds the passed paths as ConfigPaths
+// AutomaticEnv configuration having CHANGELING as prefix.
 // The environment variables take precedence over the configuration file and must be set in the
 // format:
 //
-//	GREMLINS_<COMMAND NAME>_<FLAG NAME>
+//	CHANGELING_<COMMAND NAME>_<FLAG NAME>
 func Init(cPaths []string) error {
 	replacer := strings.NewReplacer(".", "_", "-", "_")
 	viper.SetEnvKeyReplacer(replacer)
-	viper.SetEnvPrefix(gremlinsEnvVarPrefix)
+	viper.SetEnvPrefix(changelingEnvVarPrefix)
 	viper.AutomaticEnv()
-	viper.SetConfigName(gremlinsCfgName)
+	viper.SetConfigName(changelingCfgName)
 	viper.SetConfigType("yaml")
 
 	if isSpecificFile(cPaths) {
@@ -168,10 +168,10 @@ func defaultConfigPaths() []string {
 		result = append(result, root)
 	}
 	if runtime.GOOS != windowsOs {
-		result = append(result, "/etc/gremlins")
+		result = append(result, "/etc/changeling")
 	}
 	if xch := xdgConfigHome(); xch != "" {
-		result = append(result, filepath.Join(xch, "gremlins"))
+		result = append(result, filepath.Join(xch, "changeling"))
 	}
 	if home, err := homedir.Dir(); err == nil {
 		result = append(result, home)
@@ -378,7 +378,7 @@ func checkOutputFormat(v any) error {
 // fixed value type.
 func typedKeys() map[string]func(any) error {
 	checks := map[string]func(any) error{
-		GremlinsSilentKey:             checkBool,
+		ChangelingSilentKey:           checkBool,
 		UnleashDryRunKey:              checkBool,
 		UnleashDescartesKey:           checkBool,
 		UnleashOutputStatusesKey:      checkString,

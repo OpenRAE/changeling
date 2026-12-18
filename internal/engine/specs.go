@@ -19,8 +19,8 @@ package engine
 import (
 	"go/token"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
-	"github.com/OpenRAE/go-rae-gremlins/internal/typeinfo"
+	"github.com/OpenRAE/changeling/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/typeinfo"
 )
 
 // builtins is the registry of the built-in mutation types.

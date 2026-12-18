@@ -24,7 +24,7 @@ import (
 
 	"github.com/fatih/color"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
+	"github.com/OpenRAE/changeling/internal/configuration"
 )
 
 var fgRed = color.New(color.FgRed).SprintFunc()

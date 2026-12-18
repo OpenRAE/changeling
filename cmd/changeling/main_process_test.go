@@ -161,7 +161,7 @@ func writeModule(t *testing.T, files map[string]string) string {
 // stops after mainHelperLimit.
 func mainCommand(t *testing.T, dir string, args ...string) (*exec.Cmd, *bytes.Buffer) {
 	t.Helper()
-	config := filepath.Join(dir, ".gremlins.yaml")
+	config := filepath.Join(dir, ".changeling.yaml")
 	if err := os.WriteFile(config, nil, 0o600); err != nil {
 		t.Fatalf("write the configuration file: %v", err)
 	}
@@ -179,14 +179,14 @@ func mainCommand(t *testing.T, dir string, args ...string) (*exec.Cmd, *bytes.Bu
 	return cmd, &output
 }
 
-// helperEnv returns the environment of the test process without Gremlins
+// helperEnv returns the environment of the test process without Changeling
 // overrides, with a Go configuration that cannot use a workspace, another
 // toolchain, or the network, and that uses the build cache of the test
 // process.
 func helperEnv() []string {
 	var env []string
 	for _, v := range os.Environ() {
-		if !strings.HasPrefix(strings.ToUpper(v), "GREMLINS_") {
+		if !strings.HasPrefix(strings.ToUpper(v), "CHANGELING_") {
 			env = append(env, v)
 		}
 	}

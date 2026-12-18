@@ -29,7 +29,7 @@ import (
 
 	"golang.org/x/tools/go/packages"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/log"
+	"github.com/OpenRAE/changeling/internal/log"
 )
 
 // Candidate is one mutant to place in the schema build.

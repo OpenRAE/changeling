@@ -1,13 +1,13 @@
 ---
 name: 'Bug report'
-about: 'Report a problem with Gremlins'
+about: 'Report a problem with Changeling'
 title: '[bug] '
 labels: 'c/bug, t/to-triage'
 ---
 
 ## Bug description
 
-For a vulnerability, follow the [private reporting procedure](https://github.com/OpenRAE/go-rae-gremlins/blob/dev/SECURITY.md).
+For a vulnerability, follow the [private reporting procedure](https://github.com/OpenRAE/changeling/blob/dev/SECURITY.md).
 
 <!-- Describe the problem. -->
 
@@ -25,7 +25,7 @@ For a vulnerability, follow the [private reporting procedure](https://github.com
 
 ### Versions and operating system
 
-- Output of `gremlins --version`
+- Output of `changeling --version`
 - Output of `go version`
 - Operating system and version
 

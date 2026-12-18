@@ -30,13 +30,13 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
-	"github.com/OpenRAE/go-rae-gremlins/internal/coverage"
-	"github.com/OpenRAE/go-rae-gremlins/internal/engine"
-	"github.com/OpenRAE/go-rae-gremlins/internal/engine/workdir"
-	"github.com/OpenRAE/go-rae-gremlins/internal/engine/workerpool"
-	"github.com/OpenRAE/go-rae-gremlins/internal/gomodule"
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/configuration"
+	"github.com/OpenRAE/changeling/internal/coverage"
+	"github.com/OpenRAE/changeling/internal/engine"
+	"github.com/OpenRAE/changeling/internal/engine/workdir"
+	"github.com/OpenRAE/changeling/internal/engine/workerpool"
+	"github.com/OpenRAE/changeling/internal/gomodule"
+	"github.com/OpenRAE/changeling/internal/mutator"
 )
 
 const (
@@ -174,11 +174,11 @@ type execContext = func(ctx context.Context, name string, args ...string) *exec.
 
 // testBuildCache is a build cache path that no real go command uses. A test
 // that replaces the go command checks that the command gets this path.
-const testBuildCache = "/gremlins-test/gocache"
+const testBuildCache = "/changeling-test/gocache"
 
 func TestMutatorTestExecution(t *testing.T) {
 	// The go test command must use the build cache of the coverage run, not
-	// the cache of the Gremlins environment.
+	// the cache of the Changeling environment.
 	t.Setenv("GOCACHE", filepath.Join(t.TempDir(), "user-cache"))
 	testCases := []struct {
 		testResult    execContext
@@ -320,7 +320,7 @@ func TestFeatureExecutorFailureIsReported(t *testing.T) {
 	errWorkdir := errors.New("workdir stub error")
 	workerDir := fmt.Sprintf("%s-%d", testWorkerName, 1)
 	missingExec := func(ctx context.Context, _ string, _ ...string) *exec.Cmd {
-		return exec.CommandContext(ctx, "gremlins-no-such-executable")
+		return exec.CommandContext(ctx, "changeling-no-such-executable")
 	}
 
 	testCases := []struct {

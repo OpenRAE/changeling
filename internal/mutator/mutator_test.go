@@ -19,7 +19,7 @@ package mutator_test
 import (
 	"testing"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/mutator"
 )
 
 func TestStatusString(t *testing.T) {

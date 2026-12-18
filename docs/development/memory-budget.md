@@ -5,16 +5,16 @@ A fast allocating mutant can exhaust the host before the time limit.
 `scripts/run-bounded.sh` bounds the whole run with a Linux cgroup-v2 memory controller.
 [ADR 0006](../adr/0006-bounded-memory-for-mutation-runs.md) records the decision.
 
-This outer budget is different from the Gremlins `--memory-budget` flag.
+This outer budget is different from the Changeling `--memory-budget` flag.
 That flag divides a budget between the mutant test runs, and a mutant over its limit gets the `MemoryError` status.
 The [unleash command](../docs/usage/commands/unleash/index.md) documents the flag.
-The full mutation run of the Gremlins workflow uses both bounds.
+The full mutation run of the Changeling workflow uses both bounds.
 
 ## What it does
 
 The script runs a command inside a systemd transient service.
 The service sets a finite memory budget, no swap, and group-wide OOM termination.
-The budget covers Gremlins, coverage, compilers, every mutant, and all descendants.
+The budget covers Changeling, coverage, compilers, every mutant, and all descendants.
 The kernel ends the whole unit when the budget is reached.
 A child stays bound even when it starts a new process group.
 
@@ -22,7 +22,7 @@ The script stays outside the unit.
 On an OOM result it prints a clear message and exits with code 137.
 When you give `--output-file`, it also deletes that partial output file.
 On any other result it passes the command exit code through unchanged.
-So the Gremlins threshold exits 10 and 11 stay intact.
+So the Changeling threshold exits 10 and 11 stay intact.
 
 ## Requirements
 
@@ -38,7 +38,7 @@ This needs no sudo, because polkit authorizes a user for their own account.
 The script uses only the per-user manager, so the command runs as the unprivileged user.
 It never uses sudo, it refuses to run as root, and it never runs the command as root.
 It builds the command environment from scratch, so the manager environment and its secrets are not inherited.
-It forwards your `GREMLINS_*` configuration and non-secret Go settings, so a bounded run honors the same settings as a direct command.
+It forwards your `CHANGELING_*` configuration and non-secret Go settings, so a bounded run honors the same settings as a direct command.
 
 It verifies a finite memory limit and a zero swap limit before the run.
 It rejects a budget that is not smaller than host memory.
@@ -50,23 +50,23 @@ Native macOS and Windows runs keep their current behavior; this guarantee is Lin
 Run a bounded command:
 
 ```shell
-scripts/run-bounded.sh --budget 8G -- go run ./cmd/gremlins unleash --silent
+scripts/run-bounded.sh --budget 8G -- go run ./cmd/changeling unleash --silent
 ```
 
 The budget uses the systemd quantity format, for example `512M`, `8G`, or a byte count.
 Choose a budget that includes compiler, cache, and worker overhead, and that leaves host headroom.
 Use the `--workers` and `--test-cpu` flags for throughput; neither bounds memory.
 
-To drop a stale report after an OOM, pass the Gremlins `--output` path to the wrapper with `--output-file`:
+To drop a stale report after an OOM, pass the Changeling `--output` path to the wrapper with `--output-file`:
 
 ```shell
 scripts/run-bounded.sh --budget 8G --output-file report.json -- \
-  go run ./cmd/gremlins unleash --output report.json
+  go run ./cmd/changeling unleash --output report.json
 ```
 
 Without the matching `--output-file`, the wrapper cannot delete a partial report.
 
-To run the unit in a named systemd slice, give `--slice`, for example `--slice gremlins.slice`.
+To run the unit in a named systemd slice, give `--slice`, for example `--slice changeling.slice`.
 
 ## Verify the enforcement
 

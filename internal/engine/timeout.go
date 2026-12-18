@@ -34,7 +34,7 @@ const (
 	// minTimeoutBase is the smallest time that a multiplier applies to, so
 	// a very fast run does not give an unreasonably short timeout.
 	minTimeoutBase = time.Second
-	// testTimeoutGrace is added to the timeout of go test, so Gremlins, not
+	// testTimeoutGrace is added to the timeout of go test, so Changeling, not
 	// go test, stops a test run at the timeout.
 	testTimeoutGrace = 2 * time.Second
 	// maxTimeout is the largest timeout. It leaves room for testTimeoutGrace.

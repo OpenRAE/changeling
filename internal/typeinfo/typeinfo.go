@@ -30,7 +30,7 @@ import (
 
 	"golang.org/x/tools/go/packages"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/log"
+	"github.com/OpenRAE/changeling/internal/log"
 )
 
 // Fact is a set of properties of the operands of an operator.
@@ -76,7 +76,7 @@ func Load(ctx context.Context, root, pattern, tags, buildCache string) (Facts, e
 		Mode:    loadMode,
 		Dir:     root,
 		// exec.Cmd uses the last value of a duplicate variable, so GOCACHE
-		// replaces the value in the environment of Gremlins.
+		// replaces the value in the environment of Changeling.
 		Env: append(os.Environ(), "GOCACHE="+buildCache),
 		// The go test command does not stamp VCS information, so a VCS
 		// error must not fail the load of a module that go test can test.

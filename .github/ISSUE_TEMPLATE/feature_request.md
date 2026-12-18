@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Request a change to Gremlins
+about: Request a change to Changeling
 title: '[request] '
 labels: 't/to-triage'
 ---
@@ -13,7 +13,7 @@ labels: 't/to-triage'
 
 ## Proposed behavior
 
-<!-- Describe what Gremlins must do. Give a result that a reviewer can check. -->
+<!-- Describe what Changeling must do. Give a result that a reviewer can check. -->
 
 ## Alternatives
 

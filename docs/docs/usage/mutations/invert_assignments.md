@@ -19,7 +19,7 @@ An arithmetic assignment, for example `a += b`, applies the operator to the two 
 
 ## Conditions
 
-- Gremlins does not mutate a `+=` whose `-=` form does not type-check. For example, Go has no `-=` operator for strings.
+- Changeling does not mutate a `+=` whose `-=` form does not type-check. For example, Go has no `-=` operator for strings.
 
 ## Examples
 

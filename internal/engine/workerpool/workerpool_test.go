@@ -25,9 +25,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
-	"github.com/OpenRAE/go-rae-gremlins/internal/engine/workerpool"
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/configuration"
+	"github.com/OpenRAE/changeling/internal/engine/workerpool"
+	"github.com/OpenRAE/changeling/internal/mutator"
 )
 
 // testWaitBound is the longest a bounded test wait allows before it fails with
@@ -202,7 +202,7 @@ func TestRegressionPoolReadsEnvironmentSettings(t *testing.T) {
 	t.Run("workers", func(t *testing.T) {
 		initConfiguration(t)
 		want := runtime.NumCPU() + 1
-		t.Setenv("GREMLINS_UNLEASH_WORKERS", strconv.Itoa(want))
+		t.Setenv("CHANGELING_UNLEASH_WORKERS", strconv.Itoa(want))
 
 		pool := workerpool.Initialize("test")
 		pool.Start(context.Background())
@@ -216,7 +216,7 @@ func TestRegressionPoolReadsEnvironmentSettings(t *testing.T) {
 	t.Run("integration mode", func(t *testing.T) {
 		initConfiguration(t)
 		configuration.Set(configuration.UnleashWorkersKey, 2)
-		t.Setenv("GREMLINS_UNLEASH_INTEGRATION", "true")
+		t.Setenv("CHANGELING_UNLEASH_INTEGRATION", "true")
 
 		pool := workerpool.Initialize("test")
 		pool.Start(context.Background())
@@ -228,7 +228,7 @@ func TestRegressionPoolReadsEnvironmentSettings(t *testing.T) {
 	})
 }
 
-// initConfiguration loads an empty configuration that reads GREMLINS_*
+// initConfiguration loads an empty configuration that reads CHANGELING_*
 // environment variables, and resets it after the test.
 func initConfiguration(t *testing.T) {
 	t.Helper()

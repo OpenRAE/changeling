@@ -26,7 +26,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/schemata"
+	"github.com/OpenRAE/changeling/internal/schemata"
 )
 
 // TestFeatureConstantGroupsBehave is TestFeatureFormsBehave for the sites inside a

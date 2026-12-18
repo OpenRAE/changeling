@@ -28,12 +28,12 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/deps"
+	"github.com/OpenRAE/changeling/internal/deps"
 )
 
 // recordEnv names the file where the fake go command writes its arguments,
 // its directory, and its GOCACHE.
-const recordEnv = "GREMLINS_DEPS_RECORD"
+const recordEnv = "CHANGELING_DEPS_RECORD"
 
 type record struct {
 	Dir     string   `json:"dir"`

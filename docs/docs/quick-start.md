@@ -1,15 +1,15 @@
 # Quick start
 
-In this tutorial, you make a small Go module and run Gremlins on it.
-Gremlins finds a mutant that the tests do not detect. You then add a test that detects it.
+In this tutorial, you make a small Go module and run Changeling on it.
+Changeling finds a mutant that the tests do not detect. You then add a test that detects it.
 
 ## Prerequisites
 
 - Go 1.26 or later.
-- Gremlins. See [Install](install.md).
+- Changeling. See [Install](install.md).
 - A shell on Linux, macOS, or Windows. The commands use POSIX shell syntax.
 
-The module has no dependencies. Gremlins runs `go test` in the module, so use a new, empty directory.
+The module has no dependencies. Changeling runs `go test` in the module, so use a new, empty directory.
 
 ## Make the module
 
@@ -71,17 +71,17 @@ The module has no dependencies. Gremlins runs `go test` in the module, so use a 
     go test ./...
     ```
 
-    The tests pass. Gremlins needs tests that pass before it starts.
+    The tests pass. Changeling needs tests that pass before it starts.
 
 ## Find the mutants
 
-1. Run Gremlins in dry-run mode:
+1. Run Changeling in dry-run mode:
 
     ```shell
-    gremlins unleash --dry-run
+    changeling unleash --dry-run
     ```
 
-    Gremlins runs the tests once to get the coverage. It does not run the tests of each mutant.
+    Changeling runs the tests once to get the coverage. It does not run the tests of each mutant.
     The output shows four `RUNNABLE` mutants. The order of the lines can change:
 
     ```text
@@ -96,13 +96,13 @@ The module has no dependencies. Gremlins runs `go test` in the module, so use a 
 
 ## Run the mutation test
 
-1. Run Gremlins:
+1. Run Changeling:
 
     ```shell
-    gremlins unleash
+    changeling unleash
     ```
 
-    Gremlins applies each mutant to a copy of the module and runs the tests.
+    Changeling applies each mutant to a copy of the module and runs the tests.
     The output shows three `KILLED` mutants and one `LIVED` mutant:
 
     ```text
@@ -125,10 +125,10 @@ No test uses a price of exactly 100, so the tests cannot see the change.
     		{price: 200, want: 180},
     ```
 
-2. Run Gremlins again:
+2. Run Changeling again:
 
     ```shell
-    gremlins unleash
+    changeling unleash
     ```
 
     All four mutants are `KILLED`. The summary shows `Test efficacy: 100.00%`.
@@ -139,5 +139,5 @@ You made a mutant live, found it, and added the test that kills it.
 
 - To set a minimum efficacy for a continuous integration run, see [`--threshold-efficacy`](usage/commands/unleash/index.md#threshold-efficacy).
 - For the meaning of each status, see [Mutant statuses](usage/commands/unleash/index.md#mutant-statuses).
-- To learn which mutants Gremlins tests, see [Coverage](usage/coverage.md).
+- To learn which mutants Changeling tests, see [Coverage](usage/coverage.md).
 - For each mutation type, see [Mutations](usage/mutations/index.md).

@@ -33,8 +33,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/log"
-	"github.com/OpenRAE/go-rae-gremlins/internal/process"
+	"github.com/OpenRAE/changeling/internal/log"
+	"github.com/OpenRAE/changeling/internal/process"
 )
 
 // ErrNoTestBinary reports a package whose `go test -c` succeeded without

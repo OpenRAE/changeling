@@ -23,8 +23,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/OpenRAE/go-rae-gremlins/cmd/internal/flags"
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
+	"github.com/OpenRAE/changeling/cmd/internal/flags"
+	"github.com/OpenRAE/changeling/internal/configuration"
 )
 
 // setting is the JSON type and the JSON default of one configuration key.

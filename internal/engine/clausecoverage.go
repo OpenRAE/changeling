@@ -22,7 +22,7 @@ import (
 	"path"
 	"slices"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/coverage"
+	"github.com/OpenRAE/changeling/internal/coverage"
 )
 
 // fileCoverage tells if the tests executed a token position of one parsed file.

@@ -14,7 +14,7 @@
  *    limitations under the License.
  */
 
-// Package cmd implements the Gremlins command-line interface.
+// Package cmd implements the Changeling command-line interface.
 package cmd
 
 import (
@@ -25,15 +25,15 @@ import (
 	"github.com/MakeNowJust/heredoc"
 	"github.com/spf13/cobra"
 
-	"github.com/OpenRAE/go-rae-gremlins/cmd/internal/flags"
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
+	"github.com/OpenRAE/changeling/cmd/internal/flags"
+	"github.com/OpenRAE/changeling/internal/configuration"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/log"
+	"github.com/OpenRAE/changeling/internal/log"
 )
 
 const paramConfigFile = "config"
 
-// Execute initialises a new Cobra root command (gremlins) with a custom version
+// Execute initialises a new Cobra root command (changeling) with a custom version
 // string used in the `-v` flag results.
 func Execute(ctx context.Context, version string) error {
 	rootCmd, err := newRootCmd(ctx, version)
@@ -44,11 +44,11 @@ func Execute(ctx context.Context, version string) error {
 	return rootCmd.execute()
 }
 
-type gremlinsCmd struct {
+type changelingCmd struct {
 	cmd *cobra.Command
 }
 
-func (gc gremlinsCmd) execute() error {
+func (gc changelingCmd) execute() error {
 	var cfgFile string
 	cobra.OnInitialize(func() {
 		err := configuration.Init([]string{cfgFile})
@@ -62,7 +62,7 @@ func (gc gremlinsCmd) execute() error {
 	return gc.cmd.Execute()
 }
 
-func newRootCmd(ctx context.Context, version string) (*gremlinsCmd, error) {
+func newRootCmd(ctx context.Context, version string) (*changelingCmd, error) {
 	if version == "" {
 		return nil, errors.New("expected a version string")
 	}
@@ -71,7 +71,7 @@ func newRootCmd(ctx context.Context, version string) (*gremlinsCmd, error) {
 		Hidden:        true,
 		SilenceUsage:  true,
 		SilenceErrors: true,
-		Use:           "gremlins",
+		Use:           "changeling",
 		Short:         shortExplainer(),
 		Version:       version,
 	}
@@ -87,7 +87,7 @@ func newRootCmd(ctx context.Context, version string) (*gremlinsCmd, error) {
 		return nil, err
 	}
 
-	return &gremlinsCmd{
+	return &changelingCmd{
 		cmd: cmd,
 	}, nil
 }
@@ -95,14 +95,13 @@ func newRootCmd(ctx context.Context, version string) (*gremlinsCmd, error) {
 // silentFlag returns the persistent flag of the top-level silent key.
 func silentFlag() *flags.Flag {
 	return &flags.Flag{
-		Name: "silent", CfgKey: configuration.GremlinsSilentKey, Shorthand: "s", DefaultV: false,
+		Name: "silent", CfgKey: configuration.ChangelingSilentKey, Shorthand: "s", DefaultV: false,
 		Usage: "suppress output and run in silent mode",
 	}
 }
 
 func shortExplainer() string {
 	return heredoc.Doc(`
-		Gremlins is a mutation testing tool for Go projects, made with love by k3rn31
-		and friends.
+		Changeling is a mutation testing tool for Go.
 	`)
 }

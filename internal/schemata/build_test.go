@@ -34,7 +34,7 @@ import (
 
 	"golang.org/x/tools/go/packages"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/schemata"
+	"github.com/OpenRAE/changeling/internal/schemata"
 )
 
 // cfgFor returns the build configuration of the module at modRoot, with a
@@ -231,14 +231,14 @@ func mutantID(t *testing.T, sites []schemata.Site, tok token.Token, mt mutation)
 	return 0
 }
 
-// runTestBinary runs the test binary bin in dir with GREMLINS_MUTANT=id.
+// runTestBinary runs the test binary bin in dir with CHANGELING_MUTANT=id.
 func runTestBinary(t *testing.T, bin, dir string, id int) ([]byte, error) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, bin, "-test.timeout=50s")
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "GREMLINS_MUTANT="+strconv.Itoa(id))
+	cmd.Env = append(os.Environ(), "CHANGELING_MUTANT="+strconv.Itoa(id))
 
 	return cmd.CombinedOutput()
 }

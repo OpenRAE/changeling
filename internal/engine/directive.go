@@ -24,16 +24,16 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/mutator"
 )
 
-const directivePrefix = "//gremlins:"
+const directivePrefix = "//changeling:"
 
-// ErrDirective is the error of a //gremlins: directive comment with an
+// ErrDirective is the error of a //changeling: directive comment with an
 // unknown name.
-var ErrDirective = errors.New("invalid gremlins directive")
+var ErrDirective = errors.New("invalid changeling directive")
 
-// directive is one //gremlins: directive comment of a parsed file.
+// directive is one //changeling: directive comment of a parsed file.
 type directive struct {
 	group    *ast.CommentGroup
 	name     string
@@ -48,7 +48,7 @@ type fileDirectives struct {
 	ignores     ignores
 }
 
-// bindDirectives parses and binds the //gremlins: directives of a parsed
+// bindDirectives parses and binds the //changeling: directives of a parsed
 // file. src is the source of the file, and scope holds the operand facts of
 // its operators and the package-level names of its package. It returns the
 // errors of all the invalid directives.
@@ -60,7 +60,7 @@ func bindDirectives(set *token.FileSet, file *ast.File, src []byte, scope fileSc
 	return fileDirectives{equivalents: eqs, ignores: igs}, errors.Join(err, eqErr, igErr)
 }
 
-// parseDirectives returns the //gremlins: directive comments of file by
+// parseDirectives returns the //changeling: directive comments of file by
 // name. It returns an error for each unknown name.
 func parseDirectives(set *token.FileSet, file *ast.File, src []byte) (map[string][]directive, error) {
 	byName := make(map[string][]directive)

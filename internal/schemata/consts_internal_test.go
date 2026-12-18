@@ -25,7 +25,7 @@ const (
 	mathImport    = ` "math"`
 	osImport      = ` "os"`
 	mathUnused    = `"math" imported and not used`
-	secondPrefix  = "_gremlins2"
+	secondPrefix  = "_changeling2"
 	renderedSpans = "abW(cd)efghij"
 	otherFileSrc  = "package p\nvar y = 3 + 4\n"
 	absPkgFile    = "/p.go"

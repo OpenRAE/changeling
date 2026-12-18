@@ -20,7 +20,7 @@ import (
 	"go/token"
 	"testing"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/coverage"
+	"github.com/OpenRAE/changeling/internal/coverage"
 )
 
 const testFilename = "test"

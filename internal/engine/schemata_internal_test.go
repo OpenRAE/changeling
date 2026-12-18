@@ -34,9 +34,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/gomodule"
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
-	"github.com/OpenRAE/go-rae-gremlins/internal/schemata"
+	"github.com/OpenRAE/changeling/internal/gomodule"
+	"github.com/OpenRAE/changeling/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/schemata"
 )
 
 // specEditSource holds the function shapes of the extreme specs and the !
@@ -245,7 +245,7 @@ func TestFeatureShortReason(t *testing.T) {
 }
 
 // TestFeatureSchemaEnv checks the environment of a schema test binary: the active
-// mutant once, whatever the environment of Gremlins holds, the overlay after
+// mutant once, whatever the environment of Changeling holds, the overlay after
 // the GOFLAGS of the user, and the GOTMPDIR and GOCACHE of a go test run.
 func TestFeatureSchemaEnv(t *testing.T) {
 	t.Setenv(schemata.MutantEnv, "99")
@@ -349,7 +349,7 @@ func TestFeatureRunBinaryClassifies(t *testing.T) {
 			timeout: long,
 			missing: true,
 			command: func(ctx context.Context, _ string, _ ...string) *exec.Cmd {
-				return exec.CommandContext(ctx, "/nonexistent/gremlins-test-binary")
+				return exec.CommandContext(ctx, "/nonexistent/changeling-test-binary")
 			},
 		},
 	}

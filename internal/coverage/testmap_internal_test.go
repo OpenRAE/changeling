@@ -25,7 +25,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/gomodule"
+	"github.com/OpenRAE/changeling/internal/gomodule"
 )
 
 // Values of the test map tests.
@@ -427,8 +427,8 @@ func TestFeatureCachePathDefaultsToTheUserCacheDirectory(t *testing.T) {
 	if err != nil {
 		t.Fatalf("cachePath() error = %v, want nil", err)
 	}
-	if !strings.HasPrefix(got, filepath.Join(base, "gremlins", "testmap")) {
-		t.Errorf("cachePath() = %s, want a file in %s", got, filepath.Join(base, "gremlins", "testmap"))
+	if !strings.HasPrefix(got, filepath.Join(base, "changeling", "testmap")) {
+		t.Errorf("cachePath() = %s, want a file in %s", got, filepath.Join(base, "changeling", "testmap"))
 	}
 	absolute := &Coverage{mod: gomodule.GoModule{Name: testModule, Root: abs}}
 	other, err := absolute.cachePath()

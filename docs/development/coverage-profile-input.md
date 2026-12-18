@@ -48,15 +48,15 @@ Profile entries outside the module are ignored. Thus an entry of another module 
 | Item | Design |
 | --- | --- |
 | Asset | The mutation result. A wrong profile gives wrong `NOT COVERED` statuses and wrong thresholds. |
-| Trust boundary | The operator selects the path with a flag, the configuration file, or a `GREMLINS_` variable. Gremlins has the permissions of the operator. No privilege boundary is crossed. |
-| Threat: wrong file | A path to a file that is not a profile. Control: Gremlins reads only a regular file and requires a `mode:` line. |
+| Trust boundary | The operator selects the path with a flag, the configuration file, or a `CHANGELING_` variable. Changeling has the permissions of the operator. No privilege boundary is crossed. |
+| Threat: wrong file | A path to a file that is not a profile. Control: Changeling reads only a regular file and requires a `mode:` line. |
 | Threat: disclosure | A path to a secret file can show its contents in a CI log. Control: the errors give the quoted path and the cause, not the file contents. |
-| Threat: stale profile | A profile from other source or other settings. Residual risk: Gremlins cannot detect it. The user documentation tells which settings must agree. |
+| Threat: stale profile | A profile from other source or other settings. Residual risk: Changeling cannot detect it. The user documentation tells which settings must agree. |
 | Threat: bad timing values | A short duration gives false `TIMED OUT`. A small peak gives false `MEMORY ERROR`. Residual risk: the user documentation tells the effect. |
 
-Gremlins does not change the working directory of the process.
+Changeling does not change the working directory of the process.
 A relative path starts at the directory of the invocation.
-The profile path goes to no child process. Gremlins writes no new file.
+The profile path goes to no child process. Changeling writes no new file.
 
 Verification: table-driven tests in `internal/configuration`, `internal/coverage`, and `cmd`.
 
@@ -64,7 +64,7 @@ Verification: table-driven tests in `internal/configuration`, `internal/coverage
 
 ```mermaid
 flowchart LR
-  op[Operator] -->|flags, configuration file, GREMLINS_ variables| cfg[configuration.Validate]
+  op[Operator] -->|flags, configuration file, CHANGELING_ variables| cfg[configuration.Validate]
   cfg -->|path, duration, peak| cmd[cmd/unleash.go]
   cmd -->|WithProfile| cov[coverage.Run]
   file[(Profile file)] -->|profile text| cov

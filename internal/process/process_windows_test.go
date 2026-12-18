@@ -31,7 +31,7 @@ import (
 
 	"golang.org/x/sys/windows"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/process"
+	"github.com/OpenRAE/changeling/internal/process"
 )
 
 // stopWaitMillis is stopWait in the milliseconds of WaitForSingleObject.

@@ -19,8 +19,8 @@ title: Arithmetic base
 ## Conditions
 
 - The table applies to binary operators, for example `a + b`, and to the unary `+`, for example `+a`.
-- Gremlins does not mutate the unary `-`, for example `-a`. [INVERT_NEGATIVES](invert_negatives.md) makes that change.
-- Gremlins does not mutate a `+` whose `-` form does not type-check. For example, Go has no `-` operator for strings.
+- Changeling does not mutate the unary `-`, for example `-a`. [INVERT_NEGATIVES](invert_negatives.md) makes that change.
+- Changeling does not mutate a `+` whose `-` form does not type-check. For example, Go has no `-` operator for strings.
 
 ## Examples
 

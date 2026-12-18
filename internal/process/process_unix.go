@@ -79,7 +79,7 @@ func (t *processTree) peak() (uint64, error) {
 	return uint64(usage.Maxrss) * maxrssUnit, nil
 }
 
-// close does nothing. A process group holds no resource of Gremlins.
+// close does nothing. A process group holds no resource of Changeling.
 func (*processTree) close() error {
 	return nil
 }

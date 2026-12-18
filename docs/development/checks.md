@@ -1,6 +1,6 @@
 # Hosted checks
 
-This reference lists the GitHub checks of go-rae-gremlins and their conditions.
+This reference lists the GitHub checks of Changeling and their conditions.
 The workflow files in `.github/workflows/` are the source of these facts.
 For the contributor procedure, see [Verify the change](../CONTRIBUTING.md#verify-the-change).
 
@@ -9,7 +9,8 @@ For the contributor procedure, see [Verify the change](../CONTRIBUTING.md#verify
 | Workflow | Events | Jobs and verification |
 | --- | --- | --- |
 | [CI](../../.github/workflows/ci.yml) | Pushes to `main` and `dev`, pull requests to `main` and `dev`, merge groups, and manual dispatch. | `Architecture`: model, design, and shrink-only baseline. `Lint`: golangci-lint with the shrink-only baseline, and Python line and branch coverage. `Vulnerability scan`: govulncheck. `Test`: race tests and Go coverage on Linux, macOS, and Windows. `Policy`: commit-stage hooks on all files, and the merge queue policy. `Docs`: STE checks on changed Markdown. `Release build`: GoReleaser snapshot build of every release target. `Memory budget`: cgroup-v2 budget proof. `Sonar admission` and `SonarCloud`. The Phase E transport jobs. `PR Gate`. |
-| [Gremlins](../../.github/workflows/gremlins.yml) | Pushes to `main` and `dev`, pull requests to `main` and `dev`, and merge groups. | `Mutation testing` with a binary built from the candidate commit. `Regression proof` on pull requests and merge groups. |
+| [Changeling](../../.github/workflows/changeling.yml) | Pushes to `main` and `dev`, pull requests to `main` and `dev`, and merge groups. | `Mutation testing` with a binary built from the candidate commit. `Regression proof` on pull requests and merge groups. |
+| [Documentation](../../.github/workflows/docs.yml) | Pushes to `main`, pull requests to `main` and `dev`, and manual dispatch. | `Build the documentation site`: a strict MkDocs build. `Publish the documentation site`: GitHub Pages deployment from `main`. |
 | [Repository policy](../../.github/workflows/policy.yml) | Pushes to `main` and all pull requests. | `Configuration and secret checks`: commit-stage hooks on all files, and a Gitleaks scan of the full Git history. |
 | [PR title](../../.github/workflows/pr-title.yml) | Pull requests to `main` and `dev`, and merge groups. | `Conventional PR title`: a Conventional Commit title with an allowed type and a lowercase subject. |
 | [GitGuardian](../../.github/workflows/ggshield.yml) | Pull requests to `main` and `dev`, and merge groups. | `ggshield`: a secret scan of the new commits of the pull request or merge group. |
@@ -21,17 +22,18 @@ For the contributor procedure, see [Verify the change](../CONTRIBUTING.md#verify
 ## Forks
 
 Some jobs need an OpenRAE secret, service, person, or branch setting.
-They run only when `github.repository_id` identifies `OpenRAE/go-rae-gremlins` ([ADR 0010](../adr/0010-maintainer-integrations-in-the-canonical-repository.md)).
+They run only when `github.repository_id` identifies `OpenRAE/changeling` ([ADR 0010](../adr/0010-maintainer-integrations-in-the-canonical-repository.md)).
 A rename or a transfer keeps this ID, and a fork has a different ID.
 In a fork, these jobs skip:
 
 - CI: `Sonar admission`, `SonarCloud`, `Phase E release`, and the merge queue policy step of `Policy`.
   `Phase E transport scope` runs, but it selects no transport tests.
+- `Publish the documentation site`.
 - `ggshield`, `maintainer-gate`, and the `merge-queue-removed` label job.
 - The Release, Sync main -> dev, Ground Control Phase E, and fork dispatcher workflows.
 
 All other jobs run in a fork.
-In `OpenRAE/go-rae-gremlins`, a missing secret still fails its job.
+In `OpenRAE/changeling`, a missing secret still fails its job.
 [`test_workflow_applicability.py`](../../.github/scripts/test_workflow_applicability.py) checks the repository condition of each of these jobs.
 
 ## PR Gate
@@ -39,14 +41,14 @@ In `OpenRAE/go-rae-gremlins`, a missing secret still fails its job.
 `PR Gate` requires success from these CI jobs: `Architecture`, `Lint`, `Vulnerability scan`, `Docs`, `Test`, `Release build`, `Policy`, and `Memory budget`.
 It also requires success from `Phase E transport scope`.
 
-`SonarCloud` must succeed in `OpenRAE/go-rae-gremlins`, with one exception.
+`SonarCloud` must succeed in `OpenRAE/changeling`, with one exception.
 For a pull request from another repository, `SonarCloud` must be skipped, because that pull request gets no `SONAR_TOKEN`.
 In a fork, `SonarCloud` must be skipped.
 
 `Phase E transport tests` must succeed when the scope job selects them, and must be skipped when it does not.
 A selection other than `true` or `false` fails `PR Gate`.
 
-The scope job selects them only in `OpenRAE/go-rae-gremlins`.
+The scope job selects them only in `OpenRAE/changeling`.
 It selects them on pull requests and merge groups that change the transport or its verification wiring, including `ci.yml` and the `Makefile`.
 Fork and Dependabot pull requests get no secrets, so they skip the transport tests.
 The merge queue runs the tests for them.
@@ -85,7 +87,7 @@ It fails in each of these conditions:
 
 The `Mutation testing` job builds this fork from the candidate commit.
 On pull requests and merge groups, it mutates the added Go lines relative to the merge base with the base commit.
-The thresholds of `.gremlins.yaml` apply.
+The thresholds of `.changeling.yaml` apply.
 Lines outside the diff are skipped.
 A change without mutation candidates passes, and no threshold applies to the empty selection.
 
@@ -94,12 +96,13 @@ Each run is inside the [memory budget](memory-budget.md).
 
 ### Regression proof
 
-The `Regression proof` job of the Gremlins workflow runs on pull requests and merge groups.
+The `Regression proof` job of the Changeling workflow runs on pull requests and merge groups.
 It is not a required queue check and not an input of `PR Gate`.
 
 Each new Go test name must start with `TestRegression` for a fix or `TestFeature` for new behavior.
 The job rejects a new test that has neither prefix.
 Existing test names need no change.
+A test of a moved package is not a new test.
 A new named subtest takes the classification of its parent.
 A new subtest under an unclassified existing test fails.
 
@@ -137,5 +140,5 @@ A case that no change adds and proves fails.
 ## Sonar
 
 CI skips the Sonar jobs for pull requests from other repositories, because those pull requests have no access to the token.
-A fork also skips them, because the Sonar project belongs to `OpenRAE/go-rae-gremlins`.
+A fork also skips them, because the Sonar project belongs to `OpenRAE/changeling`.
 `.ground-control.yaml` and `sonar-project.properties` set the same Sonar project key.

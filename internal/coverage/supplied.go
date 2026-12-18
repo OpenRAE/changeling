@@ -28,7 +28,7 @@ import (
 // ErrInvalidProfile tells that a supplied file is not a Go coverage profile.
 var ErrInvalidProfile = errors.New("not a Go coverage profile")
 
-// SuppliedProfile is a Go coverage profile that a test run outside Gremlins
+// SuppliedProfile is a Go coverage profile that a test run outside Changeling
 // wrote, with the measurements of that test run.
 type SuppliedProfile struct {
 	// Path is the profile file. A relative path starts at the current

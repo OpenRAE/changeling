@@ -27,7 +27,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/schemata"
+	"github.com/OpenRAE/changeling/internal/schemata"
 )
 
 // TestFeatureBuildAllKillsTheWholeBuildAtTheDeadline cancels a build while the

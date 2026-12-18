@@ -89,7 +89,7 @@ Reset or restore Viper through the existing package APIs, with ownership across 
 Individual synchronized configuration calls do not isolate a sequence of calls between tests.
 Tests that change process state must remain serial unless complete isolation is demonstrated.
 Use `t.Parallel` only for independent cases; parallelism is not a compliance requirement.
-Avoid dependence on user configuration or inherited `GREMLINS_*` values.
+Avoid dependence on user configuration or inherited `CHANGELING_*` values.
 
 ## T07: Bound concurrent tests
 
@@ -136,7 +136,7 @@ Use statement coverage to locate unexecuted code, not to certify assertion quali
 Use mutation testing where practical to assess whether tests detect behavioral changes.
 Inspect surviving and uncovered mutants; record the behavior gap or a concrete explanation for equivalent behavior.
 Do not classify build failures or timeouts as proof that the intended assertion caught a defect.
-The [mutation workflow](../../.github/workflows/gremlins.yml) and [.gremlins.yaml](../../.gremlins.yaml)
+The [mutation workflow](../../.github/workflows/changeling.yml) and [.changeling.yaml](../../.changeling.yaml)
 own current execution and thresholds. This standard adds no threshold or changed-line gate.
 
 Record the revision, command or hosted run, scope, platform, result, and limitations for measured claims.

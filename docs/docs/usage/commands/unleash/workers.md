@@ -1,6 +1,6 @@
 # Workers
 
-This guide helps you tune the parallel test runs of Gremlins.
+This guide helps you tune the parallel test runs of Changeling.
 The defaults are correct for most modules. Change them when too many mutants are `TIMED OUT`.
 For the exact behavior of each flag, see the [unleash reference](index.md#flags).
 
@@ -8,20 +8,20 @@ For the exact behavior of each flag, see the [unleash reference](index.md#flags)
 
 A machine with too much load makes test runs slower, so more mutants get the `TIMED OUT` status.
 Tune the settings until the number of `TIMED OUT` mutants is low and the same in each run.
-To get a reference result, run Gremlins with one worker:
+To get a reference result, run Changeling with one worker:
 
 ```shell
-gremlins unleash --workers=1
+changeling unleash --workers=1
 ```
 
 ## Workers and test CPU
 
-The number of workers (`--workers`) is the number of mutants that Gremlins tests at the same time.
-By default, Gremlins uses the number of logical CPUs. This value is correct most of the time.
+The number of workers (`--workers`) is the number of mutants that Changeling tests at the same time.
+By default, Changeling uses the number of logical CPUs. This value is correct most of the time.
 If too many mutants are `TIMED OUT`, decrease this value.
 
 The test CPU value (`--test-cpu`) sets `GOMAXPROCS` for the tests of each test run, through the `-cpu` flag of `go test`.
-By default, Gremlins does not set it. It is not a limit on the CPU use of the process.
+By default, Changeling does not set it. It is not a limit on the CPU use of the process.
 If you decrease the number of workers, you can increase the test CPU value.
 
 Each worker runs one test run, and each test run can use up to the test CPU value of CPUs.
@@ -51,5 +51,5 @@ If the mutants of a fast package are `TIMED OUT` but do not hang, set a minimum 
 ## Integration mode
 
 Integration mode runs the tests of all the packages for each mutant, so it uses more CPU.
-For this reason, Gremlins halves the workers and the test CPU values that are more than 1.
-For example, if you set 4 workers, Gremlins runs 2.
+For this reason, Changeling halves the workers and the test CPU values that are more than 1.
+For example, if you set 4 workers, Changeling runs 2.

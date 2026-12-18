@@ -33,7 +33,7 @@ func TestFeatureBuildVersionAddsPlatform(t *testing.T) {
 
 func TestFeatureReleaseVersion(t *testing.T) {
 	buildInfo := func(version string) *debug.BuildInfo {
-		return &debug.BuildInfo{Main: debug.Module{Path: "github.com/OpenRAE/go-rae-gremlins", Version: version}}
+		return &debug.BuildInfo{Main: debug.Module{Path: "github.com/OpenRAE/changeling", Version: version}}
 	}
 	testCases := []struct {
 		info   *debug.BuildInfo

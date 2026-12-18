@@ -1,7 +1,7 @@
 # Architecture decision records
 
-This directory holds the architecture decision records (ADRs) of go-rae-gremlins.
-This index lists the ADRs of both ADR directories and their status on 2026-11-27.
+This directory holds the architecture decision records (ADRs) of Changeling.
+This index lists the ADRs of both ADR directories and their status on 2026-12-18.
 Each ADR keeps its original status line and rationale.
 A current-context note in an ADR records later changes to its facts.
 
@@ -9,8 +9,8 @@ A current-context note in an ADR records later changes to its facts.
 
 | ADR | Decision | Status |
 | --- | --- | --- |
-| [0001](0001-module-path.md) | Use the module path of the fork | Accepted. The change for #64 merged. |
-| [0002](0002-binary-name-and-versions.md) | Keep the binary name and use semantic versions from release-please | Accepted. The change for #64 merged. |
+| [0001](0001-module-path.md) | Use the module path of the fork | Replaced by 0016. |
+| [0002](0002-binary-name-and-versions.md) | Keep the binary name and use semantic versions from release-please | Accepted. The change for #64 merged. 0016 replaces the binary name and the documentation site decisions. |
 | [0003](0003-upstream-changes.md) | Take upstream changes by cherry-pick | Accepted. The change for #64 merged. |
 | [0004](0004-architecture-model-checks.md) | One architecture model for repository checks and design review | Accepted. The change for #76 merged. |
 | [0005](0005-static-lint-parser.md) | Keep the lint declaration parser independent of application code | Accepted. The change for #77 merged. |
@@ -25,6 +25,7 @@ A current-context note in an ADR records later changes to its facts.
 | [0013](0013-mutant-schemata.md) | Build the test binaries once with mutant schemata | Accepted when #241 merges. |
 | [0014](0014-html-report.md) | Write an HTML report with the mutation-testing-elements viewer | Accepted when #10 merges. |
 | [0015](0015-versioned-json-report.md) | Offer an opt-in versioned JSON report with persistent mutant IDs | Accepted when #266 merges. |
+| [0016](0016-rename-to-changeling.md) | Rename the fork to Changeling | Accepted when #313 merges. |
 
 Two ADRs use the number 0009.
 Identify each of them by its title and file name.

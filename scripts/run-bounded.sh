@@ -33,7 +33,7 @@
 set -euo pipefail
 
 # OOM_EXIT is the explicit resource-exhaustion exit code of this supervisor.
-# It is separate from the Gremlins exit-code contract. The script reports it only
+# It is separate from the Changeling exit-code contract. The script reports it only
 # from the trusted systemd Result, never by inferring an OOM from a signal.
 readonly OOM_EXIT=137
 
@@ -125,7 +125,7 @@ if [[ "${#budget_number}" -gt 18 ]] || [[ "$budget_number" -ge "$host_limit" ]];
 fi
 
 if [[ -n "$slice" ]] && ! [[ "$slice" =~ ^[a-zA-Z0-9][a-zA-Z0-9-]*\.slice$ ]]; then
-	fail "invalid --slice '$slice'; use a systemd slice name such as gremlins.slice"
+	fail "invalid --slice '$slice'; use a systemd slice name such as changeling.slice"
 fi
 
 command -v systemd-run >/dev/null 2>&1 || fail "systemd-run not found; a Linux systemd manager is required"
@@ -173,7 +173,7 @@ verify_controller() {
 
 verify_controller || fail "the memory controller did not apply a finite limit and a zero swap limit; enforcement is not available"
 
-unit="gremlins-bounded-$$-${RANDOM}.service"
+unit="changeling-bounded-$$-${RANDOM}.service"
 # The supervisor owns an isolated temporary root. A group-wide OOM kill bypasses
 # the workload's own cleanup defers, so the supervisor removes this root itself.
 work_root="$(mktemp -d "${TMPDIR:-/tmp}/run-bounded-XXXXXX")"
@@ -207,7 +207,7 @@ trap on_signal INT TERM
 # Build the workload with a clean environment. A per-user service inherits the
 # manager environment, so env -i clears it and sets only the caller's allowlisted
 # values. This keeps the workload behaviorally transparent to the operator's
-# Gremlins and non-secret Go settings while isolating it from the manager
+# Changeling and non-secret Go settings while isolating it from the manager
 # environment. A value that carries URL credentials is skipped, and the manager
 # bus address is not forwarded.
 env_bin="$(command -v env)" || fail "env not found; it is required to build a clean workload environment"
@@ -219,9 +219,9 @@ forward_allowlist=(
 	CGO_ENABLED CC CXX CGO_CFLAGS CGO_CPPFLAGS CGO_CXXFLAGS CGO_LDFLAGS
 )
 workload=("$env_bin" -i)
-# Forward the explicit allowlist and every GREMLINS_* configuration variable, so
-# a bounded run honors the same settings as a direct Gremlins command.
-for name in "${forward_allowlist[@]}" ${!GREMLINS_@}; do
+# Forward the explicit allowlist and every CHANGELING_* configuration variable, so
+# a bounded run honors the same settings as a direct Changeling command.
+for name in "${forward_allowlist[@]}" ${!CHANGELING_@}; do
 	[[ -n "${!name+x}" ]] || continue
 	# Reject any URL userinfo, with or without a password, so a token or a
 	# credential never becomes a process argument on the systemd-run command line.
@@ -233,8 +233,8 @@ for name in "${forward_allowlist[@]}" ${!GREMLINS_@}; do
 done
 # Point the workload's temporary files at the supervisor-owned root. Set only
 # TMPDIR: the go command derives its own temporary directory from TMPDIR, and
-# Gremlins sets a per-mutant GOTMPDIR itself, so the supervisor must not clobber
-# GOTMPDIR or a Gremlins self-test that asserts it would fail.
+# Changeling sets a per-mutant GOTMPDIR itself, so the supervisor must not clobber
+# GOTMPDIR or a Changeling self-test that asserts it would fail.
 workload+=("TMPDIR=$work_root")
 workload+=("${cmd[@]}")
 

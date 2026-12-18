@@ -30,21 +30,26 @@ func TestFeatureChoosePrefix(t *testing.T) {
 		srcs []string
 		want string
 	}{
-		"default_free":     {srcs: []string{"package p\nfunc f() { x := 1; _ = x }\n"}, want: prefixBase},
-		"prefix_taken":     {srcs: []string{"package p\nvar _gremlinsX = 1\n"}, want: secondPrefix},
-		"local_taken":      {srcs: []string{"package p\nfunc f() { _gremlins := 1; _ = _gremlins }\n"}, want: secondPrefix},
-		"digits_continue":  {srcs: []string{"package p\nvar _gremlins23x = 1\n"}, want: "_gremlins3"},
-		"base_only_digits": {srcs: []string{"package p\nvar _gremlins1 = 1\n"}, want: secondPrefix},
-		"leading_zero":     {srcs: []string{"package p\nvar _gremlins02 = 1\n"}, want: secondPrefix},
-		"other_prefix":     {srcs: []string{"package p\nvar x_gremlins, _gremlin = 1, 2\n"}, want: prefixBase},
+		"default_free": {srcs: []string{"package p\nfunc f() { x := 1; _ = x }\n"}, want: prefixBase},
+		"prefix_taken": {srcs: []string{"package p\nvar _changelingX = 1\n"}, want: secondPrefix},
+		"local_taken": {srcs: []string{
+			"package p\nfunc f() { _changeling := 1; _ = _changeling }\n",
+		}, want: secondPrefix},
+		"digits_continue":  {srcs: []string{"package p\nvar _changeling23x = 1\n"}, want: "_changeling3"},
+		"base_only_digits": {srcs: []string{"package p\nvar _changeling1 = 1\n"}, want: secondPrefix},
+		"leading_zero":     {srcs: []string{"package p\nvar _changeling02 = 1\n"}, want: secondPrefix},
+		"other_prefix":     {srcs: []string{"package p\nvar x_changeling, _changelin = 1, 2\n"}, want: prefixBase},
 		"empty_files":      {srcs: nil, want: prefixBase},
 		"multi_file": {srcs: []string{
-			"package p\nvar _gremlinsA = 1\n",
-			"package p\nvar _gremlins2B = 1\n",
-			"package p\nvar _gremlins3C = 1\n",
-		}, want: "_gremlins4"},
-		"taken_in_later_file": {srcs: []string{"package p\nvar a = 1\n", "package p\nvar _gremlins = 1\n"}, want: secondPrefix},
-		"two_taken":           {srcs: []string{"package p\nvar _gremlinsA, _gremlins2B = 1, 2\n"}, want: "_gremlins3"},
+			"package p\nvar _changelingA = 1\n",
+			"package p\nvar _changeling2B = 1\n",
+			"package p\nvar _changeling3C = 1\n",
+		}, want: "_changeling4"},
+		"taken_in_later_file": {srcs: []string{
+			"package p\nvar a = 1\n",
+			"package p\nvar _changeling = 1\n",
+		}, want: secondPrefix},
+		"two_taken": {srcs: []string{"package p\nvar _changelingA, _changeling2B = 1, 2\n"}, want: "_changeling3"},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {

@@ -24,7 +24,7 @@ import (
 	"regexp/syntax"
 	"slices"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
+	"github.com/OpenRAE/changeling/internal/configuration"
 )
 
 // ErrInvalidTarget reports an invalid include-files or include-functions expression.

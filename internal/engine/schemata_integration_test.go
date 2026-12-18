@@ -33,14 +33,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
-	"github.com/OpenRAE/go-rae-gremlins/internal/coverage"
-	"github.com/OpenRAE/go-rae-gremlins/internal/engine"
-	"github.com/OpenRAE/go-rae-gremlins/internal/engine/workdir"
-	"github.com/OpenRAE/go-rae-gremlins/internal/gomodule"
-	"github.com/OpenRAE/go-rae-gremlins/internal/log"
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
-	"github.com/OpenRAE/go-rae-gremlins/internal/typeinfo"
+	"github.com/OpenRAE/changeling/internal/configuration"
+	"github.com/OpenRAE/changeling/internal/coverage"
+	"github.com/OpenRAE/changeling/internal/engine"
+	"github.com/OpenRAE/changeling/internal/engine/workdir"
+	"github.com/OpenRAE/changeling/internal/gomodule"
+	"github.com/OpenRAE/changeling/internal/log"
+	"github.com/OpenRAE/changeling/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/typeinfo"
 )
 
 // schemataRun is the outcome of one engine run over a fixture module: the
@@ -70,9 +70,13 @@ func runFixtureModule(t *testing.T, root, name string, extra map[string]any) sch
 // engine run with the mutants that the run reported.
 func runFixtureModuleErr(t *testing.T, root, name string, extra map[string]any) (schemataRun, error) {
 	t.Helper()
-	// A generous margin: the adaptive timeout of a loaded machine must not
-	// stop a passing run, on either path, or the statuses differ for it.
-	settings := map[string]any{configuration.UnleashTimeoutSafetyMarginKey: 10}
+	// Generous timeouts: a loaded machine must not stop a run that ends, on
+	// either path, or the statuses differ for it. The coefficient sets the
+	// fallback timeout, which also caps the adaptive timeout of the margin.
+	settings := map[string]any{
+		configuration.UnleashTimeoutCoefficientKey:  20,
+		configuration.UnleashTimeoutSafetyMarginKey: 10,
+	}
 	maps.Copy(settings, extra)
 	viperSet(settings)
 	defer viperReset()

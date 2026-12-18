@@ -30,9 +30,9 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/coverage"
-	"github.com/OpenRAE/go-rae-gremlins/internal/gomodule"
-	"github.com/OpenRAE/go-rae-gremlins/internal/log"
+	"github.com/OpenRAE/changeling/internal/coverage"
+	"github.com/OpenRAE/changeling/internal/gomodule"
+	"github.com/OpenRAE/changeling/internal/log"
 )
 
 // cacheHarness runs the map builder repeatedly against one cache directory,
@@ -268,7 +268,7 @@ func TestFeatureMapCacheRemapsWhenATestInputChanges(t *testing.T) {
 		"a read environment variable changes": {
 			change: func(t *testing.T, _ *cacheHarness) {
 				t.Helper()
-				t.Setenv("GREMLINS_TEST_INPUT", "changed")
+				t.Setenv("CHANGELING_TEST_INPUT", "changed")
 			},
 			want: allTests(),
 		},
@@ -280,12 +280,12 @@ func TestFeatureMapCacheRemapsWhenATestInputChanges(t *testing.T) {
 
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
-			t.Setenv("GREMLINS_TEST_INPUT", "original")
+			t.Setenv("CHANGELING_TEST_INPUT", "original")
 			h := newCacheHarness(t)
 			writeFixture(t, filepath.Join(h.pkgRoot, "vm", "testdata", "input.txt"), "original")
 			// The fake binaries run in their package directories: the root
 			// package reads ../vm/testdata/input.txt after a chdir.
-			h.testLog = "getenv GREMLINS_TEST_INPUT;chdir ..;open vm/testdata/input.txt;stat vm/testdata"
+			h.testLog = "getenv CHANGELING_TEST_INPUT;chdir ..;open vm/testdata/input.txt;stat vm/testdata"
 			h.build("TestFeatureTestMapHelperProcess", "")
 
 			tc.change(t, h)

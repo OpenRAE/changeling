@@ -27,7 +27,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/schemata"
+	"github.com/OpenRAE/changeling/internal/schemata"
 )
 
 // TestFeatureDupBehave is TestFeatureFormsBehave for the sites placed by duplicating the

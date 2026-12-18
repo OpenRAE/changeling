@@ -2,6 +2,8 @@
 
 Status: Accepted when #64 merges.
 
+> Current context: [ADR 0016](0016-rename-to-changeling.md) replaces this decision.
+
 ## Context
 
 The module path was `github.com/go-gremlins/gremlins`. Go installs and pins a module by its path. With the upstream path,

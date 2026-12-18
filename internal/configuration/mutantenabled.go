@@ -17,7 +17,7 @@
 package configuration
 
 import (
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/mutator"
 )
 
 var mutationEnabled = map[mutator.Type]bool{

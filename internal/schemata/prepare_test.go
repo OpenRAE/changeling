@@ -33,7 +33,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/schemata"
+	"github.com/OpenRAE/changeling/internal/schemata"
 )
 
 const prepareMod = "example.com/prepare"
@@ -129,12 +129,12 @@ func buildConfig(mod fixtureModule, workDir string) schemata.BuildConfig {
 	return cfgFor(mod.root, workDir, "", 2*time.Minute)
 }
 
-// realNullRun runs bin in pkgDir without GREMLINS_MUTANT, and fails with its
+// realNullRun runs bin in pkgDir without CHANGELING_MUTANT, and fails with its
 // output.
 func realNullRun(bin, pkgDir string) error {
 	cmd := exec.CommandContext(context.Background(), bin, "-test.count=1")
 	cmd.Dir = pkgDir
-	cmd.Env = slices.DeleteFunc(os.Environ(), func(kv string) bool { return strings.HasPrefix(kv, "GREMLINS_MUTANT=") })
+	cmd.Env = slices.DeleteFunc(os.Environ(), func(kv string) bool { return strings.HasPrefix(kv, "CHANGELING_MUTANT=") })
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return errors.Join(err, errors.New(string(out)))

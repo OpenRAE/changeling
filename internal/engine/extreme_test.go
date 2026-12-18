@@ -26,11 +26,11 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
-	"github.com/OpenRAE/go-rae-gremlins/internal/coverage"
-	"github.com/OpenRAE/go-rae-gremlins/internal/diff"
-	"github.com/OpenRAE/go-rae-gremlins/internal/engine"
-	"github.com/OpenRAE/go-rae-gremlins/internal/gomodule"
+	"github.com/OpenRAE/changeling/internal/configuration"
+	"github.com/OpenRAE/changeling/internal/coverage"
+	"github.com/OpenRAE/changeling/internal/diff"
+	"github.com/OpenRAE/changeling/internal/engine"
+	"github.com/OpenRAE/changeling/internal/gomodule"
 )
 
 // extremeFile is the file name of extremeEngineSource.
@@ -48,12 +48,12 @@ func uncovered(a int) int {
 	return a + 1
 }
 
-//gremlins:ignore EXTREME_ZERO
+//changeling:ignore EXTREME_ZERO
 func ignored(a int) int {
 	return a - 1
 }
 
-//gremlins:equivalent EXTREME_CONSTANT the caller ignores the result
+//changeling:equivalent EXTREME_CONSTANT the caller ignores the result
 func annotated() int {
 	x := 1
 	return x

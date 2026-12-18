@@ -21,7 +21,7 @@ import (
 	"go/token"
 	"slices"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/typeinfo"
+	"github.com/OpenRAE/changeling/internal/typeinfo"
 )
 
 // NodeToken is the reference to the actualToken that will be mutated during
@@ -61,7 +61,7 @@ type fileScope struct {
 }
 
 // NewTokenNode checks if the ast.Node implementation is supported by
-// Gremlins and gets its Tok/Op and relative position.
+// Changeling and gets its Tok/Op and relative position.
 // It returns false as second parameter if the implementation is not
 // supported.
 func NewTokenNode(n ast.Node) (*NodeToken, bool) {

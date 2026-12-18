@@ -29,8 +29,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
-	"github.com/OpenRAE/go-rae-gremlins/internal/engine"
+	"github.com/OpenRAE/changeling/internal/configuration"
+	"github.com/OpenRAE/changeling/internal/engine"
 )
 
 func TestFeatureUnleashRegistersTargetFlags(t *testing.T) {
@@ -74,7 +74,7 @@ func TestFeatureUnleashRejectsInvalidTargetsBeforeCoverage(t *testing.T) {
 			wantKey: configuration.UnleashIncludeFilesKey,
 		},
 		"malformed include-functions environment": {
-			env:     map[string]string{"GREMLINS_UNLEASH_INCLUDE_FUNCTIONS": "("},
+			env:     map[string]string{"CHANGELING_UNLEASH_INCLUDE_FUNCTIONS": "("},
 			wantKey: configuration.UnleashIncludeFunctionsKey,
 		},
 		"empty include-files item in YAML": {
@@ -116,10 +116,10 @@ func writeInvalidTargetModule(t *testing.T, config string) (string, string) {
 		marker,
 	)
 	files := map[string]string{
-		goModFile:        "module example.com/invalidtargets\n\ngo 1.25\n",
-		"p.go":           "package p\n\nfunc F(a int) int { return a + 1 }\n",
-		"p_test.go":      testSrc,
-		".gremlins.yaml": config,
+		goModFile:          "module example.com/invalidtargets\n\ngo 1.25\n",
+		"p.go":             "package p\n\nfunc F(a int) int { return a + 1 }\n",
+		"p_test.go":        testSrc,
+		".changeling.yaml": config,
 	}
 	for fName, content := range files {
 		if err := os.WriteFile(filepath.Join(modDir, fName), []byte(content), 0o600); err != nil {
@@ -171,7 +171,7 @@ func TestFeatureUnleashFiltersTargetsEndToEnd(t *testing.T) {
 	}
 
 	callerDir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(callerDir, ".gremlins.yaml"), nil, 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(callerDir, ".changeling.yaml"), nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	t.Chdir(callerDir)

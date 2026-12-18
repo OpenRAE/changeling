@@ -22,8 +22,8 @@ import (
 	"path"
 	"strings"
 
-	"github.com/OpenRAE/go-rae-gremlins/internal/coverage"
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/coverage"
+	"github.com/OpenRAE/changeling/internal/mutator"
 )
 
 // maxRunPattern is the longest -run pattern of a test run. A longer pattern

@@ -14,7 +14,7 @@
  *    limitations under the License.
  */
 
-// Gremlins is a mutation testing tool for Go.
+// Changeling is a mutation testing tool for Go.
 package main
 
 import (
@@ -30,9 +30,9 @@ import (
 
 	"github.com/fatih/color"
 
-	"github.com/OpenRAE/go-rae-gremlins/cmd"
-	"github.com/OpenRAE/go-rae-gremlins/internal/execution"
-	"github.com/OpenRAE/go-rae-gremlins/internal/log"
+	"github.com/OpenRAE/changeling/cmd"
+	"github.com/OpenRAE/changeling/internal/execution"
+	"github.com/OpenRAE/changeling/internal/log"
 )
 
 const devVersion = "dev"

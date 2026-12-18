@@ -22,9 +22,9 @@ import (
 )
 
 const (
-	envOutput          = "GREMLINS_UNLEASH_OUTPUT"
-	envOutputFormat    = "GREMLINS_UNLEASH_OUTPUT_FORMAT"
-	envOutputEditText  = "GREMLINS_UNLEASH_OUTPUT_EDIT_TEXT"
+	envOutput          = "CHANGELING_UNLEASH_OUTPUT"
+	envOutputFormat    = "CHANGELING_UNLEASH_OUTPUT_FORMAT"
+	envOutputEditText  = "CHANGELING_UNLEASH_OUTPUT_EDIT_TEXT"
 	testOutFile        = "out.json"
 	flagOutputFile     = "--output=" + testOutFile
 	flagOutputEditText = "--output-edit-text"

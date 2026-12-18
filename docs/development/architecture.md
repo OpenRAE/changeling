@@ -2,7 +2,7 @@
 
 The versioned model in `.architecture/model.json` owns package boundaries and contract ownership.
 The checker compiles its rules in memory. It creates no generated files.
-The checker is development tooling. The Gremlins binary does not import it.
+The checker is development tooling. The Changeling binary does not import it.
 ADR 0004 records the decision and its limits.
 
 CI also checks the module with [go-archcheck](#go-archcheck-model-and-design-records).
@@ -144,7 +144,7 @@ A change to only the names, descriptions, technologies, reasons, or fix messages
 | Hidden check failure at CI boundary | Architecture job runs for every event. PR Gate requires success. | Review workflow dependencies and run hosted checks. |
 | Misleading diagnostics at log boundary | Quote input-derived fields. Do not print source or subprocess output. | Escaped-output tests. |
 
-The checker reads explicit inputs. It does not load Gremlins configuration or environment overrides.
+The checker reads explicit inputs. It does not load Changeling configuration or environment overrides.
 Logger initialization does not call configuration initialization.
 Maintainer review remains necessary because a PR can change its own model, checker, and workflow.
 No baseline rule protects against an arbitrary rewrite of those controls.

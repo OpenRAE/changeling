@@ -27,19 +27,19 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	"github.com/OpenRAE/go-rae-gremlins/cmd/internal/flags"
-	"github.com/OpenRAE/go-rae-gremlins/internal/configuration"
-	"github.com/OpenRAE/go-rae-gremlins/internal/coverage"
-	"github.com/OpenRAE/go-rae-gremlins/internal/deps"
-	"github.com/OpenRAE/go-rae-gremlins/internal/diff"
-	"github.com/OpenRAE/go-rae-gremlins/internal/engine"
-	"github.com/OpenRAE/go-rae-gremlins/internal/engine/workdir"
-	"github.com/OpenRAE/go-rae-gremlins/internal/exclusion"
-	"github.com/OpenRAE/go-rae-gremlins/internal/gomodule"
-	"github.com/OpenRAE/go-rae-gremlins/internal/log"
-	"github.com/OpenRAE/go-rae-gremlins/internal/mutator"
-	"github.com/OpenRAE/go-rae-gremlins/internal/report"
-	"github.com/OpenRAE/go-rae-gremlins/internal/typeinfo"
+	"github.com/OpenRAE/changeling/cmd/internal/flags"
+	"github.com/OpenRAE/changeling/internal/configuration"
+	"github.com/OpenRAE/changeling/internal/coverage"
+	"github.com/OpenRAE/changeling/internal/deps"
+	"github.com/OpenRAE/changeling/internal/diff"
+	"github.com/OpenRAE/changeling/internal/engine"
+	"github.com/OpenRAE/changeling/internal/engine/workdir"
+	"github.com/OpenRAE/changeling/internal/exclusion"
+	"github.com/OpenRAE/changeling/internal/gomodule"
+	"github.com/OpenRAE/changeling/internal/log"
+	"github.com/OpenRAE/changeling/internal/mutator"
+	"github.com/OpenRAE/changeling/internal/report"
+	"github.com/OpenRAE/changeling/internal/typeinfo"
 )
 
 type unleashCmd struct {
@@ -91,7 +91,7 @@ func newUnleashCmd(ctx context.Context) (*unleashCmd, error) {
 		Use:     fmt.Sprintf("%s [path]", commandName),
 		Aliases: []string{"run", "r"},
 		Args:    cobra.MaximumNArgs(1),
-		Short:   "Unleash the gremlins",
+		Short:   "Run a mutation test of a Go module",
 		Long:    longExplainer(),
 		RunE:    runUnleash(ctx),
 	}
@@ -105,9 +105,8 @@ func newUnleashCmd(ctx context.Context) (*unleashCmd, error) {
 
 func longExplainer() string {
 	return heredoc.Doc(`
-		Unleashes the gremlins and performs mutation testing on a Go module. It works by
-		first gathering the coverage of the test suite and then analysing the source
-		code to look for supported mutants.
+		Runs a mutation test of a Go module. It first gathers the coverage of the test
+		suite, and then analyses the source code to find the supported mutants.
 
 		Unleash only tests covered mutants, since it doesn't make sense to test mutants
 		that no test case is able to catch.
@@ -116,7 +115,7 @@ func longExplainer() string {
 		but it does not run the tests of each mutant. The coverage run still runs the
 		tests.
 
-		Thresholds are configurable quality gates that make gremlins exit with an error
+		Thresholds are configurable quality gates that make changeling exit with an error
 		if those values are not met. Efficacy is the percent of KILLED mutants over
 		the total KILLED and LIVED mutants. Mutant coverage is the percent of KILLED
 		and LIVED mutants over the total KILLED, LIVED, and NOT COVERED mutants.
@@ -236,7 +235,7 @@ func newWorkDir() (string, error) {
 		return "", err
 	}
 
-	return os.MkdirTemp(tmp, "gremlins-")
+	return os.MkdirTemp(tmp, "changeling-")
 }
 
 // checkWorkDir returns an error when workDir is inside the module root. The
@@ -501,7 +500,7 @@ func unleashFlags() []*flags.Flag {
 		},
 		{
 			Name: paramIntegrationMode, CfgKey: configuration.UnleashIntegrationMode, Shorthand: "i", DefaultV: false,
-			Usage: "makes Gremlins run the complete test suite for each mutation",
+			Usage: "makes Changeling run the complete test suite for each mutation",
 		},
 		{
 			Name: paramSchemata, CfgKey: configuration.UnleashSchemataKey, DefaultV: false,
@@ -517,7 +516,7 @@ func unleashFlags() []*flags.Flag {
 		},
 		{
 			Name: paramExcludeFiles, CfgKey: configuration.UnleashExcludeFiles, Shorthand: "E", DefaultV: []string(nil),
-			Usage: "exclude files from Gremlins run by filepath regexp",
+			Usage: "exclude files from Changeling run by filepath regexp",
 		},
 		{
 			Name: paramIncludeFiles, CfgKey: configuration.UnleashIncludeFilesKey, DefaultV: []string(nil),

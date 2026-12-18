@@ -22,8 +22,8 @@ import (
 )
 
 const (
-	envCoverageProfile  = "GREMLINS_UNLEASH_COVERAGE_PROFILE"
-	envCoverageElapsed  = "GREMLINS_UNLEASH_COVERAGE_ELAPSED"
+	envCoverageProfile  = "CHANGELING_UNLEASH_COVERAGE_PROFILE"
+	envCoverageElapsed  = "CHANGELING_UNLEASH_COVERAGE_ELAPSED"
 	flagCoverageProfile = "--coverage-profile=cover.out"
 	flagCoverageElapsed = "--coverage-elapsed=2m"
 )
