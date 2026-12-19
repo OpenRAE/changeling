@@ -12,7 +12,7 @@ The design separates three questions.
 
 ## Follow one survivor
 
-Consider the [parity module](../../internal/engine/testdata/parity/go.mod) at `7ca7b3b`.
+Consider the [parity module](../../internal/engine/testdata/parity/go.mod) at `3d32938`.
 The developer asks for a stronger test of multiplication in [Scale](../../internal/engine/testdata/parity/calc/calc.go).
 The agent first checks the checkout and reviews the active [configuration](../docs/usage/configuration.md).
 It checks the scan root, module, tags, mutation types, exclusions, test scope and limits against the request.
@@ -158,7 +158,7 @@ Do not transmit artifacts to a new service.
 
 ## Integrate planned capabilities
 
-These proposals are absent from the reference revision.
+The reference revision does not implement these capabilities.
 Adopt each through its own public contract when available.
 
 | Need | Integration and limit |
@@ -170,6 +170,11 @@ Adopt each through its own public contract when available.
 | Monitor long runs | [JSON lines](https://github.com/OpenRAE/changeling/issues/273) can show progress. Partial events cannot establish completion or replace the final report and exit. |
 | Check broader claims | [Completion and origin](https://github.com/OpenRAE/changeling/issues/329) and [revision evidence](https://github.com/OpenRAE/changeling/issues/331) support [comparison](https://github.com/OpenRAE/changeling/issues/300). A sample or reused result cannot confirm fresh execution. |
 | Enforce evidence limits | [Inconclusive result limits](https://github.com/OpenRAE/changeling/issues/267) can complement score thresholds. The caller already checks each requested outcome. |
+
+A reviewer can use [requirement examples](requirement-evidence.md) to choose a violation and [domain operators](domain-operators.md) to interpret an edit.
+[Sampling](mutant-selection.md) can omit the target entirely.
+Check [run completion](large-scale-execution.md) before [comparing revisions](test-effectiveness.md).
+Keep a focused replay separate from those full assessments.
 
 For example, the proposed `changeling replay <id> --output <path>` reads the current checkout and writes diagnostic JSON.
 Use the ID as a validated argument and supply the destination independently.
@@ -194,6 +199,6 @@ Neither depends on a progress stream, static plan or comparison service.
 Each delivery issue owns its detailed design, user guidance and checks.
 
 The [architecture input](../../.architecture/designs/321.json) projects command tests without a public contract or structural model change.
-At `7ca7b3b6fd57586745d242379d4a3df726450ffa`, `make architecture-design` passed ARCH001 through ARCH004.
+At `3d32938833183189a437033f1967c2cb27ff32a9`, `make architecture-design` passed ARCH001 through ARCH004.
 The model SHA-256 was `1f8728c06ad5cbf4f3a3363814c2e93b7e645a953d8a077bc442645005d427fb`.
 Repeat the [architecture checks](architecture.md) for each delivery change.
