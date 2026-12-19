@@ -7,6 +7,9 @@ A current-context note in an ADR records later changes to its facts.
 
 ## docs/adr
 
+[ADR 0020](0020-large-scale-execution.md) records how Changeling verifies the work before it assesses a mutation run.
+It takes effect when #318 merges.
+
 | ADR | Decision | Status |
 | --- | --- | --- |
 | [0001](0001-module-path.md) | Use the module path of the fork | Replaced by 0016. |
