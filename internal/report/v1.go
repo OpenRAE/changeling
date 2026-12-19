@@ -272,15 +272,16 @@ func (r *reportStatus) decideAssessment() assessmentDecision {
 	}
 	var primary *execution.ExitError
 	state, reason := assessmentPassed, reasonNoThresholds
-	if et > 0 || ct > 0 {
-		reason = reasonThresholdsMet
-	}
-	if et > 0 && eff < et {
+	switch {
+	case et > 0 && eff < et:
 		primary = execution.NewExitErr(execution.EfficacyThreshold)
 		state, reason = assessmentFailed, reasonEfficacyBelowThreshold
-	} else if ct > 0 && cov < ct {
+	case ct > 0 && cov < ct:
 		primary = execution.NewExitErr(execution.MutantCoverageThreshold)
 		state, reason = assessmentFailed, reasonCoverageBelowThreshold
+	case et > 0 || ct > 0:
+		reason = reasonThresholdsMet
+	default:
 	}
 
 	return assessmentDecision{

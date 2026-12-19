@@ -205,7 +205,8 @@ func TestFeatureResultLimits(t *testing.T) {
 			},
 			wantExit: 12,
 			wantSubstr: []string{
-				"max-timeouts exceeded: 2 > 0; max-memory-errors exceeded: 3 > 0; max-not-viable exceeded: 4 > 0; min-assessed not met: 2 < 5",
+				"max-timeouts exceeded: 2 > 0; max-memory-errors exceeded: 3 > 0; " +
+					"max-not-viable exceeded: 4 > 0; min-assessed not met: 2 < 5",
 			},
 		},
 		{

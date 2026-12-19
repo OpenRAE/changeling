@@ -547,16 +547,22 @@ func unleashLimitFlags() []*flags.Flag {
 			Usage: "threshold for mutant-coverage percent",
 		},
 		{
-			Name: paramMaxTimeouts, CfgKey: configuration.UnleashThresholdMaxTimeoutsKey, DefaultV: configuration.MaxLimitDisabled,
-			Usage: "maximum number of TIMED OUT mutants (-1 disables; 0 allows none)",
+			Name:     paramMaxTimeouts,
+			CfgKey:   configuration.UnleashThresholdMaxTimeoutsKey,
+			DefaultV: configuration.MaxLimitDisabled,
+			Usage:    "maximum number of TIMED OUT mutants (-1 disables; 0 allows none)",
 		},
 		{
-			Name: paramMaxMemoryErrors, CfgKey: configuration.UnleashThresholdMaxMemoryErrorsKey, DefaultV: configuration.MaxLimitDisabled,
-			Usage: "maximum number of MEMORY ERROR mutants (-1 disables; 0 allows none)",
+			Name:     paramMaxMemoryErrors,
+			CfgKey:   configuration.UnleashThresholdMaxMemoryErrorsKey,
+			DefaultV: configuration.MaxLimitDisabled,
+			Usage:    "maximum number of MEMORY ERROR mutants (-1 disables; 0 allows none)",
 		},
 		{
-			Name: paramMaxNotViable, CfgKey: configuration.UnleashThresholdMaxNotViableKey, DefaultV: configuration.MaxLimitDisabled,
-			Usage: "maximum number of NOT VIABLE mutants (-1 disables; 0 allows none)",
+			Name:     paramMaxNotViable,
+			CfgKey:   configuration.UnleashThresholdMaxNotViableKey,
+			DefaultV: configuration.MaxLimitDisabled,
+			Usage:    "maximum number of NOT VIABLE mutants (-1 disables; 0 allows none)",
 		},
 		{
 			Name: paramMinAssessed, CfgKey: configuration.UnleashThresholdMinAssessedKey, DefaultV: 0,

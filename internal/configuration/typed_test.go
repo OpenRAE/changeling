@@ -719,7 +719,9 @@ func TestFeatureParseDuration(t *testing.T) {
 
 func TestFeatureValidateResultLimitsEdgeCases(t *testing.T) {
 	t.Run("accepts -1 disabled and explicit 0", func(t *testing.T) {
-		initIsolated(t, writeConfig(t, "unleash:\n  threshold:\n    max-timeouts: 0\n    max-memory-errors: -1\n    max-not-viable: 0\n    min-assessed: 0\n"))
+		cfg := "unleash:\n  threshold:\n    max-timeouts: 0\n" +
+			"    max-memory-errors: -1\n    max-not-viable: 0\n    min-assessed: 0\n"
+		initIsolated(t, writeConfig(t, cfg))
 		bindFlags(t, nil)
 
 		if err := Validate(); err != nil {
@@ -765,9 +767,12 @@ func TestFeatureValidateResultLimitsEdgeCases(t *testing.T) {
 			t.Errorf("GetIntOr(max-timeouts) = %d, want 0", got)
 		}
 	})
+}
+
+func TestFeatureValidateResultLimitsRawBoundaries(t *testing.T) {
+	limit := math.Ldexp(1, strconv.IntSize-1)
 
 	t.Run("rejects overflow and non-finite raw values", func(t *testing.T) {
-		limit := math.Ldexp(1, strconv.IntSize-1)
 		badValues := []struct {
 			name string
 			val  any
@@ -797,7 +802,6 @@ func TestFeatureValidateResultLimitsEdgeCases(t *testing.T) {
 	})
 
 	t.Run("accepts exact numeric boundary values", func(t *testing.T) {
-		limit := math.Ldexp(1, strconv.IntSize-1)
 		validValues := []struct {
 			name string
 			val  any
@@ -820,7 +824,6 @@ func TestFeatureValidateResultLimitsEdgeCases(t *testing.T) {
 	})
 
 	t.Run("min-assessed rejects float64 -limit", func(t *testing.T) {
-		limit := math.Ldexp(1, strconv.IntSize-1)
 		initIsolated(t, t.TempDir())
 		Set(UnleashThresholdMinAssessedKey, -limit)
 
