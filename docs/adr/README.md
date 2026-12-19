@@ -5,7 +5,13 @@ This index lists the ADRs of both ADR directories and their status on 2026-12-19
 Each ADR keeps its original status line and rationale.
 A current-context note in an ADR records later changes to its facts.
 
+[ADR 0021](0021-test-effectiveness.md) records the decision for comparisons of test effectiveness.
+It takes effect when #319 merges.
+
 ## docs/adr
+
+[ADR 0020](0020-large-scale-execution.md) records how Changeling verifies the work before it assesses a mutation run.
+It takes effect when #318 merges.
 
 | ADR | Decision | Status |
 | --- | --- | --- |
@@ -26,11 +32,19 @@ A current-context note in an ADR records later changes to its facts.
 | [0014](0014-html-report.md) | Write an HTML report with the mutation-testing-elements viewer | Accepted when #10 merges. |
 | [0015](0015-versioned-json-report.md) | Offer an opt-in versioned JSON report with persistent mutant IDs | Accepted when #266 merges. |
 | [0016](0016-rename-to-changeling.md) | Rename the fork to Changeling | Accepted when #313 merges. |
+| [0017](0017-mutant-selection.md) | Separate mutant samples from threshold decisions | Accepted when #315 merges. |
 | [0019](0019-mutation-diagnostics.md) | Identify the edit and report the evidence for each attempt | Accepted when #317 merges. |
+| [0023](0023-agent-workflows.md) | Use the CLI and independent runs for agent verification | Accepted when #321 merges. |
+
+[ADR 0022](0022-requirement-evidence.md) records how to link requirement examples to mutation reports.
+It takes effect when #320 merges.
 
 Two ADRs use the number 0009.
 Identify each of them by its title and file name.
 The numbers do not change, because other documents link to both files.
+
+[ADR 0018](0018-domain-operators.md) records the decision to keep domain operators in the Go registry.
+It takes effect when #316 merges.
 
 ## architecture/adrs
 

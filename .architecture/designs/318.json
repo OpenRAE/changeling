@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "issue": 318,
+  "summary": "Design only. Projected relationships cover phase measurements and parity fixtures, preparation limits, local test map controls and outcome reuse, resumption, and merging disjoint CI results. Keep orchestration in cmd, execution in the engine, bounded commands in process and one assessment in report. See docs/development/large-scale-execution.md and ADR 0020. Each delivery issue checks its own design. No runtime, policy or model change.",
+  "changes": [
+    {
+      "package": "cmd",
+      "imports": ["cmd/internal/flags", "internal/configuration", "internal/coverage", "internal/engine", "internal/report"]
+    },
+    {
+      "package": "internal/configuration",
+      "imports": ["internal/mutator"]
+    },
+    {
+      "package": "internal/coverage",
+      "imports": ["internal/configuration", "internal/process"]
+    },
+    {
+      "package": "internal/engine",
+      "imports": ["internal/coverage", "internal/engine/workerpool", "internal/engine/workdir", "internal/mutator", "internal/process", "internal/report", "internal/schemata"]
+    },
+    {
+      "package": "internal/process"
+    },
+    {
+      "package": "internal/schemata",
+      "imports": ["internal/process"]
+    },
+    {
+      "package": "internal/report",
+      "imports": ["internal/mutator", "internal/report/internal", "internal/execution", "internal/configuration"]
+    },
+    {
+      "package": "internal/report/internal"
+    }
+  ],
+  "contracts": [
+    "cli",
+    "cli_persistent",
+    "configuration",
+    "schema",
+    "report",
+    "exit_codes"
+  ],
+  "policies": [],
+  "trust_boundaries": "Static design review only. The proposed features use the existing local checkout, worker copies, private per-checkout caches and local report files. No service, transport, upload, credential, hosted cache or workflow permission is added. Only the operator supplies parts from the same trusted run. Validate part data, keep child execution bounded and protect local output destinations. Retain the existing CI and development boundaries.",
+  "trust_changes": {
+    "development_checks": {
+      "destinations": ["local", "existing-ci"],
+      "network": false,
+      "execute_source": false
+    },
+    "delivery_finalization": {
+      "destinations": ["existing-ci", "github-api", "ground-control-release", "npm-registry"],
+      "network": true,
+      "execute_source": false
+    },
+    "merge_queue_policy": {
+      "destinations": ["existing-ci", "github-api"],
+      "network": true,
+      "execute_source": false
+    },
+    "transport_verification": {
+      "destinations": ["existing-ci", "ground-control-release", "npm-registry"],
+      "network": true,
+      "execute_source": true
+    },
+    "documentation_site": {
+      "destinations": ["existing-ci", "github-pages"],
+      "network": true,
+      "execute_source": false
+    }
+  },
+  "conflicts": [],
+  "contract_changes": {
+    "cli": "compatible",
+    "cli_persistent": "compatible",
+    "configuration": "compatible",
+    "schema": "compatible",
+    "report": "compatible",
+    "exit_codes": "compatible"
+  }
+}
