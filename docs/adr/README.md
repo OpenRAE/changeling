@@ -34,6 +34,9 @@ It takes effect when #318 merges.
 | [0016](0016-rename-to-changeling.md) | Rename the fork to Changeling | Accepted when #313 merges. |
 | [0017](0017-mutant-selection.md) | Separate mutant samples from threshold decisions | Accepted when #315 merges. |
 
+[ADR 0022](0022-requirement-evidence.md) records how to link requirement examples to mutation reports.
+It takes effect when #320 merges.
+
 Two ADRs use the number 0009.
 Identify each of them by its title and file name.
 The numbers do not change, because other documents link to both files.

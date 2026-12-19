@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "issue": 320,
+  "summary": "Design only. Project a local requirements command that joins reviewed requirement examples to existing json-v1 artifacts by module and exact mutant ID. Keep execution, selection, scoring, existing formats and exit codes unchanged. See docs/development/requirement-evidence.md and ADR 0022. Delivery issues check their concrete designs separately.",
+  "changes": [
+    {
+      "package": "cmd",
+      "imports": [
+        "internal/report"
+      ]
+    },
+    {
+      "package": "internal/report",
+      "imports": [
+        "internal/mutator",
+        "internal/report/internal"
+      ]
+    },
+    {
+      "package": "internal/report/internal"
+    }
+  ],
+  "contracts": [
+    "cli_persistent",
+    "report",
+    "exit_codes"
+  ],
+  "contract_changes": {
+    "cli_persistent": "compatible",
+    "report": "compatible",
+    "exit_codes": "compatible"
+  },
+  "policies": [],
+  "trust_boundaries": "Static design review only. The proposed command reads two explicit local data files. It does not execute source, resolve references or follow paths from either file. Validate inputs, quote diagnostic fields, omit private prose and source from output, and protect input files and local output destinations. No network, permissions, workflow or model changes.",
+  "trust_changes": {
+    "development_checks": {
+      "destinations": [
+        "local",
+        "existing-ci"
+      ],
+      "network": false,
+      "execute_source": false
+    },
+    "delivery_finalization": {
+      "destinations": [
+        "existing-ci",
+        "github-api",
+        "ground-control-release",
+        "npm-registry"
+      ],
+      "network": true,
+      "execute_source": false
+    },
+    "merge_queue_policy": {
+      "destinations": [
+        "existing-ci",
+        "github-api"
+      ],
+      "network": true,
+      "execute_source": false
+    },
+    "transport_verification": {
+      "destinations": [
+        "existing-ci",
+        "ground-control-release",
+        "npm-registry"
+      ],
+      "network": true,
+      "execute_source": true
+    },
+    "documentation_site": {
+      "destinations": [
+        "existing-ci",
+        "github-pages"
+      ],
+      "network": true,
+      "execute_source": false
+    }
+  },
+  "conflicts": []
+}
