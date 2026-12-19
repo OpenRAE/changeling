@@ -17,8 +17,10 @@
 package configuration
 
 import (
+	"math"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -248,6 +250,10 @@ func bindFlags(t *testing.T, args []string) {
 	fs.String("coverage-peak-memory", "", "")
 	fs.Float64("threshold-efficacy", 0, "")
 	fs.Float64("threshold-mcover", 0, "")
+	fs.Int("max-timeouts", MaxLimitDisabled, "")
+	fs.Int("max-memory-errors", MaxLimitDisabled, "")
+	fs.Int("max-not-viable", MaxLimitDisabled, "")
+	fs.Int("min-assessed", 0, "")
 	fs.StringArray("exclude-files", nil, "")
 	fs.StringArray("include-files", nil, "")
 	fs.StringArray("include-functions", nil, "")
@@ -255,23 +261,27 @@ func bindFlags(t *testing.T, args []string) {
 		t.Fatalf("parse flags %v: %v", args, err)
 	}
 	bindings := map[string]string{
-		UnleashDryRunKey:              "dry-run",
-		UnleashWorkersKey:             "workers",
-		UnleashTestCPUKey:             "test-cpu",
-		UnleashTimeoutCoefficientKey:  "timeout-coefficient",
-		UnleashTimeoutSafetyMarginKey: "timeout-safety-margin",
-		UnleashTimeoutMinKey:          "timeout-min",
-		UnleashOutputKey:              "output",
-		UnleashOutputFormatKey:        "output-format",
-		UnleashOutputEditTextKey:      "output-edit-text",
-		UnleashCoverageProfileKey:     "coverage-profile",
-		UnleashCoverageElapsedKey:     "coverage-elapsed",
-		UnleashCoveragePeakMemoryKey:  "coverage-peak-memory",
-		UnleashThresholdEfficacyKey:   "threshold-efficacy",
-		UnleashThresholdMCoverageKey:  "threshold-mcover",
-		UnleashExcludeFiles:           "exclude-files",
-		UnleashIncludeFilesKey:        "include-files",
-		UnleashIncludeFunctionsKey:    "include-functions",
+		UnleashDryRunKey:                   "dry-run",
+		UnleashWorkersKey:                  "workers",
+		UnleashTestCPUKey:                  "test-cpu",
+		UnleashTimeoutCoefficientKey:       "timeout-coefficient",
+		UnleashTimeoutSafetyMarginKey:      "timeout-safety-margin",
+		UnleashTimeoutMinKey:               "timeout-min",
+		UnleashOutputKey:                   "output",
+		UnleashOutputFormatKey:             "output-format",
+		UnleashOutputEditTextKey:           "output-edit-text",
+		UnleashCoverageProfileKey:          "coverage-profile",
+		UnleashCoverageElapsedKey:          "coverage-elapsed",
+		UnleashCoveragePeakMemoryKey:       "coverage-peak-memory",
+		UnleashThresholdEfficacyKey:        "threshold-efficacy",
+		UnleashThresholdMCoverageKey:       "threshold-mcover",
+		UnleashThresholdMaxTimeoutsKey:     "max-timeouts",
+		UnleashThresholdMaxMemoryErrorsKey: "max-memory-errors",
+		UnleashThresholdMaxNotViableKey:    "max-not-viable",
+		UnleashThresholdMinAssessedKey:     "min-assessed",
+		UnleashExcludeFiles:                "exclude-files",
+		UnleashIncludeFilesKey:             "include-files",
+		UnleashIncludeFunctionsKey:         "include-functions",
 	}
 	for key, name := range bindings {
 		if err := viper.BindPFlag(key, fs.Lookup(name)); err != nil {
@@ -421,6 +431,51 @@ func TestFeatureValidateRejectsInvalidValues(t *testing.T) {
 			name:    "zero memory budget from file",
 			config:  "unleash:\n  memory-budget: 0\n",
 			wantKey: []string{UnleashMemoryBudgetKey},
+		},
+		{
+			name:    "max-timeouts below -1 from flag",
+			flags:   []string{"--max-timeouts=-2"},
+			wantKey: []string{UnleashThresholdMaxTimeoutsKey},
+		},
+		{
+			name:    "max-memory-errors below -1 from file",
+			config:  "unleash:\n  threshold:\n    max-memory-errors: -2\n",
+			wantKey: []string{UnleashThresholdMaxMemoryErrorsKey},
+		},
+		{
+			name:    "max-not-viable below -1 from env",
+			env:     map[string]string{"CHANGELING_UNLEASH_THRESHOLD_MAX_NOT_VIABLE": "-5"},
+			wantKey: []string{UnleashThresholdMaxNotViableKey},
+		},
+		{
+			name:    "min-assessed negative from flag",
+			flags:   []string{"--min-assessed=-1"},
+			wantKey: []string{UnleashThresholdMinAssessedKey},
+		},
+		{
+			name:    "max-timeouts fractional from file",
+			config:  "unleash:\n  threshold:\n    max-timeouts: 1.5\n",
+			wantKey: []string{UnleashThresholdMaxTimeoutsKey},
+		},
+		{
+			name:    "min-assessed non-integer from env",
+			env:     map[string]string{"CHANGELING_UNLEASH_THRESHOLD_MIN_ASSESSED": "ten"},
+			wantKey: []string{UnleashThresholdMinAssessedKey},
+		},
+		{
+			name:    "max-timeouts empty string from file",
+			config:  "unleash:\n  threshold:\n    max-timeouts: \"\"\n",
+			wantKey: []string{UnleashThresholdMaxTimeoutsKey},
+		},
+		{
+			name:    "max-timeouts string overflow from env",
+			env:     map[string]string{"CHANGELING_UNLEASH_THRESHOLD_MAX_TIMEOUTS": "99999999999999999999999"},
+			wantKey: []string{UnleashThresholdMaxTimeoutsKey},
+		},
+		{
+			name:    "max-timeouts bool from file",
+			config:  "unleash:\n  threshold:\n    max-timeouts: true\n",
+			wantKey: []string{UnleashThresholdMaxTimeoutsKey},
 		},
 	}
 
@@ -660,4 +715,124 @@ func TestFeatureParseDuration(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestFeatureValidateResultLimitsEdgeCases(t *testing.T) {
+	t.Run("accepts -1 disabled and explicit 0", func(t *testing.T) {
+		cfg := "unleash:\n  threshold:\n    max-timeouts: 0\n" +
+			"    max-memory-errors: -1\n    max-not-viable: 0\n    min-assessed: 0\n"
+		initIsolated(t, writeConfig(t, cfg))
+		bindFlags(t, nil)
+
+		if err := Validate(); err != nil {
+			t.Fatalf("Validate() error = %v, want nil", err)
+		}
+		if got := GetIntOr(UnleashThresholdMaxTimeoutsKey, MaxLimitDisabled); got != 0 {
+			t.Errorf("GetIntOr(max-timeouts) = %d, want 0", got)
+		}
+		if got := GetIntOr(UnleashThresholdMaxMemoryErrorsKey, MaxLimitDisabled); got != -1 {
+			t.Errorf("GetIntOr(max-memory-errors) = %d, want -1", got)
+		}
+	})
+
+	t.Run("unset returns default via GetIntOr", func(t *testing.T) {
+		initIsolated(t, t.TempDir())
+
+		if got := GetIntOr(UnleashThresholdMaxTimeoutsKey, MaxLimitDisabled); got != MaxLimitDisabled {
+			t.Errorf("GetIntOr(unset) = %d, want %d", got, MaxLimitDisabled)
+		}
+	})
+
+	t.Run("flag zero overrides non-zero file", func(t *testing.T) {
+		initIsolated(t, writeConfig(t, "unleash:\n  threshold:\n    max-timeouts: 5\n"))
+		bindFlags(t, []string{"--max-timeouts=0"})
+
+		if err := Validate(); err != nil {
+			t.Fatalf("Validate() error = %v, want nil", err)
+		}
+		if got := GetIntOr(UnleashThresholdMaxTimeoutsKey, MaxLimitDisabled); got != 0 {
+			t.Errorf("GetIntOr(max-timeouts) = %d, want 0", got)
+		}
+	})
+
+	t.Run("env zero overrides non-zero file", func(t *testing.T) {
+		initIsolated(t, writeConfig(t, "unleash:\n  threshold:\n    max-timeouts: 5\n"))
+		t.Setenv("CHANGELING_UNLEASH_THRESHOLD_MAX_TIMEOUTS", "0")
+		bindFlags(t, nil)
+
+		if err := Validate(); err != nil {
+			t.Fatalf("Validate() error = %v, want nil", err)
+		}
+		if got := GetIntOr(UnleashThresholdMaxTimeoutsKey, MaxLimitDisabled); got != 0 {
+			t.Errorf("GetIntOr(max-timeouts) = %d, want 0", got)
+		}
+	})
+}
+
+func TestFeatureValidateResultLimitsRawBoundaries(t *testing.T) {
+	limit := math.Ldexp(1, strconv.IntSize-1)
+
+	t.Run("rejects overflow and non-finite raw values", func(t *testing.T) {
+		badValues := []struct {
+			name string
+			val  any
+		}{
+			{name: "uint64 max", val: ^uint64(0)},
+			{name: "uint64 MaxInt+1", val: uint64(math.MaxInt) + 1},
+			{name: "float64 +Inf", val: math.Inf(1)},
+			{name: "float64 limit", val: limit},
+			{name: "float64 below -limit", val: math.Nextafter(-limit, math.Inf(-1))},
+			{name: "float64 negative huge", val: -1e30},
+			{name: "float64 fraction", val: 2.25},
+		}
+		for _, tc := range badValues {
+			t.Run(tc.name, func(t *testing.T) {
+				initIsolated(t, t.TempDir())
+				Set(UnleashThresholdMaxTimeoutsKey, tc.val)
+
+				err := Validate()
+				if err == nil {
+					t.Fatalf("Validate() error = nil for %v (%T), want error", tc.val, tc.val)
+				}
+				if !strings.Contains(err.Error(), `"`+UnleashThresholdMaxTimeoutsKey+`"`) {
+					t.Errorf("Validate() error = %q, want key %q", err, UnleashThresholdMaxTimeoutsKey)
+				}
+			})
+		}
+	})
+
+	t.Run("accepts exact numeric boundary values", func(t *testing.T) {
+		validValues := []struct {
+			name string
+			val  any
+		}{
+			{name: "int64 valid", val: int64(5)},
+			{name: "uint64 MaxInt", val: uint64(math.MaxInt)},
+			{name: "float64 below limit", val: math.Nextafter(limit, 0)},
+			{name: "float64 exact zero", val: float64(0)},
+		}
+		for _, tc := range validValues {
+			t.Run(tc.name, func(t *testing.T) {
+				initIsolated(t, t.TempDir())
+				Set(UnleashThresholdMaxTimeoutsKey, tc.val)
+
+				if err := Validate(); err != nil {
+					t.Fatalf("Validate() error = %v for %v (%T), want nil", err, tc.val, tc.val)
+				}
+			})
+		}
+	})
+
+	t.Run("min-assessed rejects float64 -limit", func(t *testing.T) {
+		initIsolated(t, t.TempDir())
+		Set(UnleashThresholdMinAssessedKey, -limit)
+
+		err := Validate()
+		if err == nil {
+			t.Fatal("Validate() error = nil for min-assessed=-limit, want below-zero error")
+		}
+		if !strings.Contains(err.Error(), "is negative") {
+			t.Errorf("Validate() error = %q, want negative bound error (not overflow)", err)
+		}
+	})
 }

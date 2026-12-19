@@ -59,3 +59,13 @@ func TestExitErr(t *testing.T) {
 		})
 	}
 }
+
+func TestFeatureExitErrResultLimit(t *testing.T) {
+	err := execution.NewExitErr(execution.ResultLimit)
+	if got := err.ExitCode(); got != 12 {
+		t.Errorf("NewExitErr(ResultLimit).ExitCode() = %d, want 12", got)
+	}
+	if got := err.Error(); got != "result limit exceeded" {
+		t.Errorf("NewExitErr(ResultLimit).Error() = %q, want %q", got, "result limit exceeded")
+	}
+}

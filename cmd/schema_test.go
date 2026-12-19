@@ -60,7 +60,7 @@ func TestFeatureConfigurationSchemaMatchesFlagTypesAndDefaults(t *testing.T) {
 // TestFeatureConfigurationSchemaDeclaresValidateBounds checks that the schema
 // declares the numeric bounds that configuration.Validate enforces.
 func TestFeatureConfigurationSchemaDeclaresValidateBounds(t *testing.T) {
-	zero, hundred := 0.0, 100.0
+	negOne, zero, hundred := -1.0, 0.0, 100.0
 	testCases := []struct {
 		minimum *float64
 		maximum *float64
@@ -72,6 +72,10 @@ func TestFeatureConfigurationSchemaDeclaresValidateBounds(t *testing.T) {
 		{key: configuration.UnleashTimeoutSafetyMarginKey, minimum: &zero},
 		{key: configuration.UnleashThresholdEfficacyKey, minimum: &zero, maximum: &hundred},
 		{key: configuration.UnleashThresholdMCoverageKey, minimum: &zero, maximum: &hundred},
+		{key: configuration.UnleashThresholdMaxTimeoutsKey, minimum: &negOne},
+		{key: configuration.UnleashThresholdMaxMemoryErrorsKey, minimum: &negOne},
+		{key: configuration.UnleashThresholdMaxNotViableKey, minimum: &negOne},
+		{key: configuration.UnleashThresholdMinAssessedKey, minimum: &zero},
 	}
 	leaves := schemaLeaves(readSchema(t))
 	for _, tc := range testCases {

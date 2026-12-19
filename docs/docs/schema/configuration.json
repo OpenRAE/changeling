@@ -300,6 +300,50 @@
                 81.2,
                 10
               ]
+            },
+            "max-timeouts": {
+              "title": "Maximum timeouts",
+              "description": "The maximum number of TIMED OUT mutants allowed. -1 disables the check. 0 fails when any mutant times out",
+              "type": "integer",
+              "default": -1,
+              "minimum": -1,
+              "examples": [
+                0,
+                5
+              ]
+            },
+            "max-memory-errors": {
+              "title": "Maximum memory errors",
+              "description": "The maximum number of MEMORY ERROR mutants allowed. -1 disables the check. 0 fails when any mutant exceeds its memory limit",
+              "type": "integer",
+              "default": -1,
+              "minimum": -1,
+              "examples": [
+                0,
+                2
+              ]
+            },
+            "max-not-viable": {
+              "title": "Maximum nonviable mutants",
+              "description": "The maximum number of NOT VIABLE mutants allowed. -1 disables the check. 0 fails when any mutant does not build",
+              "type": "integer",
+              "default": -1,
+              "minimum": -1,
+              "examples": [
+                0,
+                5
+              ]
+            },
+            "min-assessed": {
+              "title": "Minimum assessed mutants",
+              "description": "The minimum number of assessed (KILLED plus LIVED) mutants required. 0 disables the check. Applies to empty selections unless dry-run is enabled",
+              "type": "integer",
+              "default": 0,
+              "minimum": 0,
+              "examples": [
+                1,
+                10
+              ]
             }
           }
         }

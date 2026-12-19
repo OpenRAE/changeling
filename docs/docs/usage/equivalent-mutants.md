@@ -109,7 +109,8 @@ The calculations do not count `EQUIVALENT` mutants:
 
 For example, 1 killed, 1 lived, 2 not covered, and 3 equivalent mutants give 50% test efficacy and 50% mutant coverage.
 
-When all the mutants are `SKIPPED` or `EQUIVALENT`, Changeling does not assess the thresholds.
+When all the mutants are `SKIPPED` or `EQUIVALENT`, Changeling does not assess the percentage thresholds.
+Result count limits such as [`--min-assessed`](commands/unleash/index.md#min-assessed) still apply unless [`--dry-run`](commands/unleash/index.md#dry-run) is set.
 An equivalent mutant does not hide other mutants. For example, a not covered mutant still lowers the mutant coverage.
 
 ## Review the reasons

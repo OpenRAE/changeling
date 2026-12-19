@@ -124,6 +124,7 @@ func TestReport(t *testing.T) {
 				testingLine +
 				"Killed: 0, Lived: 0, Not covered: 1\n" +
 				"Timed out: 0, Memory errors: 0, Not viable: 0, Skipped: 0\n" +
+				"No mutants were assessed (KILLED + LIVED: 0).\n" +
 				"Test efficacy: 0.00%\n" +
 				coverageLine,
 		},
@@ -138,14 +139,16 @@ func TestReport(t *testing.T) {
 				testingLine +
 				"Killed: 0, Lived: 0, Not covered: 0\n" +
 				"Timed out: 2, Memory errors: 0, Not viable: 0, Skipped: 0\n" +
+				"No mutants were assessed (KILLED + LIVED: 0).\n" +
 				"Test efficacy: 0.00%\n" +
 				coverageLine,
 		},
 		{
 			name:    "reports nothing if no result",
-			mutants: []mutator.Mutator{},
+			mutants: nil,
 			want: "\n" +
-				"No results to report.\n",
+				"No results to report.\n" +
+				"No mutants were assessed (KILLED + LIVED: 0).\n",
 		},
 	}
 	for _, tc := range nrTestCases {

@@ -84,6 +84,10 @@ const (
 	// Thresholds.
 	paramThresholdEfficacy  = "threshold-efficacy"
 	paramThresholdMCoverage = "threshold-mcover"
+	paramMaxTimeouts        = "max-timeouts"
+	paramMaxMemoryErrors    = "max-memory-errors"
+	paramMaxNotViable       = "max-not-viable"
+	paramMinAssessed        = "min-assessed"
 )
 
 func newUnleashCmd(ctx context.Context) (*unleashCmd, error) {
@@ -541,6 +545,28 @@ func unleashLimitFlags() []*flags.Flag {
 		{
 			Name: paramThresholdMCoverage, CfgKey: configuration.UnleashThresholdMCoverageKey, DefaultV: float64(0),
 			Usage: "threshold for mutant-coverage percent",
+		},
+		{
+			Name:     paramMaxTimeouts,
+			CfgKey:   configuration.UnleashThresholdMaxTimeoutsKey,
+			DefaultV: configuration.MaxLimitDisabled,
+			Usage:    "maximum number of TIMED OUT mutants (-1 disables; 0 allows none)",
+		},
+		{
+			Name:     paramMaxMemoryErrors,
+			CfgKey:   configuration.UnleashThresholdMaxMemoryErrorsKey,
+			DefaultV: configuration.MaxLimitDisabled,
+			Usage:    "maximum number of MEMORY ERROR mutants (-1 disables; 0 allows none)",
+		},
+		{
+			Name:     paramMaxNotViable,
+			CfgKey:   configuration.UnleashThresholdMaxNotViableKey,
+			DefaultV: configuration.MaxLimitDisabled,
+			Usage:    "maximum number of NOT VIABLE mutants (-1 disables; 0 allows none)",
+		},
+		{
+			Name: paramMinAssessed, CfgKey: configuration.UnleashThresholdMinAssessedKey, DefaultV: 0,
+			Usage: "minimum number of assessed (KILLED + LIVED) mutants (0 disables)",
 		},
 		{
 			Name: paramWorkers, CfgKey: configuration.UnleashWorkersKey, DefaultV: 0,
