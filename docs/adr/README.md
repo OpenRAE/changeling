@@ -32,6 +32,9 @@ Two ADRs use the number 0009.
 Identify each of them by its title and file name.
 The numbers do not change, because other documents link to both files.
 
+[ADR 0018](0018-domain-operators.md) records the decision to keep domain operators in the Go registry.
+It takes effect when #316 merges.
+
 ## architecture/adrs
 
 | ADR | Decision | Status |
