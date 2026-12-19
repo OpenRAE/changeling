@@ -20,6 +20,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -766,13 +767,16 @@ func TestFeatureValidateResultLimitsEdgeCases(t *testing.T) {
 	})
 
 	t.Run("rejects overflow and non-finite raw values", func(t *testing.T) {
+		limit := math.Ldexp(1, strconv.IntSize-1)
 		badValues := []struct {
 			name string
 			val  any
 		}{
 			{name: "uint64 max", val: ^uint64(0)},
+			{name: "uint64 MaxInt+1", val: uint64(math.MaxInt) + 1},
 			{name: "float64 +Inf", val: math.Inf(1)},
-			{name: "float64 2^63", val: float64(0x1p63)},
+			{name: "float64 limit", val: limit},
+			{name: "float64 below -limit", val: math.Nextafter(-limit, math.Inf(-1))},
 			{name: "float64 negative huge", val: -1e30},
 			{name: "float64 fraction", val: 2.25},
 		}
@@ -789,6 +793,43 @@ func TestFeatureValidateResultLimitsEdgeCases(t *testing.T) {
 					t.Errorf("Validate() error = %q, want key %q", err, UnleashThresholdMaxTimeoutsKey)
 				}
 			})
+		}
+	})
+
+	t.Run("accepts exact numeric boundary values", func(t *testing.T) {
+		limit := math.Ldexp(1, strconv.IntSize-1)
+		validValues := []struct {
+			name string
+			val  any
+		}{
+			{name: "int64 valid", val: int64(5)},
+			{name: "uint64 MaxInt", val: uint64(math.MaxInt)},
+			{name: "float64 below limit", val: math.Nextafter(limit, 0)},
+			{name: "float64 exact zero", val: float64(0)},
+		}
+		for _, tc := range validValues {
+			t.Run(tc.name, func(t *testing.T) {
+				initIsolated(t, t.TempDir())
+				Set(UnleashThresholdMaxTimeoutsKey, tc.val)
+
+				if err := Validate(); err != nil {
+					t.Fatalf("Validate() error = %v for %v (%T), want nil", err, tc.val, tc.val)
+				}
+			})
+		}
+	})
+
+	t.Run("min-assessed rejects float64 -limit", func(t *testing.T) {
+		limit := math.Ldexp(1, strconv.IntSize-1)
+		initIsolated(t, t.TempDir())
+		Set(UnleashThresholdMinAssessedKey, -limit)
+
+		err := Validate()
+		if err == nil {
+			t.Fatal("Validate() error = nil for min-assessed=-limit, want below-zero error")
+		}
+		if !strings.Contains(err.Error(), "is negative") {
+			t.Errorf("Validate() error = %q, want negative bound error (not overflow)", err)
 		}
 	})
 }

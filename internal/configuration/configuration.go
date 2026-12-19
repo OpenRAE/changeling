@@ -536,7 +536,11 @@ func checkExactInt(v any) error {
 	case int, int8, int16, int32:
 		return nil
 	case int64:
-		return checkInt64Range(t)
+		if int64(int(t)) != t {
+			return fmt.Errorf("%d is out of range for int", t)
+		}
+
+		return nil
 	case uint:
 		return checkUint64Range(uint64(t))
 	case uint8, uint16:
@@ -560,14 +564,6 @@ func checkExactInt(v any) error {
 	}
 }
 
-func checkInt64Range(t int64) error {
-	if t < math.MinInt || t > math.MaxInt {
-		return fmt.Errorf("%d is out of range for int", t)
-	}
-
-	return nil
-}
-
 func checkUint64Range(t uint64) error {
 	if t > math.MaxInt {
 		return fmt.Errorf("%d is out of range for int", t)
@@ -583,15 +579,10 @@ func checkFloatInt(t float64) error {
 	if t != math.Trunc(t) {
 		return fmt.Errorf("%v is not an integer", t)
 	}
-	if strconv.IntSize == 64 {
-		// float64(math.MaxInt64) rounds up to 2^63, so 0x1p63 is exclusive.
-		if t < -0x1p63 || t >= 0x1p63 {
-			return fmt.Errorf("%v is out of range for int", t)
-		}
-
-		return nil
-	}
-	if t < math.MinInt32 || t > math.MaxInt32 {
+	// limit is 2^(IntSize-1), which matches -MinInt exactly and is the
+	// exclusive upper bound for signed integers in floating point.
+	limit := math.Ldexp(1, strconv.IntSize-1)
+	if t < -limit || t >= limit {
 		return fmt.Errorf("%v is out of range for int", t)
 	}
 
