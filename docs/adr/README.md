@@ -5,6 +5,9 @@ This index lists the ADRs of both ADR directories and their status on 2026-12-19
 Each ADR keeps its original status line and rationale.
 A current-context note in an ADR records later changes to its facts.
 
+[ADR 0021](0021-test-effectiveness.md) records the decision for comparisons of test effectiveness.
+It takes effect when #319 merges.
+
 ## docs/adr
 
 [ADR 0020](0020-large-scale-execution.md) records how Changeling verifies the work before it assesses a mutation run.
