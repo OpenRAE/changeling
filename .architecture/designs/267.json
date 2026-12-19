@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "issue": 267,
+  "summary": "Add optional separate maxima for timeouts, memory errors and nonviable mutants, and a minimum killed-plus-lived count. Use integer maxima default -1 (disabled), allowing explicit zero, and minimum default zero. Reuse central configuration validation, flag binding and schema parity. Extend the single report-owned assessment decision using existing status counters; apply the minimum to empty results, skip all gates for dry runs, preserve formulas and percentage bypasses. Diagnose every failed count limit. Preserve percentage exits 10 then 11 and add count-limit exit 12. Preserve closed v1 report fields and percentage-only assessment; process status covers count gates. Preserve writers and write-error precedence. Update .lint/baseline.json with make lint-shrink after fixing the edited report_test.go slice literal. See docs/development/result-limits-preflight.md. No package, model, or workflow changes.",
+  "changes": [
+    {
+      "package": "cmd",
+      "imports": [
+        "cmd/internal/flags",
+        "internal/configuration",
+        "internal/report"
+      ]
+    },
+    {
+      "package": "cmd/changeling",
+      "imports": [
+        "cmd",
+        "internal/execution",
+        "internal/log"
+      ]
+    },
+    {
+      "package": "internal/configuration"
+    },
+    {
+      "package": "internal/report",
+      "imports": [
+        "internal/configuration",
+        "internal/execution",
+        "internal/log",
+        "internal/mutator",
+        "internal/report/internal"
+      ]
+    },
+    {
+      "package": "internal/execution"
+    }
+  ],
+  "contracts": [
+    "cli",
+    "configuration",
+    "schema",
+    "exit_codes"
+  ],
+  "contract_changes": {
+    "cli": "compatible",
+    "configuration": "compatible",
+    "schema": "compatible",
+    "exit_codes": "compatible"
+  },
+  "policies": [
+    "lint_baseline"
+  ],
+  "conflicts": [],
+  "trust_boundaries": "Existing local CLI, Viper environment/file/default precedence and central typed/bounded validation feed report-owned decisions over completed status counters. No new execution or data transfer. Count limits never enter child argv or child environment payloads. Keep parser/eligibility and selection policy, worker isolation and rollback, process bounds and cancellation, safe local report destinations and replacement writes, JSON/HTML validation and escaping, silent-mode behavior and wrapped errors. Preserve legacy and closed v1 wire contracts; v1 assesses percentages and process exit covers count gates. No authentication, secret read, token, provider, upload, network destination, workflow permission or new persistence. Existing modeled trust boundaries remain unchanged.",
+  "trust_changes": {
+    "development_checks": {
+      "destinations": [
+        "local",
+        "existing-ci"
+      ],
+      "network": false,
+      "execute_source": false
+    },
+    "delivery_finalization": {
+      "destinations": [
+        "existing-ci",
+        "github-api",
+        "ground-control-release",
+        "npm-registry"
+      ],
+      "network": true,
+      "execute_source": false
+    },
+    "merge_queue_policy": {
+      "destinations": [
+        "existing-ci",
+        "github-api"
+      ],
+      "network": true,
+      "execute_source": false
+    },
+    "transport_verification": {
+      "destinations": [
+        "existing-ci",
+        "ground-control-release",
+        "npm-registry"
+      ],
+      "network": true,
+      "execute_source": true
+    },
+    "documentation_site": {
+      "destinations": [
+        "existing-ci",
+        "github-pages"
+      ],
+      "network": true,
+      "execute_source": false
+    }
+  }
+}

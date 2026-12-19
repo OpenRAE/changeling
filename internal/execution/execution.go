@@ -27,6 +27,8 @@ func (e ErrorType) String() string {
 		return "below efficacy-threshold"
 	case MutantCoverageThreshold:
 		return "below mutant coverage-threshold"
+	case ResultLimit:
+		return "result limit exceeded"
 	}
 	panic("this should not happen")
 }
@@ -38,11 +40,16 @@ const (
 	// MutantCoverageThreshold is the error type raised when mutant coverage is
 	// below threshold.
 	MutantCoverageThreshold
+
+	// ResultLimit is the error type raised when an inconclusive-result limit or
+	// the minimum assessed mutant count is not met.
+	ResultLimit
 )
 
 var errorMapping = map[ErrorType]int{
 	EfficacyThreshold:       10,
 	MutantCoverageThreshold: 11,
+	ResultLimit:             12,
 }
 
 // ExitError is a special Error that is raised when special conditions require

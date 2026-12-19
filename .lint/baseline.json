@@ -63,12 +63,6 @@
     },
     {
       "linter": "revive",
-      "file": "internal/report/report_test.go",
-      "fingerprint": "13f8bd567308324c5cbf210d04de36c272f99a5f4e3b95dff42aefa201057df0",
-      "count": 1
-    },
-    {
-      "linter": "revive",
       "file": "tools/architecture/baseline.go",
       "fingerprint": "1e413682e25331d570803f466f7fc190e116d941e02fb9ec8b66f4a96ca7e38f",
       "count": 1

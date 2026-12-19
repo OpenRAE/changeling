@@ -150,8 +150,77 @@ func effectiveOutputFormat() (string, error) {
 	}
 }
 
-// decideAssessment evaluates quality thresholds once and returns both the
-// wire assessment record and any threshold exit error.
+type resultLimit struct {
+	name     string
+	observed int
+	limit    int
+	isMin    bool
+}
+
+// checkResultLimits evaluates the configured inconclusive-result maxima and
+// minimum assessed count in a fixed order and returns one message per failure.
+func (r *reportStatus) checkResultLimits() []string {
+	limits := []resultLimit{
+		{
+			name:     "max-timeouts",
+			observed: r.timedOut,
+			limit:    configuration.GetIntOr(configuration.UnleashThresholdMaxTimeoutsKey, configuration.MaxLimitDisabled),
+		},
+		{
+			name:     "max-memory-errors",
+			observed: r.memErrors,
+			limit:    configuration.GetIntOr(configuration.UnleashThresholdMaxMemoryErrorsKey, configuration.MaxLimitDisabled),
+		},
+		{
+			name:     "max-not-viable",
+			observed: r.notViable,
+			limit:    configuration.GetIntOr(configuration.UnleashThresholdMaxNotViableKey, configuration.MaxLimitDisabled),
+		},
+		{
+			name:     "min-assessed",
+			observed: r.killed + r.lived,
+			limit:    configuration.Get[int](configuration.UnleashThresholdMinAssessedKey),
+			isMin:    true,
+		},
+	}
+
+	var violations []string
+	for _, l := range limits {
+		if l.isMin {
+			if l.limit > 0 && l.observed < l.limit {
+				violations = append(violations, fmt.Sprintf("%s not met: %d < %d", l.name, l.observed, l.limit))
+			}
+
+			continue
+		}
+		if l.limit >= 0 && l.observed > l.limit {
+			violations = append(violations, fmt.Sprintf("%s exceeded: %d > %d", l.name, l.observed, l.limit))
+		}
+	}
+
+	return violations
+}
+
+// combineGateError returns at most one typed ExitError so errors.As selects
+// the highest-precedence code (10 > 11 > 12) while keeping every count-limit
+// failure in the error message.
+func combineGateError(primary *execution.ExitError, violations []string) error {
+	if len(violations) == 0 {
+		if primary == nil {
+			return nil
+		}
+
+		return primary
+	}
+	if primary == nil {
+		primary = execution.NewExitErr(execution.ResultLimit)
+	}
+
+	return fmt.Errorf("%w: %s", primary, strings.Join(violations, "; "))
+}
+
+// decideAssessment evaluates quality thresholds and result count limits once,
+// returning the json-v1 percentage-threshold projection and any gate error.
 func (r *reportStatus) decideAssessment() assessmentDecision {
 	et := configuration.Get[float64](configuration.UnleashThresholdEfficacyKey)
 	ct := configuration.Get[float64](configuration.UnleashThresholdMCoverageKey)
@@ -161,7 +230,13 @@ func (r *reportStatus) decideAssessment() assessmentDecision {
 	}
 
 	if len(r.mutants) == 0 {
+		var err error
+		if !r.isDryRun() {
+			err = combineGateError(nil, r.checkResultLimits())
+		}
+
 		return assessmentDecision{
+			err: err,
 			wire: internal.V1Assessment{
 				State:      assessmentNotAssessed,
 				Reason:     reasonEmptySelection,
@@ -185,6 +260,7 @@ func (r *reportStatus) decideAssessment() assessmentDecision {
 	eff, cov := r.tEfficacy, r.mCovered
 	if r.skipped+r.equivalent == len(r.mutants) {
 		return assessmentDecision{
+			err: combineGateError(nil, r.checkResultLimits()),
 			wire: internal.V1Assessment{
 				State:                    assessmentNotAssessed,
 				Reason:                   reasonOnlySkippedOrEquivalent,
@@ -194,39 +270,23 @@ func (r *reportStatus) decideAssessment() assessmentDecision {
 			},
 		}
 	}
-	if et > 0 && eff < et {
-		return assessmentDecision{
-			err: execution.NewExitErr(execution.EfficacyThreshold),
-			wire: internal.V1Assessment{
-				State:                    assessmentFailed,
-				Reason:                   reasonEfficacyBelowThreshold,
-				TestEfficacyPercent:      &eff,
-				MutationsCoveragePercent: &cov,
-				Thresholds:               thresholds,
-			},
-		}
-	}
-	if ct > 0 && cov < ct {
-		return assessmentDecision{
-			err: execution.NewExitErr(execution.MutantCoverageThreshold),
-			wire: internal.V1Assessment{
-				State:                    assessmentFailed,
-				Reason:                   reasonCoverageBelowThreshold,
-				TestEfficacyPercent:      &eff,
-				MutationsCoveragePercent: &cov,
-				Thresholds:               thresholds,
-			},
-		}
-	}
-
-	reason := reasonNoThresholds
+	var primary *execution.ExitError
+	state, reason := assessmentPassed, reasonNoThresholds
 	if et > 0 || ct > 0 {
 		reason = reasonThresholdsMet
 	}
+	if et > 0 && eff < et {
+		primary = execution.NewExitErr(execution.EfficacyThreshold)
+		state, reason = assessmentFailed, reasonEfficacyBelowThreshold
+	} else if ct > 0 && cov < ct {
+		primary = execution.NewExitErr(execution.MutantCoverageThreshold)
+		state, reason = assessmentFailed, reasonCoverageBelowThreshold
+	}
 
 	return assessmentDecision{
+		err: combineGateError(primary, r.checkResultLimits()),
 		wire: internal.V1Assessment{
-			State:                    assessmentPassed,
+			State:                    state,
 			Reason:                   reason,
 			TestEfficacyPercent:      &eff,
 			MutationsCoveragePercent: &cov,
@@ -235,7 +295,7 @@ func (r *reportStatus) decideAssessment() assessmentDecision {
 	}
 }
 
-func (r *reportStatus) writeEmptyV1Report() error {
+func (r *reportStatus) writeEmptyV1Report(assessment internal.V1Assessment) error {
 	output := configuration.Get[string](configuration.UnleashOutputKey)
 	if output == "" {
 		return nil
@@ -244,7 +304,7 @@ func (r *reportStatus) writeEmptyV1Report() error {
 		return err
 	}
 
-	return r.v1FileReport(output, r.decideAssessment().wire)
+	return r.v1FileReport(output, assessment)
 }
 
 func (r *reportStatus) checkJSONV1Destination(jsonOut string) error {

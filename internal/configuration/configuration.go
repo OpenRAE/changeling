@@ -38,37 +38,44 @@ import (
 
 // This is the list of the keys available in config files and as flags.
 const (
-	ChangelingSilentKey           = "silent"
-	UnleashDryRunKey              = "unleash.dry-run"
-	UnleashDescartesKey           = "unleash.descartes"
-	UnleashOutputStatusesKey      = "unleash.output-statuses"
-	UnleashOutputKey              = "unleash.output"
-	UnleashOutputFormatKey        = "unleash.output-format"
-	UnleashOutputEditTextKey      = "unleash.output-edit-text"
-	UnleashHTMLReportKey          = "unleash.html-report"
-	UnleashTagsKey                = "unleash.tags"
-	UnleashCoverPkgKey            = "unleash.coverpkg"
-	UnleashCoverageProfileKey     = "unleash.coverage-profile"
-	UnleashCoverageElapsedKey     = "unleash.coverage-elapsed"
-	UnleashCoveragePeakMemoryKey  = "unleash.coverage-peak-memory"
-	UnleashWorkersKey             = "unleash.workers"
-	UnleashTestCPUKey             = "unleash.test-cpu"
-	UnleashTimeoutCoefficientKey  = "unleash.timeout-coefficient"
-	UnleashTimeoutSafetyMarginKey = "unleash.timeout-safety-margin"
-	UnleashTimeoutMinKey          = "unleash.timeout-min"
-	UnleashMemoryBudgetKey        = "unleash.memory-budget"
-	UnleashIntegrationMode        = "unleash.integration"
-	UnleashSchemataKey            = "unleash.schemata"
-	UnleashTestSelectionKey       = "unleash.test-selection"
-	UnleashCrossPackageKey        = "unleash.cross-package"
-	UnleashExcludeFiles           = "unleash.exclude-files"
-	UnleashIncludeFilesKey        = "unleash.include-files"
-	UnleashIncludeFunctionsKey    = "unleash.include-functions"
-	UnleashDiffRef                = "unleash.diff"
-	UnleashThresholdEfficacyKey   = "unleash.threshold.efficacy"
-	UnleashThresholdMCoverageKey  = "unleash.threshold.mutant-coverage"
-	UnleashOutputDiffStatusesKey  = "unleash.output-diff-statuses"
+	ChangelingSilentKey                = "silent"
+	UnleashDryRunKey                   = "unleash.dry-run"
+	UnleashDescartesKey                = "unleash.descartes"
+	UnleashOutputStatusesKey           = "unleash.output-statuses"
+	UnleashOutputKey                   = "unleash.output"
+	UnleashOutputFormatKey             = "unleash.output-format"
+	UnleashOutputEditTextKey           = "unleash.output-edit-text"
+	UnleashHTMLReportKey               = "unleash.html-report"
+	UnleashTagsKey                     = "unleash.tags"
+	UnleashCoverPkgKey                 = "unleash.coverpkg"
+	UnleashCoverageProfileKey          = "unleash.coverage-profile"
+	UnleashCoverageElapsedKey          = "unleash.coverage-elapsed"
+	UnleashCoveragePeakMemoryKey       = "unleash.coverage-peak-memory"
+	UnleashWorkersKey                  = "unleash.workers"
+	UnleashTestCPUKey                  = "unleash.test-cpu"
+	UnleashTimeoutCoefficientKey       = "unleash.timeout-coefficient"
+	UnleashTimeoutSafetyMarginKey      = "unleash.timeout-safety-margin"
+	UnleashTimeoutMinKey               = "unleash.timeout-min"
+	UnleashMemoryBudgetKey             = "unleash.memory-budget"
+	UnleashIntegrationMode             = "unleash.integration"
+	UnleashSchemataKey                 = "unleash.schemata"
+	UnleashTestSelectionKey            = "unleash.test-selection"
+	UnleashCrossPackageKey             = "unleash.cross-package"
+	UnleashExcludeFiles                = "unleash.exclude-files"
+	UnleashIncludeFilesKey             = "unleash.include-files"
+	UnleashIncludeFunctionsKey         = "unleash.include-functions"
+	UnleashDiffRef                     = "unleash.diff"
+	UnleashThresholdEfficacyKey        = "unleash.threshold.efficacy"
+	UnleashThresholdMCoverageKey       = "unleash.threshold.mutant-coverage"
+	UnleashThresholdMaxTimeoutsKey     = "unleash.threshold.max-timeouts"
+	UnleashThresholdMaxMemoryErrorsKey = "unleash.threshold.max-memory-errors"
+	UnleashThresholdMaxNotViableKey    = "unleash.threshold.max-not-viable"
+	UnleashThresholdMinAssessedKey     = "unleash.threshold.min-assessed"
+	UnleashOutputDiffStatusesKey       = "unleash.output-diff-statuses"
 )
+
+// MaxLimitDisabled is the sentinel value that disables a maximum count limit.
+const MaxLimitDisabled = -1
 
 // Supported values of UnleashOutputFormatKey.
 const (
@@ -256,6 +263,18 @@ func Get[T any](k string) T {
 	return r
 }
 
+// GetIntOr returns the integer value of k, or defaultValue when k is unset.
+func GetIntOr(k string, defaultValue int) int {
+	mutex.RLock()
+	defer mutex.RUnlock()
+
+	if viper.Get(k) == nil {
+		return defaultValue
+	}
+
+	return viper.GetInt(k)
+}
+
 // Validate checks the effective value of each typed configuration key.
 // It returns an error that names each key with a value that does not convert
 // to the type of the key, or with a numeric value that is out of range.
@@ -378,36 +397,40 @@ func checkOutputFormat(v any) error {
 // fixed value type.
 func typedKeys() map[string]func(any) error {
 	checks := map[string]func(any) error{
-		ChangelingSilentKey:           checkBool,
-		UnleashDryRunKey:              checkBool,
-		UnleashDescartesKey:           checkBool,
-		UnleashOutputStatusesKey:      checkString,
-		UnleashOutputKey:              checkString,
-		UnleashOutputFormatKey:        checkOutputFormat,
-		UnleashOutputEditTextKey:      checkBool,
-		UnleashHTMLReportKey:          checkString,
-		UnleashTagsKey:                checkString,
-		UnleashCoverPkgKey:            checkString,
-		UnleashCoverageProfileKey:     checkString,
-		UnleashCoverageElapsedKey:     checkDuration,
-		UnleashCoveragePeakMemoryKey:  checkSize,
-		UnleashWorkersKey:             checkInt,
-		UnleashTestCPUKey:             checkInt,
-		UnleashTimeoutCoefficientKey:  checkInt,
-		UnleashTimeoutSafetyMarginKey: checkInt,
-		UnleashTimeoutMinKey:          checkDuration,
-		UnleashMemoryBudgetKey:        checkSize,
-		UnleashIntegrationMode:        checkBool,
-		UnleashSchemataKey:            checkBool,
-		UnleashTestSelectionKey:       checkBool,
-		UnleashCrossPackageKey:        checkBool,
-		UnleashExcludeFiles:           checkStringSlice,
-		UnleashIncludeFilesKey:        checkStringSlice,
-		UnleashIncludeFunctionsKey:    checkStringSlice,
-		UnleashDiffRef:                checkString,
-		UnleashThresholdEfficacyKey:   checkFloat,
-		UnleashThresholdMCoverageKey:  checkFloat,
-		UnleashOutputDiffStatusesKey:  checkString,
+		ChangelingSilentKey:                checkBool,
+		UnleashDryRunKey:                   checkBool,
+		UnleashDescartesKey:                checkBool,
+		UnleashOutputStatusesKey:           checkString,
+		UnleashOutputKey:                   checkString,
+		UnleashOutputFormatKey:             checkOutputFormat,
+		UnleashOutputEditTextKey:           checkBool,
+		UnleashHTMLReportKey:               checkString,
+		UnleashTagsKey:                     checkString,
+		UnleashCoverPkgKey:                 checkString,
+		UnleashCoverageProfileKey:          checkString,
+		UnleashCoverageElapsedKey:          checkDuration,
+		UnleashCoveragePeakMemoryKey:       checkSize,
+		UnleashWorkersKey:                  checkInt,
+		UnleashTestCPUKey:                  checkInt,
+		UnleashTimeoutCoefficientKey:       checkInt,
+		UnleashTimeoutSafetyMarginKey:      checkInt,
+		UnleashTimeoutMinKey:               checkDuration,
+		UnleashMemoryBudgetKey:             checkSize,
+		UnleashIntegrationMode:             checkBool,
+		UnleashSchemataKey:                 checkBool,
+		UnleashTestSelectionKey:            checkBool,
+		UnleashCrossPackageKey:             checkBool,
+		UnleashExcludeFiles:                checkStringSlice,
+		UnleashIncludeFilesKey:             checkStringSlice,
+		UnleashIncludeFunctionsKey:         checkStringSlice,
+		UnleashDiffRef:                     checkString,
+		UnleashThresholdEfficacyKey:        checkFloat,
+		UnleashThresholdMCoverageKey:       checkFloat,
+		UnleashThresholdMaxTimeoutsKey:     checkExactInt,
+		UnleashThresholdMaxMemoryErrorsKey: checkExactInt,
+		UnleashThresholdMaxNotViableKey:    checkExactInt,
+		UnleashThresholdMinAssessedKey:     checkExactInt,
+		UnleashOutputDiffStatusesKey:       checkString,
 	}
 	for _, mt := range mutator.Types {
 		checks[MutantTypeEnabledKey(mt)] = checkBool
@@ -420,12 +443,16 @@ func typedKeys() map[string]func(any) error {
 // Validate runs a range check only on a value that passes its type check.
 func boundedKeys() map[string]func(string) error {
 	return map[string]func(string) error{
-		UnleashWorkersKey:             checkNotNegative,
-		UnleashTestCPUKey:             checkNotNegative,
-		UnleashTimeoutCoefficientKey:  checkNotNegative,
-		UnleashTimeoutSafetyMarginKey: checkNotNegative,
-		UnleashThresholdEfficacyKey:   checkPercentage,
-		UnleashThresholdMCoverageKey:  checkPercentage,
+		UnleashWorkersKey:                  checkNotNegative,
+		UnleashTestCPUKey:                  checkNotNegative,
+		UnleashTimeoutCoefficientKey:       checkNotNegative,
+		UnleashTimeoutSafetyMarginKey:      checkNotNegative,
+		UnleashThresholdEfficacyKey:        checkPercentage,
+		UnleashThresholdMCoverageKey:       checkPercentage,
+		UnleashThresholdMaxTimeoutsKey:     checkMaxLimit,
+		UnleashThresholdMaxMemoryErrorsKey: checkMaxLimit,
+		UnleashThresholdMaxNotViableKey:    checkMaxLimit,
+		UnleashThresholdMinAssessedKey:     checkMinLimit,
 	}
 }
 
@@ -433,6 +460,24 @@ func boundedKeys() map[string]func(string) error {
 func checkNotNegative(k string) error {
 	if n := viper.GetInt(k); n < 0 {
 		return fmt.Errorf("%d is negative; use 0 for the default or a positive number", n)
+	}
+
+	return nil
+}
+
+// checkMaxLimit accepts -1, which disables the limit, and non-negative values.
+func checkMaxLimit(k string) error {
+	if n := viper.GetInt(k); n < MaxLimitDisabled {
+		return fmt.Errorf("%d is below -1; use -1 to disable or 0 or a positive number", n)
+	}
+
+	return nil
+}
+
+// checkMinLimit accepts 0, which disables the limit, and positive values.
+func checkMinLimit(k string) error {
+	if n := viper.GetInt(k); n < 0 {
+		return fmt.Errorf("%d is negative; use 0 to disable or a positive number", n)
 	}
 
 	return nil
@@ -483,6 +528,74 @@ func checkInt(v any) error {
 	default:
 		return fmt.Errorf("%v (%T) is not an integer", v, v)
 	}
+}
+
+// checkExactInt verifies that v represents a finite integer that fits in int.
+func checkExactInt(v any) error {
+	switch t := v.(type) {
+	case int, int8, int16, int32:
+		return nil
+	case int64:
+		return checkInt64Range(t)
+	case uint:
+		return checkUint64Range(uint64(t))
+	case uint8, uint16:
+		return nil
+	case uint32:
+		return checkUint64Range(uint64(t))
+	case uint64:
+		return checkUint64Range(t)
+	case float32:
+		return checkFloatInt(float64(t))
+	case float64:
+		return checkFloatInt(t)
+	case string:
+		if _, err := strconv.ParseInt(t, 0, strconv.IntSize); err != nil {
+			return fmt.Errorf("%q is not an integer within range", t)
+		}
+
+		return nil
+	default:
+		return fmt.Errorf("%v (%T) is not an integer", v, v)
+	}
+}
+
+func checkInt64Range(t int64) error {
+	if t < math.MinInt || t > math.MaxInt {
+		return fmt.Errorf("%d is out of range for int", t)
+	}
+
+	return nil
+}
+
+func checkUint64Range(t uint64) error {
+	if t > math.MaxInt {
+		return fmt.Errorf("%d is out of range for int", t)
+	}
+
+	return nil
+}
+
+func checkFloatInt(t float64) error {
+	if math.IsNaN(t) || math.IsInf(t, 0) {
+		return fmt.Errorf("%v is not a finite integer", t)
+	}
+	if t != math.Trunc(t) {
+		return fmt.Errorf("%v is not an integer", t)
+	}
+	if strconv.IntSize == 64 {
+		// float64(math.MaxInt64) rounds up to 2^63, so 0x1p63 is exclusive.
+		if t < -0x1p63 || t >= 0x1p63 {
+			return fmt.Errorf("%v is out of range for int", t)
+		}
+
+		return nil
+	}
+	if t < math.MinInt32 || t > math.MaxInt32 {
+		return fmt.Errorf("%v is out of range for int", t)
+	}
+
+	return nil
 }
 
 func checkFloat(v any) error {

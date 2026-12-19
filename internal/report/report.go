@@ -401,8 +401,15 @@ func (r *reportStatus) fullRunReport() {
 	log.Infof("Killed: %s, Lived: %s, Not covered: %s\n", killed, lived, notCovered)
 	log.Infof("Timed out: %s, Memory errors: %s, Not viable: %s, Skipped: %s\n", timedOut, memErrors, notViable, skipped)
 	r.equivalentReport()
+	if r.killed+r.lived == 0 {
+		r.logNoAssessment()
+	}
 	log.Infof("Test efficacy: %.2f%%\n", r.tEfficacy)
 	log.Infof("Mutator coverage: %.2f%%\n", r.mCovered)
+}
+
+func (*reportStatus) logNoAssessment() {
+	log.Infoln("No mutants were assessed (KILLED + LIVED: 0).")
 }
 
 // equivalentReport logs the count of the equivalent mutants, when there are
@@ -418,10 +425,12 @@ func (r *reportStatus) equivalentReport() {
 // chosen io.Writer, so it is necessary to call log.Init before
 // the report generation.
 //
-// An empty Results skips the threshold assessment and returns nil. Under the
-// default json format it writes no file; under json-v1 it validates the
-// destination and writes a fresh empty report. Results with only skipped and
-// equivalent mutants also skip threshold assessment. The efficacy and coverage
+// An empty Results skips the percentage threshold assessment, applies result
+// count limits when not a dry run, and writes no file under the default json
+// format; under json-v1 it validates the destination and writes a fresh empty
+// report before returning any gate error. Results with only skipped and
+// equivalent mutants also skip percentage threshold assessment while applying
+// result count limits. Dry runs skip all gates. The efficacy and coverage
 // percents do not count equivalent mutants.
 //
 // Do returns an error when a configured report file cannot be created,
@@ -433,15 +442,20 @@ func Do(results Results) error {
 		return err
 	}
 	rep, ok := newReport(results)
+	decision := rep.decideAssessment()
 	if !ok {
 		log.Infoln("\nNo results to report.")
+		if !rep.isDryRun() {
+			rep.logNoAssessment()
+		}
 		if format == configuration.OutputFormatJSONV1 {
-			return rep.writeEmptyV1Report()
+			if err := rep.writeEmptyV1Report(decision.wire); err != nil {
+				return err
+			}
 		}
 
-		return nil
+		return decision.err
 	}
-	decision := rep.decideAssessment()
 	if err := rep.reportFindings(format, decision.wire); err != nil {
 		return err
 	}

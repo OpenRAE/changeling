@@ -325,7 +325,7 @@ For GitHub Actions, see [Test only the changes of a pull request](../../ci/githu
 
 Finds and reports the mutants, but does not run the tests of each mutant.
 The coverage run still runs the tests of the module, because the report needs the coverage of each mutant.
-A dry run does not assess the thresholds.
+A dry run does not assess percentage thresholds or result count limits.
 
 ```shell
 changeling unleash --dry-run
@@ -507,7 +507,7 @@ Use the flag or `.changeling.yaml` when an expression contains whitespace.
 An empty expression or an expression that does not compile stops the run before coverage with exit code 1.
 
 Non-matching files have no mutants, so the [thresholds](#threshold-efficacy) score only the selected mutants.
-When no mutant matches, Changeling checks no threshold, writes no legacy [output file](#output), and writes an empty [`json-v1`](#output-format) file.
+When no mutant matches, Changeling skips the percentage thresholds, applies [`--min-assessed`](#min-assessed) unless [`--dry-run`](#dry-run) is set, writes no legacy [output file](#output), and writes an empty [`json-v1`](#output-format) file.
 Coverage, package type loading, [test selection](#test-selection), and [cross-package testing](#cross-package-testing) still use their normal package scope.
 
 ### Include functions
@@ -539,7 +539,7 @@ Changeling still checks all `//changeling:` directives in each retained file.
 In `CHANGELING_UNLEASH_INCLUDE_FUNCTIONS`, separate expressions with spaces.
 An empty expression or an expression that does not compile stops the run before coverage with exit code 1.
 The [thresholds](#threshold-efficacy) score only the selected mutants.
-When no mutant matches, Changeling checks no threshold, writes no legacy [output file](#output), and writes an empty [`json-v1`](#output-format) file.
+When no mutant matches, Changeling skips the percentage thresholds, applies [`--min-assessed`](#min-assessed) unless [`--dry-run`](#dry-run) is set, writes no legacy [output file](#output), and writes an empty [`json-v1`](#output-format) file.
 
 ### Increment decrement
 
@@ -743,7 +743,11 @@ When a successful run selects zero mutants, Changeling replaces `--output` with 
 
 #### Assessment states and reason codes
 
-Changeling writes the `json-v1` file before it exits with a threshold failure (exit codes 10 and 11).
+Changeling writes the `json-v1` file before it exits with a threshold or result-limit failure (exit codes 10, 11, and 12).
+The `assessment` object records only the percentage thresholds (`--threshold-efficacy` and `--threshold-mcover`).
+It can report `passed` even when a count limit fails with exit code 12.
+Tools must check the process exit code for the complete gate result.
+The `counts` object gives every status count, so consumers can compute assessed mutants as `killed + lived`.
 
 | `state` | `reason` | Condition |
 | --- | --- | --- |
@@ -1105,7 +1109,9 @@ The test efficacy is `KILLED / (KILLED + LIVED) × 100`. It shows how well the t
 The calculation uses only the `KILLED` and `LIVED` mutants. It does not count [`EQUIVALENT`](../../equivalent-mutants.md) mutants.
 When no mutant is `KILLED`, the test efficacy is 0.
 
-Changeling does not assess the thresholds in a dry run, or when all the mutants are `SKIPPED` or `EQUIVALENT`.
+Changeling does not assess percentage thresholds in a dry run, on an empty selection, or when all the mutants are `SKIPPED` or `EQUIVALENT`.
+Result count limits still apply outside dry runs; see [`--min-assessed`](#min-assessed).
+When a non-dry run ends with zero `KILLED` and zero `LIVED` mutants, Changeling prints `No mutants were assessed (KILLED + LIVED: 0).`.
 
 ```shell
 changeling unleash --threshold-efficacy 80
@@ -1125,6 +1131,77 @@ The calculation uses only the statuses in the formula. It does not count `SKIPPE
 
 ```shell
 changeling unleash --threshold-mcover 80
+```
+
+### Max timeouts
+
+:material-flag: `--max-timeouts` · :material-sign-direction: Default: `-1` (disabled)
+
+The maximum number of `TIMED OUT` mutants allowed in a non-dry run.
+When the count is greater than this value, Changeling exits with code 12.
+Equality passes.
+`-1` disables the check. `0` fails if any mutant times out.
+A value below `-1` is not valid.
+
+In `.changeling.yaml`, set `unleash.threshold.max-timeouts`.
+In environment variables, set `CHANGELING_UNLEASH_THRESHOLD_MAX_TIMEOUTS`.
+
+```shell
+changeling unleash --max-timeouts 0
+```
+
+### Max memory errors
+
+:material-flag: `--max-memory-errors` · :material-sign-direction: Default: `-1` (disabled)
+
+The maximum number of `MEMORY ERROR` mutants allowed in a non-dry run.
+When the count is greater than this value, Changeling exits with code 12.
+Equality passes.
+`-1` disables the check. `0` fails if any mutant exceeds its memory limit.
+A value below `-1` is not valid.
+
+In `.changeling.yaml`, set `unleash.threshold.max-memory-errors`.
+In environment variables, set `CHANGELING_UNLEASH_THRESHOLD_MAX_MEMORY_ERRORS`.
+
+```shell
+changeling unleash --max-memory-errors 0
+```
+
+### Max not viable
+
+:material-flag: `--max-not-viable` · :material-sign-direction: Default: `-1` (disabled)
+
+The maximum number of `NOT VIABLE` mutants allowed in a non-dry run.
+When the count is greater than this value, Changeling exits with code 12.
+Equality passes.
+`-1` disables the check. `0` fails if any mutant fails to build.
+A value below `-1` is not valid.
+
+In `.changeling.yaml`, set `unleash.threshold.max-not-viable`.
+In environment variables, set `CHANGELING_UNLEASH_THRESHOLD_MAX_NOT_VIABLE`.
+
+```shell
+changeling unleash --max-not-viable 0
+```
+
+### Min assessed
+
+:material-flag: `--min-assessed` · :material-sign-direction: Default: `0` (disabled)
+
+The minimum number of assessed mutants (`KILLED` plus `LIVED`) required in a non-dry run.
+`TIMED OUT`, `MEMORY ERROR`, `NOT VIABLE`, `NOT COVERED`, `SKIPPED`, `EQUIVALENT`, and `RUNNABLE` mutants do not count as assessed.
+When `KILLED + LIVED` is less than this value, Changeling exits with code 12.
+Equality passes.
+`0` disables the check. A negative value is not valid.
+
+This limit applies to empty selections and runs where all mutants are `SKIPPED` or `EQUIVALENT`.
+Dry runs skip it.
+
+In `.changeling.yaml`, set `unleash.threshold.min-assessed`.
+In environment variables, set `CHANGELING_UNLEASH_THRESHOLD_MIN_ASSESSED`.
+
+```shell
+changeling unleash --min-assessed 10
 ```
 
 ### Timeout coefficient

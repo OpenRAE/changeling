@@ -83,9 +83,13 @@ unleash:
   threshold: #(6)
     efficacy: 0
     mutant-coverage: 0
-  exclude-files: [] #(7)
-  include-files: [] #(8)
-  include-functions: [] #(9)
+    max-timeouts: -1 #(7)
+    max-memory-errors: -1 #(7)
+    max-not-viable: -1 #(7)
+    min-assessed: 0 #(8)
+  exclude-files: [] #(9)
+  include-files: [] #(10)
+  include-functions: [] #(11)
 
 mutants:
   arithmetic-base:
@@ -124,13 +128,15 @@ mutants:
 3. `0` uses the default coefficient of `5`. A negative value is not valid.
 4. `0` uses the default safety margin of `2`. A negative value is not valid.
 5. An empty value or `0` sets no minimum. Other values must have a unit, for example `30s`. A negative value is not valid.
-6. `0` disables a threshold. A threshold must be from `0` to `100`.
-7. An empty list excludes only the test files.
-8. An empty list includes all non-test Go files in the scanned directory. An empty item is not valid.
-9. An empty list includes all functions, methods, and package-level code. An empty item is not valid.
+6. `0` disables a percentage threshold. A percentage threshold must be from `0` to `100`.
+7. `-1` disables a maximum count limit. `0` allows none of that status. A value below `-1` is not valid.
+8. `0` disables the minimum assessed count (`KILLED` plus `LIVED`). A negative value is not valid.
+9. An empty list excludes only the test files.
+10. An empty list includes all non-test Go files in the scanned directory. An empty item is not valid.
+11. An empty list includes all functions, methods, and package-level code. An empty item is not valid.
 
 For the meaning of each key, see the flag with the same name in the [unleash reference](commands/unleash/index.md#flags).
-The `threshold` keys are the `--threshold-efficacy` and `--threshold-mcover` flags.
+The `threshold` keys are `--threshold-efficacy`, `--threshold-mcover`, `--max-timeouts`, `--max-memory-errors`, `--max-not-viable`, and `--min-assessed`.
 Each `mutants` key is the flag of its [mutation type](mutations/index.md).
 
 [//]: # (@formatter:off)
