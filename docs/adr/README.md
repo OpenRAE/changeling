@@ -33,6 +33,7 @@ It takes effect when #318 merges.
 | [0015](0015-versioned-json-report.md) | Offer an opt-in versioned JSON report with persistent mutant IDs | Accepted when #266 merges. |
 | [0016](0016-rename-to-changeling.md) | Rename the fork to Changeling | Accepted when #313 merges. |
 | [0017](0017-mutant-selection.md) | Separate mutant samples from threshold decisions | Accepted when #315 merges. |
+| [0023](0023-agent-workflows.md) | Use the CLI and independent runs for agent verification | Accepted when #321 merges. |
 
 [ADR 0022](0022-requirement-evidence.md) records how to link requirement examples to mutation reports.
 It takes effect when #320 merges.
