@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "issue": 321,
+  "summary": "Design only. Use existing commands and report fields for focused test improvement and the independent assessment. Integrate exact replay through its own planned interface. Project command integration tests in cmd without a new production import, public contract or model change. See docs/development/agent-workflows.md and ADR 0023.",
+  "changes": [
+    {
+      "package": "cmd"
+    }
+  ],
+  "contracts": [],
+  "contract_changes": {},
+  "policies": [],
+  "trust_boundaries": "Static design review and existing local or CI test boundaries only. The caller owns checkout selection, process limits and artifact handling. Treat report and test content as data. The verifier obtains its own trusted inputs. No new service, network destination, credentials, workflow permissions or source execution for design checks.",
+  "trust_changes": {
+    "development_checks": {
+      "destinations": [
+        "local",
+        "existing-ci"
+      ],
+      "network": false,
+      "execute_source": false
+    },
+    "delivery_finalization": {
+      "destinations": [
+        "existing-ci",
+        "github-api",
+        "ground-control-release",
+        "npm-registry"
+      ],
+      "network": true,
+      "execute_source": false
+    },
+    "merge_queue_policy": {
+      "destinations": [
+        "existing-ci",
+        "github-api"
+      ],
+      "network": true,
+      "execute_source": false
+    },
+    "transport_verification": {
+      "destinations": [
+        "existing-ci",
+        "ground-control-release",
+        "npm-registry"
+      ],
+      "network": true,
+      "execute_source": true
+    },
+    "documentation_site": {
+      "destinations": [
+        "existing-ci",
+        "github-pages"
+      ],
+      "network": true,
+      "execute_source": false
+    }
+  },
+  "conflicts": []
+}
