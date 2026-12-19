@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "issue": 319,
+  "summary": "Design only. Projected relationships cover revision evidence, offline comparison of complete reports, opt-in impact selection for test changes, and directive auditing. Keep Git change discovery in diff, coverage and dependency facts in their existing packages, physical identity and directive binding in engine, and comparison and gate decisions in report. See docs/development/test-effectiveness.md and ADR 0021. Each delivery issue checks its own design. No runtime, policy or model change.",
+  "changes": [
+    {
+      "package": "cmd",
+      "imports": ["cmd/internal/flags", "internal/configuration", "internal/coverage", "internal/deps", "internal/diff", "internal/engine", "internal/report", "internal/gomodule"]
+    },
+    {
+      "package": "internal/configuration",
+      "imports": ["internal/mutator"]
+    },
+    {
+      "package": "internal/diff",
+      "imports": ["internal/configuration", "internal/log"]
+    },
+    {
+      "package": "internal/coverage",
+      "imports": ["internal/process", "internal/configuration"]
+    },
+    {
+      "package": "internal/engine",
+      "imports": ["internal/coverage", "internal/diff", "internal/mutator", "internal/report", "internal/configuration"]
+    },
+    {
+      "package": "internal/report",
+      "imports": ["internal/mutator", "internal/report/internal", "internal/execution", "internal/configuration"]
+    },
+    {
+      "package": "internal/report/internal"
+    }
+  ],
+  "contracts": [
+    "cli",
+    "cli_persistent",
+    "configuration",
+    "schema",
+    "report",
+    "exit_codes"
+  ],
+  "policies": [],
+  "trust_boundaries": "Static review only. The proposed comparison reads explicit local artifacts as untrusted data and never executes a baseline or fetches a revision. The current run keeps the existing project test and worker boundaries. Keep report files local, protect output destinations, omit source, environment values and directive reasons, and preserve the existing CI permissions. No new service, credential, upload or workflow.",
+  "trust_changes": {
+    "development_checks": {
+      "destinations": ["local", "existing-ci"],
+      "network": false,
+      "execute_source": false
+    },
+    "delivery_finalization": {
+      "destinations": ["existing-ci", "github-api", "ground-control-release", "npm-registry"],
+      "network": true,
+      "execute_source": false
+    },
+    "merge_queue_policy": {
+      "destinations": ["existing-ci", "github-api"],
+      "network": true,
+      "execute_source": false
+    },
+    "transport_verification": {
+      "destinations": ["existing-ci", "ground-control-release", "npm-registry"],
+      "network": true,
+      "execute_source": true
+    },
+    "documentation_site": {
+      "destinations": ["existing-ci", "github-pages"],
+      "network": true,
+      "execute_source": false
+    }
+  },
+  "conflicts": [],
+  "contract_changes": {
+    "cli": "compatible",
+    "cli_persistent": "compatible",
+    "configuration": "compatible",
+    "schema": "compatible",
+    "report": "compatible",
+    "exit_codes": "compatible"
+  }
+}
