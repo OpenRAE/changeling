@@ -1,11 +1,14 @@
 # Architecture decision records
 
 This directory holds the architecture decision records (ADRs) of Changeling.
-This index lists the ADRs of both ADR directories and their status on 2026-12-18.
+This index lists the ADRs of both ADR directories and their status on 2026-12-19.
 Each ADR keeps its original status line and rationale.
 A current-context note in an ADR records later changes to its facts.
 
 ## docs/adr
+
+[ADR 0020](0020-large-scale-execution.md) records how Changeling verifies the work before it assesses a mutation run.
+It takes effect when #318 merges.
 
 | ADR | Decision | Status |
 | --- | --- | --- |
