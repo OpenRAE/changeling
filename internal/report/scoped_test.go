@@ -76,6 +76,43 @@ type scopedTestCase struct {
 	wantOutSubs []string
 }
 
+func assertContainsAll(t *testing.T, label, got string, wantSubs []string) {
+	t.Helper()
+	for _, sub := range wantSubs {
+		if !strings.Contains(got, sub) {
+			t.Errorf("%s = %q, want substring %q", label, got, sub)
+		}
+	}
+}
+
+func assertOrdinaryError(t *testing.T, err error, wantDesc string) {
+	t.Helper()
+	if err == nil {
+		t.Fatalf("report.Do() error = nil, want %s", wantDesc)
+	}
+	var exitErr *execution.ExitError
+	if errors.As(err, &exitErr) {
+		t.Fatalf("got ExitError(%d), want %s: %v", exitErr.ExitCode(), wantDesc, err)
+	}
+}
+
+func readValidatedV1Report(t *testing.T, outPath string) internal.V1Report {
+	t.Helper()
+	//nolint:gosec // Test reads its own temporary report file.
+	raw, err := os.ReadFile(outPath)
+	if err != nil {
+		t.Fatalf("read %s: %v", outPath, err)
+	}
+	validateAgainstReportV1Schema(t, raw)
+
+	var payload internal.V1Report
+	if err := json.Unmarshal(raw, &payload); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+
+	return payload
+}
+
 func runScopedTestCases(t *testing.T, testCases []scopedTestCase) {
 	t.Helper()
 	const mod = "example.com/app"
@@ -89,17 +126,9 @@ func runScopedTestCases(t *testing.T, testCases []scopedTestCase) {
 			err := report.Do(scopedResults(mod, tc.scanDir, tc.mutants))
 			assertExitCode(t, err, tc.wantExit)
 			if err != nil {
-				for _, sub := range tc.wantErrSubs {
-					if !strings.Contains(err.Error(), sub) {
-						t.Errorf("error = %q, want substring %q", err.Error(), sub)
-					}
-				}
+				assertContainsAll(t, "error", err.Error(), tc.wantErrSubs)
 			}
-			for _, sub := range tc.wantOutSubs {
-				if !strings.Contains(out.String(), sub) {
-					t.Errorf("stdout = %q, want substring %q", out.String(), sub)
-				}
-			}
+			assertContainsAll(t, "stdout", out.String(), tc.wantOutSubs)
 		})
 	}
 }
@@ -411,17 +440,7 @@ func TestFeatureScopedThresholdsBoundariesAndCompatibility(t *testing.T) {
 		}))
 		assertExitCode(t, err, 10)
 
-		//nolint:gosec // Test reads its own temporary report file.
-		raw, readErr := os.ReadFile(outPath)
-		if readErr != nil {
-			t.Fatalf("read %s: %v", outPath, readErr)
-		}
-		validateAgainstReportV1Schema(t, raw)
-
-		var payload internal.V1Report
-		if err := json.Unmarshal(raw, &payload); err != nil {
-			t.Fatalf("unmarshal: %v", err)
-		}
+		payload := readValidatedV1Report(t, outPath)
 		if payload.Assessment.State != v1StatePassed {
 			t.Errorf("assessment.state = %q, want %q", payload.Assessment.State, v1StatePassed)
 		}
@@ -438,13 +457,7 @@ func TestFeatureScopedThresholdsBoundariesAndCompatibility(t *testing.T) {
 
 		err := report.Do(scopedResults("example.com/app", ".", nil))
 		assertExitCode(t, err, 11)
-
-		//nolint:gosec // Test reads its own temporary report file.
-		raw, readErr := os.ReadFile(outPath)
-		if readErr != nil {
-			t.Fatalf("read %s: %v", outPath, readErr)
-		}
-		validateAgainstReportV1Schema(t, raw)
+		readValidatedV1Report(t, outPath)
 	})
 
 	t.Run("invalid metadata returns ordinary error exit 1 when active rule exists", func(t *testing.T) {
@@ -477,13 +490,7 @@ func TestFeatureScopedThresholdsBoundariesAndCompatibility(t *testing.T) {
 					"example.com/app/p=efficacy:80",
 				})
 				err := report.Do(scopedResults(tc.module, ".", []report.Completed{tc.mutant}))
-				if err == nil {
-					t.Fatal("report.Do() error = nil, want ordinary error")
-				}
-				var exitErr *execution.ExitError
-				if errors.As(err, &exitErr) {
-					t.Fatalf("got ExitError(%d), want ordinary error: %v", exitErr.ExitCode(), err)
-				}
+				assertOrdinaryError(t, err, "ordinary error")
 			})
 		}
 	})
@@ -498,13 +505,7 @@ func TestFeatureScopedThresholdsBoundariesAndCompatibility(t *testing.T) {
 		})
 
 		err := report.Do(scopedResults("example.com/app", ".", nil))
-		if err == nil {
-			t.Fatal("report.Do() error = nil, want write error")
-		}
-		var exitErr *execution.ExitError
-		if errors.As(err, &exitErr) {
-			t.Fatalf("got ExitError(%d), want write error: %v", exitErr.ExitCode(), err)
-		}
+		assertOrdinaryError(t, err, "write error")
 	})
 
 	t.Run("invalid scoped rule in report.Do returns ordinary error", func(t *testing.T) {
@@ -512,12 +513,6 @@ func TestFeatureScopedThresholdsBoundariesAndCompatibility(t *testing.T) {
 		configuration.Set(configuration.UnleashThresholdScopesKey, []string{"not-a-rule"})
 
 		err := report.Do(scopedResults("example.com/app", ".", nil))
-		if err == nil {
-			t.Fatal("report.Do() error = nil, want ordinary error")
-		}
-		var exitErr *execution.ExitError
-		if errors.As(err, &exitErr) {
-			t.Fatalf("got ExitError(%d), want ordinary error: %v", exitErr.ExitCode(), err)
-		}
+		assertOrdinaryError(t, err, "ordinary error")
 	})
 }

@@ -125,30 +125,33 @@ func TestFeatureThresholdScopeFlagBindingAndPrecedence(t *testing.T) {
 		}
 	})
 
-	t.Run("CLI flag replaces env and YAML and runUnleash rejects invalid package before module lookup", func(t *testing.T) {
-		yaml := "unleash:\n  threshold:\n    scopes:\n      - \"example.com/from/yaml=efficacy:80\"\n"
-		initIsolatedConfiguration(t, yaml)
-		t.Setenv("CHANGELING_UNLEASH_THRESHOLD_SCOPES", "example.com/from/env=efficacy:70")
-		uc, err := newUnleashCmd(context.Background())
-		if err != nil {
-			t.Fatalf("newUnleashCmd() error = %v", err)
-		}
-		err = uc.cmd.Flags().Parse([]string{
-			"--" + paramThresholdScope, reservedRule,
+	t.Run(
+		"CLI flag replaces env and YAML and runUnleash rejects invalid package before module lookup",
+		func(t *testing.T) {
+			yaml := "unleash:\n  threshold:\n    scopes:\n      - \"example.com/from/yaml=efficacy:80\"\n"
+			initIsolatedConfiguration(t, yaml)
+			t.Setenv("CHANGELING_UNLEASH_THRESHOLD_SCOPES", "example.com/from/env=efficacy:70")
+			uc, err := newUnleashCmd(context.Background())
+			if err != nil {
+				t.Fatalf("newUnleashCmd() error = %v", err)
+			}
+			err = uc.cmd.Flags().Parse([]string{
+				"--" + paramThresholdScope, reservedRule,
+			})
+			if err != nil {
+				t.Fatalf("Flags().Parse() error = %v", err)
+			}
+			want := []string{reservedRule}
+			got := stringArraySetting(uc.cmd, paramThresholdScope, configuration.UnleashThresholdScopesKey)
+			if diff := cmp.Diff(want, got); diff != "" {
+				t.Errorf("flag precedence mismatch (-want +got):\n%s", diff)
+			}
+			err = uc.cmd.RunE(uc.cmd, []string{t.TempDir()})
+			if err == nil {
+				t.Fatal("RunE() error = nil, want invalid package path error before go.mod lookup")
+			}
+			if !strings.Contains(err.Error(), configuration.UnleashThresholdScopesKey) {
+				t.Errorf("error = %q, want key %q (not go.mod error)", err.Error(), configuration.UnleashThresholdScopesKey)
+			}
 		})
-		if err != nil {
-			t.Fatalf("Flags().Parse() error = %v", err)
-		}
-		want := []string{reservedRule}
-		if diff := cmp.Diff(want, stringArraySetting(uc.cmd, paramThresholdScope, configuration.UnleashThresholdScopesKey)); diff != "" {
-			t.Errorf("flag precedence mismatch (-want +got):\n%s", diff)
-		}
-		err = uc.cmd.RunE(uc.cmd, []string{t.TempDir()})
-		if err == nil {
-			t.Fatal("RunE() error = nil, want invalid package path error before go.mod lookup")
-		}
-		if !strings.Contains(err.Error(), configuration.UnleashThresholdScopesKey) {
-			t.Errorf("error = %q, want key %q (not go.mod error)", err.Error(), configuration.UnleashThresholdScopesKey)
-		}
-	})
 }

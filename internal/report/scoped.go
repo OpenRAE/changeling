@@ -22,6 +22,7 @@ import (
 	"io/fs"
 	"path"
 	"strconv"
+	"strings"
 
 	"github.com/OpenRAE/changeling/internal/configuration"
 	"github.com/OpenRAE/changeling/internal/log"
@@ -78,15 +79,18 @@ func (c *statusCounts) assessed() int {
 // scores computes the efficacy and mutant-coverage percentages using the
 // existing report rules.
 func (c *statusCounts) scores(dryRun bool) (efficacy, coverage float64) {
-	if !dryRun {
-		if c.killed > 0 {
-			efficacy = float64(c.killed) / float64(c.killed+c.lived) * 100
+	if dryRun {
+		if c.runnable > 0 {
+			coverage = float64(c.runnable) / float64(c.runnable+c.notCovered) * 100
 		}
-		if c.killed+c.lived > 0 {
-			coverage = float64(c.killed+c.lived) / float64(c.killed+c.lived+c.notCovered) * 100
-		}
-	} else if c.runnable > 0 {
-		coverage = float64(c.runnable) / float64(c.runnable+c.notCovered) * 100
+
+		return 0, coverage
+	}
+	if c.killed > 0 {
+		efficacy = float64(c.killed) / float64(c.killed+c.lived) * 100
+	}
+	if c.killed+c.lived > 0 {
+		coverage = float64(c.killed+c.lived) / float64(c.killed+c.lived+c.notCovered) * 100
 	}
 
 	return efficacy, coverage
@@ -211,28 +215,29 @@ func evalScopedRule(rule configuration.ScopedThreshold, counts statusCounts, dry
 	}
 	minStr := formatThresholdPercent(rule.Minimum)
 
-	switch {
-	case rule.Minimum == 0:
+	if rule.Minimum == 0 {
 		return scopedOutcome{
 			metric:  rule.Metric,
 			summary: fmt.Sprintf("%s %s: disabled (matching: %d, assessed: %d)", scope, rule.Metric, total, assessed),
 		}
-	case dryRun:
+	}
+	if dryRun {
 		return evalDryRunScopedRule(rule, scope, total, score, minStr)
-	case total == 0:
+	}
+	if total == 0 {
+		msg := fmt.Sprintf(
+			"%s %s: FAILED no matching mutants (min: %s%%, matching: 0, assessed: 0)",
+			scope, rule.Metric, minStr,
+		)
+
 		return scopedOutcome{
-			metric: rule.Metric,
-			failed: true,
-			summary: fmt.Sprintf(
-				"%s %s: FAILED no matching mutants (min: %s%%, matching: 0, assessed: 0)",
-				scope, rule.Metric, minStr,
-			),
-			detail: fmt.Sprintf(
-				"scope %s %s: no matching mutants (min: %s%%, matching: 0, assessed: 0)",
-				scope, rule.Metric, minStr,
-			),
+			metric:  rule.Metric,
+			failed:  true,
+			summary: msg,
+			detail:  "scope " + strings.Replace(msg, ": FAILED ", ": ", 1),
 		}
-	case counts.skipped+counts.equivalent == total:
+	}
+	if counts.skipped+counts.equivalent == total {
 		return scopedOutcome{
 			metric: rule.Metric,
 			summary: fmt.Sprintf(
@@ -240,7 +245,8 @@ func evalScopedRule(rule configuration.ScopedThreshold, counts statusCounts, dry
 				scope, rule.Metric, minStr, total,
 			),
 		}
-	case score < rule.Minimum:
+	}
+	if score < rule.Minimum {
 		obsStr, cmpMinStr := formatPercentPair(score, rule.Minimum)
 
 		return scopedOutcome{
@@ -255,16 +261,14 @@ func evalScopedRule(rule configuration.ScopedThreshold, counts statusCounts, dry
 				scope, rule.Metric, obsStr, cmpMinStr, total, assessed,
 			),
 		}
-	default:
-		obsStr := formatThresholdPercent(score)
+	}
 
-		return scopedOutcome{
-			metric: rule.Metric,
-			summary: fmt.Sprintf(
-				"%s %s: PASSED %s%% (min: %s%%, matching: %d, assessed: %d)",
-				scope, rule.Metric, obsStr, minStr, total, assessed,
-			),
-		}
+	return scopedOutcome{
+		metric: rule.Metric,
+		summary: fmt.Sprintf(
+			"%s %s: PASSED %s%% (min: %s%%, matching: %d, assessed: %d)",
+			scope, rule.Metric, formatThresholdPercent(score), minStr, total, assessed,
+		),
 	}
 }
 
