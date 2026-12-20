@@ -117,15 +117,7 @@ type reportStatus struct {
 	scope      Scope
 	rawElapsed time.Duration
 
-	killed     int
-	lived      int
-	timedOut   int
-	memErrors  int
-	notCovered int
-	skipped    int
-	notViable  int
-	runnable   int
-	equivalent int
+	statusCounts
 
 	mutatorStatistics internal.MutatorType
 
@@ -167,7 +159,7 @@ func newReport(results Results) (*reportStatus, bool) {
 			EquivalentReason: m.EquivalentReason,
 		})
 
-		reportMutationStatus(m.Status, rep)
+		rep.add(m.Status)
 		reportMutatorType(m.Type, rep)
 	}
 	slices.SortStableFunc(rep.files, func(a, b fileGroup) int {
@@ -176,42 +168,9 @@ func newReport(results Results) (*reportStatus, bool) {
 			cmp.Compare(a.name, b.name),
 		)
 	})
-	if !rep.isDryRun() {
-		if rep.killed > 0 {
-			rep.tEfficacy = float64(rep.killed) / float64(rep.killed+rep.lived) * 100
-		}
-		if rep.killed+rep.lived > 0 {
-			rep.mCovered = float64(rep.killed+rep.lived) / float64(rep.killed+rep.lived+rep.notCovered) * 100
-		}
-	} else if rep.runnable > 0 {
-		rep.mCovered = float64(rep.runnable) / float64(rep.runnable+rep.notCovered) * 100
-	}
+	rep.tEfficacy, rep.mCovered = rep.scores(rep.isDryRun())
 
 	return rep, true
-}
-
-func reportMutationStatus(status mutator.Status, rep *reportStatus) {
-	switch status {
-	case mutator.Killed:
-		rep.killed++
-	case mutator.Lived:
-		rep.lived++
-	case mutator.NotCovered:
-		rep.notCovered++
-	case mutator.Skipped:
-		rep.skipped++
-	case mutator.TimedOut:
-		rep.timedOut++
-	case mutator.MemoryError:
-		rep.memErrors++
-	case mutator.NotViable:
-		rep.notViable++
-	case mutator.Runnable:
-		rep.runnable++
-	case mutator.Equivalent:
-		rep.equivalent++
-	default:
-	}
 }
 
 func reportMutatorType(mt mutator.Type, rep *reportStatus) {
@@ -252,11 +211,13 @@ func (*reportStatus) isDryRun() bool {
 	return configuration.Get[bool](configuration.UnleashDryRunKey)
 }
 
-func (r *reportStatus) reportFindings(format string, assessment internal.V1Assessment) error {
+func (r *reportStatus) reportFindings(
+	format string, assessment internal.V1Assessment, scoped []scopedOutcome,
+) error {
 	if r.isDryRun() {
-		r.dryRunReport()
+		r.dryRunReport(scoped)
 	} else {
-		r.fullRunReport()
+		r.fullRunReport(scoped)
 	}
 	if err := r.checkDestinations(format); err != nil {
 		return err
@@ -378,7 +339,7 @@ func checkReportDestination(name string) error {
 	}
 }
 
-func (r *reportStatus) dryRunReport() {
+func (r *reportStatus) dryRunReport(scoped []scopedOutcome) {
 	notCovered := fgHiYellow(r.notCovered)
 	runnable := fgGreen(r.runnable)
 	log.Infoln("")
@@ -386,9 +347,10 @@ func (r *reportStatus) dryRunReport() {
 	log.Infof("Runnable: %s, Not covered: %s\n", runnable, notCovered)
 	r.equivalentReport()
 	log.Infof("Mutator coverage: %.2f%%\n", r.mCovered)
+	r.logScopedOutcomes(scoped)
 }
 
-func (r *reportStatus) fullRunReport() {
+func (r *reportStatus) fullRunReport(scoped []scopedOutcome) {
 	killed := fgHiGreen(r.killed)
 	lived := fgRed(r.lived)
 	timedOut := fgGreen(r.timedOut)
@@ -406,6 +368,7 @@ func (r *reportStatus) fullRunReport() {
 	}
 	log.Infof("Test efficacy: %.2f%%\n", r.tEfficacy)
 	log.Infof("Mutator coverage: %.2f%%\n", r.mCovered)
+	r.logScopedOutcomes(scoped)
 }
 
 func (*reportStatus) logNoAssessment() {
@@ -442,12 +405,16 @@ func Do(results Results) error {
 		return err
 	}
 	rep, ok := newReport(results)
-	decision := rep.decideAssessment()
+	decision, err := rep.decideAssessment()
+	if err != nil {
+		return err
+	}
 	if !ok {
 		log.Infoln("\nNo results to report.")
 		if !rep.isDryRun() {
 			rep.logNoAssessment()
 		}
+		rep.logScopedOutcomes(decision.scoped)
 		if format == configuration.OutputFormatJSONV1 {
 			if err := rep.writeEmptyV1Report(decision.wire); err != nil {
 				return err
@@ -456,7 +423,7 @@ func Do(results Results) error {
 
 		return decision.err
 	}
-	if err := rep.reportFindings(format, decision.wire); err != nil {
+	if err := rep.reportFindings(format, decision.wire, decision.scoped); err != nil {
 		return err
 	}
 

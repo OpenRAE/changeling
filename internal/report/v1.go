@@ -133,8 +133,9 @@ type Scope struct {
 }
 
 type assessmentDecision struct {
-	err  error
-	wire internal.V1Assessment
+	err    error
+	scoped []scopedOutcome
+	wire   internal.V1Assessment
 }
 
 func effectiveOutputFormat() (string, error) {
@@ -202,26 +203,65 @@ func (r *reportStatus) checkResultLimits() []string {
 }
 
 // combineGateError returns at most one typed ExitError so errors.As selects
-// the highest-precedence code (10 > 11 > 12) while keeping every count-limit
-// failure in the error message.
-func combineGateError(primary *execution.ExitError, violations []string) error {
-	if len(violations) == 0 {
-		if primary == nil {
-			return nil
+// the highest-precedence code (10 > 11 > 12) while keeping every scoped and
+// count-limit failure in the error message.
+func combineGateError(
+	overallEffFail, overallCovFail bool,
+	cov, covThreshold float64,
+	scoped []scopedOutcome,
+	violations []string,
+) error {
+	var scopedEffFail, scopedCovFail bool
+	var details []string
+	for _, o := range scoped {
+		if !o.failed {
+			continue
 		}
+		if o.metric == configuration.ThresholdMetricEfficacy {
+			scopedEffFail = true
+		} else {
+			scopedCovFail = true
+		}
+	}
 
+	var primary *execution.ExitError
+	switch {
+	case overallEffFail || scopedEffFail:
+		primary = execution.NewExitErr(execution.EfficacyThreshold)
+	case overallCovFail || scopedCovFail:
+		primary = execution.NewExitErr(execution.MutantCoverageThreshold)
+	case len(violations) > 0:
+		primary = execution.NewExitErr(execution.ResultLimit)
+	default:
+		return nil
+	}
+
+	if overallCovFail && primary.ExitCode() == execution.NewExitErr(execution.EfficacyThreshold).ExitCode() {
+		obsStr, minStr := formatPercentPair(cov, covThreshold)
+		details = append(details, fmt.Sprintf("overall mutant-coverage below threshold: %s%% < %s%%", obsStr, minStr))
+	}
+	for _, o := range scoped {
+		if o.failed {
+			details = append(details, o.detail)
+		}
+	}
+	details = append(details, violations...)
+	if len(details) == 0 {
 		return primary
 	}
-	if primary == nil {
-		primary = execution.NewExitErr(execution.ResultLimit)
-	}
 
-	return fmt.Errorf("%w: %s", primary, strings.Join(violations, "; "))
+	return fmt.Errorf("%w: %s", primary, strings.Join(details, "; "))
 }
 
-// decideAssessment evaluates quality thresholds and result count limits once,
-// returning the json-v1 percentage-threshold projection and any gate error.
-func (r *reportStatus) decideAssessment() assessmentDecision {
+// decideAssessment evaluates quality thresholds, scoped thresholds, and result
+// count limits once, returning the json-v1 overall percentage-threshold
+// projection and any gate error.
+func (r *reportStatus) decideAssessment() (assessmentDecision, error) {
+	scoped, err := r.evaluateScopedThresholds()
+	if err != nil {
+		return assessmentDecision{}, err
+	}
+
 	et := configuration.Get[float64](configuration.UnleashThresholdEfficacyKey)
 	ct := configuration.Get[float64](configuration.UnleashThresholdMCoverageKey)
 	thresholds := internal.V1Thresholds{
@@ -230,37 +270,40 @@ func (r *reportStatus) decideAssessment() assessmentDecision {
 	}
 
 	if len(r.mutants) == 0 {
-		var err error
+		var gateErr error
 		if !r.isDryRun() {
-			err = combineGateError(nil, r.checkResultLimits())
+			gateErr = combineGateError(false, false, 0, ct, scoped, r.checkResultLimits())
 		}
 
 		return assessmentDecision{
-			err: err,
+			err:    gateErr,
+			scoped: scoped,
 			wire: internal.V1Assessment{
 				State:      assessmentNotAssessed,
 				Reason:     reasonEmptySelection,
 				Thresholds: thresholds,
 			},
-		}
+		}, nil
 	}
 	if r.isDryRun() {
 		cov := r.mCovered
 
 		return assessmentDecision{
+			scoped: scoped,
 			wire: internal.V1Assessment{
 				State:                    assessmentNotAssessed,
 				Reason:                   reasonDryRun,
 				MutationsCoveragePercent: &cov,
 				Thresholds:               thresholds,
 			},
-		}
+		}, nil
 	}
 
 	eff, cov := r.tEfficacy, r.mCovered
 	if r.skipped+r.equivalent == len(r.mutants) {
 		return assessmentDecision{
-			err: combineGateError(nil, r.checkResultLimits()),
+			err:    combineGateError(false, false, cov, ct, scoped, r.checkResultLimits()),
+			scoped: scoped,
 			wire: internal.V1Assessment{
 				State:                    assessmentNotAssessed,
 				Reason:                   reasonOnlySkippedOrEquivalent,
@@ -268,16 +311,16 @@ func (r *reportStatus) decideAssessment() assessmentDecision {
 				MutationsCoveragePercent: &cov,
 				Thresholds:               thresholds,
 			},
-		}
+		}, nil
 	}
-	var primary *execution.ExitError
+
+	overallEffFail := et > 0 && eff < et
+	overallCovFail := ct > 0 && cov < ct
 	state, reason := assessmentPassed, reasonNoThresholds
 	switch {
-	case et > 0 && eff < et:
-		primary = execution.NewExitErr(execution.EfficacyThreshold)
+	case overallEffFail:
 		state, reason = assessmentFailed, reasonEfficacyBelowThreshold
-	case ct > 0 && cov < ct:
-		primary = execution.NewExitErr(execution.MutantCoverageThreshold)
+	case overallCovFail:
 		state, reason = assessmentFailed, reasonCoverageBelowThreshold
 	case et > 0 || ct > 0:
 		reason = reasonThresholdsMet
@@ -285,7 +328,8 @@ func (r *reportStatus) decideAssessment() assessmentDecision {
 	}
 
 	return assessmentDecision{
-		err: combineGateError(primary, r.checkResultLimits()),
+		err:    combineGateError(overallEffFail, overallCovFail, cov, ct, scoped, r.checkResultLimits()),
+		scoped: scoped,
 		wire: internal.V1Assessment{
 			State:                    state,
 			Reason:                   reason,
@@ -293,7 +337,7 @@ func (r *reportStatus) decideAssessment() assessmentDecision {
 			MutationsCoveragePercent: &cov,
 			Thresholds:               thresholds,
 		},
-	}
+	}, nil
 }
 
 func (r *reportStatus) writeEmptyV1Report(assessment internal.V1Assessment) error {

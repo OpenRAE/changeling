@@ -84,6 +84,7 @@ const (
 	// Thresholds.
 	paramThresholdEfficacy  = "threshold-efficacy"
 	paramThresholdMCoverage = "threshold-mcover"
+	paramThresholdScope     = "threshold-scope"
 	paramMaxTimeouts        = "max-timeouts"
 	paramMaxMemoryErrors    = "max-memory-errors"
 	paramMaxNotViable       = "max-not-viable"
@@ -135,6 +136,9 @@ func runUnleash(ctx context.Context) func(cmd *cobra.Command, args []string) err
 		if err != nil {
 			return err
 		}
+		if err := checkScopedThresholdPackages(cmd); err != nil {
+			return err
+		}
 		log.Infoln("Starting...")
 		path, err := modulePath(args)
 		if err != nil {
@@ -176,6 +180,24 @@ func compileTargets(cmd *cobra.Command) (engine.Targets, error) {
 	funcs := stringArraySetting(cmd, paramIncludeFunctions, configuration.UnleashIncludeFunctionsKey)
 
 	return engine.NewTargets(files, funcs)
+}
+
+func checkScopedThresholdPackages(cmd *cobra.Command) error {
+	raw := stringArraySetting(cmd, paramThresholdScope, configuration.UnleashThresholdScopesKey)
+	rules, err := configuration.ParseScopedThresholds(raw)
+	if err != nil {
+		return err
+	}
+	for i, rule := range rules {
+		if err := gomodule.CheckImportPath(rule.Package); err != nil {
+			return fmt.Errorf(
+				"invalid value for configuration key %q: item #%d (%q): invalid package path %q: %w",
+				configuration.UnleashThresholdScopesKey, i, raw[i], rule.Package, err,
+			)
+		}
+	}
+
+	return nil
 }
 
 func stringArraySetting(cmd *cobra.Command, flagName, cfgKey string) []string {
@@ -545,6 +567,12 @@ func unleashLimitFlags() []*flags.Flag {
 		{
 			Name: paramThresholdMCoverage, CfgKey: configuration.UnleashThresholdMCoverageKey, DefaultV: float64(0),
 			Usage: "threshold for mutant-coverage percent",
+		},
+		{
+			Name:     paramThresholdScope,
+			CfgKey:   configuration.UnleashThresholdScopesKey,
+			DefaultV: []string(nil),
+			Usage:    "scoped threshold rule <package>[#<Function-or-Type.Method>]=<efficacy|mutant-coverage>:<minimum>",
 		},
 		{
 			Name:     paramMaxTimeouts,

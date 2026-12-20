@@ -301,6 +301,22 @@
                 10
               ]
             },
+            "scopes": {
+              "title": "Scoped thresholds",
+              "description": "Quality-gate rules for exact package import paths or qualified functions (Name or Type.Method) in the form <package>[#<Function-or-Type.Method>]=<efficacy|mutant-coverage>:<minimum>. Each minimum is a finite percentage from 0 to 100; 0 disables the rule. An active rule fails when no mutants match. This editor schema checks shape only; Changeling validates syntax, duplicates, and package paths before running.",
+              "type": "array",
+              "default": [],
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "examples": [
+                [
+                  "example.com/app/payments=mutant-coverage:90",
+                  "example.com/app/payments#Authorize=efficacy:95"
+                ]
+              ]
+            },
             "max-timeouts": {
               "title": "Maximum timeouts",
               "description": "The maximum number of TIMED OUT mutants allowed. -1 disables the check. 0 fails when any mutant times out",

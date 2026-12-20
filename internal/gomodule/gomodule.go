@@ -91,6 +91,11 @@ func moduleName(root string) (string, error) {
 	return name, nil
 }
 
+// CheckImportPath reports whether path is a valid Go import path.
+func CheckImportPath(path string) error {
+	return module.CheckImportPath(path)
+}
+
 func findModuleRoot(path string) string {
 	// Inspired by how Go itself finds the module root.
 	path = filepath.Clean(path)

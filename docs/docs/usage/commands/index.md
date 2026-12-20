@@ -69,11 +69,11 @@ changeling --version
 | --- | --- |
 | `0` | The command completed, and all configured thresholds and result limits are met. |
 | `1` | An error occurred. For example, a configuration value is not valid, the coverage run failed, the run was cancelled, or Changeling cannot write the output file. |
-| `10` | The test efficacy is less than [`--threshold-efficacy`](unleash/index.md#threshold-efficacy). |
-| `11` | The mutant coverage is less than [`--threshold-mcover`](unleash/index.md#threshold-mutant-coverage). |
+| `10` | The overall or a [scoped](unleash/index.md#threshold-scope) test efficacy is less than its threshold, or an active scoped efficacy rule matched no mutants. |
+| `11` | The overall or a [scoped](unleash/index.md#threshold-scope) mutant coverage is less than its threshold, or an active scoped mutant coverage rule matched no mutants. |
 | `12` | One or more result count limits failed: [`--max-timeouts`](unleash/index.md#max-timeouts), [`--max-memory-errors`](unleash/index.md#max-memory-errors), [`--max-not-viable`](unleash/index.md#max-not-viable), or [`--min-assessed`](unleash/index.md#min-assessed). |
 
 Exit code precedence is `1` (configuration, cancellation, execution, or report-write errors), then `10`, then `11`, then `12`.
-When several result count limits fail, Changeling reports every failed limit in the error message, including in silent mode.
-When a percentage threshold also fails, exit code `10` or `11` applies and the error message still lists every failed count limit.
-For [`json-v1`](unleash/index.md#output-format), `assessment` records only the percentage thresholds; the process exit code is authoritative for all gates.
+When several scoped thresholds or result count limits fail, Changeling reports every failure in the error message, including in silent mode.
+When a percentage threshold also fails, exit code `10` or `11` applies and the error message still lists every failing scope and count limit.
+For [`json-v1`](unleash/index.md#output-format), `assessment` records only the overall percentage thresholds; the process exit code is authoritative for all gates.

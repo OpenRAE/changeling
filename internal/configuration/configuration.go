@@ -67,6 +67,7 @@ const (
 	UnleashDiffRef                     = "unleash.diff"
 	UnleashThresholdEfficacyKey        = "unleash.threshold.efficacy"
 	UnleashThresholdMCoverageKey       = "unleash.threshold.mutant-coverage"
+	UnleashThresholdScopesKey          = "unleash.threshold.scopes"
 	UnleashThresholdMaxTimeoutsKey     = "unleash.threshold.max-timeouts"
 	UnleashThresholdMaxMemoryErrorsKey = "unleash.threshold.max-memory-errors"
 	UnleashThresholdMaxNotViableKey    = "unleash.threshold.max-not-viable"
@@ -310,6 +311,9 @@ func Validate() error {
 		!invalid[UnleashCoveragePeakMemoryKey] {
 		errs = append(errs, checkCoverageProfile()...)
 	}
+	if !invalid[UnleashThresholdScopesKey] {
+		errs = append(errs, checkScopedThresholds()...)
+	}
 	errs = append(errs, checkOutputSettings(invalid)...)
 
 	return errors.Join(errs...)
@@ -426,6 +430,7 @@ func typedKeys() map[string]func(any) error {
 		UnleashDiffRef:                     checkString,
 		UnleashThresholdEfficacyKey:        checkFloat,
 		UnleashThresholdMCoverageKey:       checkFloat,
+		UnleashThresholdScopesKey:          checkStringSlice,
 		UnleashThresholdMaxTimeoutsKey:     checkExactInt,
 		UnleashThresholdMaxMemoryErrorsKey: checkExactInt,
 		UnleashThresholdMaxNotViableKey:    checkExactInt,
@@ -486,8 +491,11 @@ func checkMinLimit(k string) error {
 // checkPercentage accepts values from 0 to 100. The value 0 disables the
 // threshold.
 func checkPercentage(k string) error {
-	f := viper.GetFloat64(k)
-	if f >= 0 && f <= 100 {
+	return checkPercentageValue(viper.GetFloat64(k))
+}
+
+func checkPercentageValue(f float64) error {
+	if !math.IsNaN(f) && !math.IsInf(f, 0) && f >= 0 && f <= 100 {
 		return nil
 	}
 

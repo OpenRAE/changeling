@@ -99,7 +99,11 @@ func TestFeatureConfigurationSchemaDeclaresValidateBounds(t *testing.T) {
 func TestFeatureConfigurationSchemaDeclaresTargetItems(t *testing.T) {
 	leaves := schemaLeaves(readSchema(t))
 	want := map[string]any{"type": schemaString, "minLength": float64(1)}
-	for _, key := range []string{configuration.UnleashIncludeFilesKey, configuration.UnleashIncludeFunctionsKey} {
+	for _, key := range []string{
+		configuration.UnleashIncludeFilesKey,
+		configuration.UnleashIncludeFunctionsKey,
+		configuration.UnleashThresholdScopesKey,
+	} {
 		t.Run(key, func(t *testing.T) {
 			n, ok := leaves[key]
 			if !ok {
