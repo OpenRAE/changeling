@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "issue": 268,
+  "summary": "Add optional repeatable threshold-scope string rules at unleash.threshold.scopes with exact package import path, optional canonical function, metric and finite minimum. Reuse central configuration validation, flag binding, environment precedence and schema/default parity. Report groups existing immutable completed outcomes using module-relative physical paths and existing function names. Share counters and score rules; extend the single assessment decision, preserve global count gates, fail active missing scopes, bypass all gates for dry runs, and preserve skipped/equivalent percentage bypasses. Diagnose every scope and retain efficacy 10 before coverage 11 before count-limit 12, with ordinary/write error precedence. Preserve legacy JSON, closed v1 overall percentage projection, HTML payloads, stable IDs and safe writers. See docs/development/scoped-thresholds-preflight.md. No package, dependency, model, workflow or baseline expansion.",
+  "changes": [
+    {
+      "package": "cmd",
+      "imports": [
+        "cmd/internal/flags",
+        "internal/configuration",
+        "internal/gomodule",
+        "internal/report"
+      ]
+    },
+    {
+      "package": "cmd/changeling",
+      "imports": [
+        "internal/execution",
+        "internal/log"
+      ]
+    },
+    {
+      "package": "internal/configuration"
+    },
+    {
+      "package": "internal/gomodule"
+    },
+    {
+      "package": "internal/report",
+      "imports": [
+        "internal/configuration",
+        "internal/execution",
+        "internal/log",
+        "internal/mutator",
+        "internal/report/internal"
+      ]
+    }
+  ],
+  "contracts": [
+    "cli",
+    "configuration",
+    "schema",
+    "report",
+    "exit_codes"
+  ],
+  "contract_changes": {
+    "cli": "compatible",
+    "configuration": "compatible",
+    "schema": "compatible",
+    "report": "compatible",
+    "exit_codes": "compatible"
+  },
+  "policies": [],
+  "conflicts": [],
+  "trust_boundaries": "Local configuration strings pass existing flag binding, Viper list conversion, central shape and semantic validation before execution. Exact scope identities use existing module-relative physical completed metadata. Report-owned decisions preserve scores, one primary typed exit, ordinary error precedence, silent-mode failure visibility and quoted diagnostics. Preserve selection, execution permissions, resource and process bounds, cancellation, safe local destination checks and replacement writers, JSON/HTML validation and escaping. No auth, secret read, new child argv payload, new environment propagation, subprocess, provider, upload, network destination or persistence is added. Existing executors inherit environment; CHANGELING rule values can be visible to target tests and must contain no secrets. Closed v1 retains only overall percentage assessment; console and process status report scoped checks. Modeled trust entries restate existing boundaries and grant no runtime transfer.",
+  "trust_changes": {
+    "development_checks": {
+      "destinations": [
+        "local",
+        "existing-ci"
+      ],
+      "network": false,
+      "execute_source": false
+    },
+    "delivery_finalization": {
+      "destinations": [
+        "existing-ci",
+        "github-api",
+        "ground-control-release",
+        "npm-registry"
+      ],
+      "network": true,
+      "execute_source": false
+    },
+    "merge_queue_policy": {
+      "destinations": [
+        "existing-ci",
+        "github-api"
+      ],
+      "network": true,
+      "execute_source": false
+    },
+    "transport_verification": {
+      "destinations": [
+        "existing-ci",
+        "ground-control-release",
+        "npm-registry"
+      ],
+      "network": true,
+      "execute_source": true
+    },
+    "documentation_site": {
+      "destinations": [
+        "existing-ci",
+        "github-pages"
+      ],
+      "network": true,
+      "execute_source": false
+    }
+  }
+}

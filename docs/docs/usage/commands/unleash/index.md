@@ -744,8 +744,8 @@ When a successful run selects zero mutants, Changeling replaces `--output` with 
 #### Assessment states and reason codes
 
 Changeling writes the `json-v1` file before it exits with a threshold or result-limit failure (exit codes 10, 11, and 12).
-The `assessment` object records only the percentage thresholds (`--threshold-efficacy` and `--threshold-mcover`).
-It can report `passed` even when a count limit fails with exit code 12.
+The `assessment` object records only the overall percentage thresholds (`--threshold-efficacy` and `--threshold-mcover`).
+It can report `passed` even when a [scoped threshold](#threshold-scope) fails (exit code 10 or 11) or a count limit fails (exit code 12).
 Tools must check the process exit code for the complete gate result.
 The `counts` object gives every status count, so consumers can compute assessed mutants as `killed + lived`.
 
@@ -1131,6 +1131,45 @@ The calculation uses only the statuses in the formula. It does not count `SKIPPE
 
 ```shell
 changeling unleash --threshold-mcover 80
+```
+
+### Threshold scope
+
+:material-flag: `--threshold-scope` · :material-sign-direction: Default: empty list
+
+Sets a minimum efficacy or mutant coverage for an exact package import path or a qualified function (`Name` or `Type.Method`).
+Repeat the flag for multiple rules. Each rule has this form:
+
+```text
+<package-import-path>[#<Function-or-Type.Method>]=<efficacy|mutant-coverage>:<minimum>
+```
+
+`<minimum>` is a finite percentage from `0` to `100`. `0` disables that rule.
+Scoped rules use the same efficacy and mutant coverage formulas as [`--threshold-efficacy`](#threshold-efficacy) and [`--threshold-mcover`](#threshold-mutant-coverage).
+They do not change which mutants Changeling discovers or runs.
+With [`--diff`](#diff) or file/function filters, each rule checks only the mutants selected by that run.
+
+An active rule matches exact package import paths (derived from `go.mod` and module-relative file paths), never prefixes or subpackages.
+Package initializers match only package scopes. Methods normalize pointer and generic receivers to `Type.Method`, and closures belong to their enclosing declaration.
+If an active rule matches no mutants, Changeling reports `no matching mutants` and fails with that metric's exit code (`10` for `efficacy`, `11` for `mutant-coverage`).
+Dry runs skip all scoped gates. A scope whose matching mutants are all `SKIPPED` or `EQUIVALENT` reports `not assessed` and passes.
+
+Changeling prints every scoped result alongside the overall summary.
+If several gates fail, exit code precedence is `10` (efficacy), then `11` (mutant coverage), then `12` (result count limits), and the error message names every failing scope and limit.
+The [`json-v1`](#output-format) `assessment` field still records only the overall percentage thresholds.
+Check the process exit code and diagnostics for scoped failures.
+CLI flag values and `CHANGELING_UNLEASH_THRESHOLD_SCOPES` are visible in process arguments and the inherited environment of target tests, so use only package and function identifiers.
+
+In `.changeling.yaml`, set `unleash.threshold.scopes`.
+In environment variables, set `CHANGELING_UNLEASH_THRESHOLD_SCOPES` to a space-separated list.
+A higher-precedence list replaces a lower-precedence list.
+
+```yaml
+unleash:
+  threshold:
+    scopes:
+      - "example.com/app/payments=mutant-coverage:90"
+      - "example.com/app/payments#Authorize=efficacy:95"
 ```
 
 ### Max timeouts
