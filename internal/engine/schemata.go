@@ -275,19 +275,25 @@ func (m MutantExecutorDealer) packageDir(root, pkg string) (string, bool) {
 }
 
 // schemaEnv returns the environment of a test binary of build b with the
-// overlay of the module copy that it runs in: the environment of Gremlins
-// with the GOTMPDIR and the GOCACHE of a go test run of a mutant, and the
-// overlay in GOFLAGS, so that a test that runs the go command builds the
-// source of the binary. id is the active mutant, or 0 for none. exec.Cmd
-// uses the last value of a duplicate variable.
-func (m MutantExecutorDealer) schemaEnv(overlay string, id int) []string {
-	env := slices.DeleteFunc(os.Environ(), func(kv string) bool {
+// overlay of the module copy that it runs in: the base environment of the
+// command with the GOTMPDIR and the GOCACHE of a go test run of a mutant,
+// and the overlay after the GOFLAGS of base, so that a test that runs the go
+// command builds the source of the binary. id is the active mutant, or 0 for
+// none. exec.Cmd uses the last value of a duplicate variable.
+func (m MutantExecutorDealer) schemaEnv(base []string, overlay string, id int) []string {
+	goflags := ""
+	for _, kv := range base {
+		if v, ok := strings.CutPrefix(kv, "GOFLAGS="); ok {
+			goflags = v
+		}
+	}
+	env := slices.DeleteFunc(slices.Clone(base), func(kv string) bool {
 		return strings.HasPrefix(kv, schemata.MutantEnv+"=")
 	})
 	env = append(env,
 		"GOTMPDIR="+m.wdDealer.WorkDir(),
 		"GOCACHE="+m.buildCache,
-		"GOFLAGS="+strings.TrimSpace(os.Getenv("GOFLAGS")+" -overlay="+overlay),
+		"GOFLAGS="+strings.TrimSpace(goflags+" -overlay="+overlay),
 	)
 	if id != 0 {
 		env = append(env, schemata.MutantEnv+"="+strconv.Itoa(id))
@@ -314,7 +320,8 @@ func (m MutantExecutorDealer) testBinaryArgs(timeout time.Duration) []string {
 }
 
 // runBinary waits for a free slot of the memory budget and runs the test
-// binary bin in dir with env, within the timeout of pkg in the schema
+// binary bin in dir with the overlay and the active mutant id of
+// schemaEnv, within the timeout of pkg in the schema
 // timeout plan. It classifies the result as runTests classifies a go test
 // run: a run that passes its memory limit is MEMORY ERROR, a run that passes
 // its timeout is TIMED OUT, a failed run is KILLED, and a passed run is
@@ -325,7 +332,7 @@ func (m MutantExecutorDealer) testBinaryArgs(timeout time.Duration) []string {
 // binary, such as the -test.run pattern of test selection. A selected run is
 // a part of the test suite of pkg, so the timeout of pkg also bounds it.
 func (m MutantExecutorDealer) runBinary(
-	ctx context.Context, pkg, bin, dir string, env []string, out *headWriter, extra ...string,
+	ctx context.Context, pkg, bin, dir, overlay string, id int, out *headWriter, extra ...string,
 ) (mutator.Status, error) {
 	release, err := m.memory.reserve(ctx)
 	if err != nil {
@@ -339,9 +346,10 @@ func (m MutantExecutorDealer) runBinary(
 
 	cmd := m.execContext(ctx, bin, append(m.testBinaryArgs(timeout), extra...)...)
 	cmd.Dir = dir
-	// With an Env, exec.Cmd does not set PWD. A test that runs the go
-	// command passes its directory on to it.
-	cmd.Env = append(slices.Clone(env), "PWD="+dir)
+	// The environment of the command factory is the base: a nil Env gives
+	// the environment of Gremlins. With an Env, exec.Cmd does not set PWD.
+	// A test that runs the go command passes its directory on to it.
+	cmd.Env = append(m.schemaEnv(cmd.Environ(), overlay, id), "PWD="+dir)
 	if out != nil {
 		cmd.Stdout = out
 		cmd.Stderr = out
@@ -395,7 +403,7 @@ func (m MutantExecutorDealer) schemataNullRun(ctx context.Context) schemata.Null
 			return err
 		}
 		out := &headWriter{limit: nullRunOutputLimit}
-		status, err := m.runBinary(ctx, pkg, bin, dir, m.schemaEnv(overlay, 0), out)
+		status, err := m.runBinary(ctx, pkg, bin, dir, overlay, 0, out)
 		switch {
 		case err != nil:
 			return err
@@ -501,7 +509,7 @@ func (s *schemaExecutor) run(ctx context.Context, rootDir string) (mutator.Statu
 		extra = append(extra, "-test.run="+run.pattern())
 	}
 
-	return d.runBinary(ctx, pkg, bin, dir, d.schemaEnv(overlay, s.id), nil, extra...)
+	return d.runBinary(ctx, pkg, bin, dir, overlay, s.id, nil, extra...)
 }
 
 // overlayCache holds, for each schema build and module copy, the overlay

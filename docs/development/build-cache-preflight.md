@@ -122,9 +122,9 @@ A future internal Go-command consumer can receive the same path without changing
 
 For command environments, [`exec.Cmd.Environ`](https://pkg.go.dev/os/exec#Cmd.Environ) preserves an explicitly configured environment.
 Set `Cmd.Dir` before taking that snapshot, so supported platforms receive the correct `PWD`.
-The current executor appends `os.Environ()` after factory-provided values.
-Consequently, a cache override supplied only by a command factory can lose to the inherited value.
-Fix precedence at the final command boundary; do not blindly copy this merge into coverage or erase injected helper markers.
+The executor, the schema test binary run, and the schema build take `Cmd.Environ()` as the base and append their own values.
+A command factory value, such as a helper marker, takes precedence over the inherited value.
+The values of Gremlins come last.
 Small standard-library environment assignments are preferable to a new generic command or environment framework.
 
 ## Gotchas and limits

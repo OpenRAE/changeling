@@ -180,6 +180,9 @@ func TestMutatorTestExecution(t *testing.T) {
 	// The go test command must use the build cache of the coverage run, not
 	// the cache of the Gremlins environment.
 	t.Setenv("GOCACHE", filepath.Join(t.TempDir(), "user-cache"))
+	// The environment of the command factory must not lose to the Gremlins
+	// environment: the helper keeps its GORACE value.
+	t.Setenv("GORACE", "atexit_sleep_ms=1000")
 	testCases := []struct {
 		testResult    execContext
 		name          string
@@ -241,7 +244,7 @@ func TestMutatorTestExecution(t *testing.T) {
 			}
 
 			if tc.mutantStatus != mutator.NotCovered {
-				want := map[string]string{"GOTMPDIR": wdDealer.WorkDir(), "GOCACHE": testBuildCache}
+				want := map[string]string{"GOTMPDIR": wdDealer.WorkDir(), "GOCACHE": testBuildCache, "GORACE": "atexit_sleep_ms=0"}
 				for key, wantValue := range want {
 					if got := lastEnvValue(holder.cmd.Env, key); got != wantValue {
 						t.Errorf("go test command %s = %q, want %q", key, got, wantValue)

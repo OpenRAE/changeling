@@ -54,8 +54,8 @@ func TestFeatureGoBuilderHelperProcess(t *testing.T) {
 	switch mode {
 	case modeWrite:
 		o := slices.Index(args, "-o")
-		env := fmt.Sprintf("PWD=%s\nGOTMPDIR=%s\nGOCACHE=%s\nARGS=%s\n",
-			os.Getenv("PWD"), os.Getenv("GOTMPDIR"), os.Getenv("GOCACHE"), strings.Join(args, " "))
+		env := fmt.Sprintf("PWD=%s\nGOTMPDIR=%s\nGOCACHE=%s\nGORACE=%s\nARGS=%s\n",
+			os.Getenv("PWD"), os.Getenv("GOTMPDIR"), os.Getenv("GOCACHE"), os.Getenv("GORACE"), strings.Join(args, " "))
 		//nolint:gosec // G703: the -o path is a file of the parent test's temporary directory.
 		if err := os.WriteFile(args[o+1], []byte(env), 0o600); err != nil {
 			os.Exit(3)
@@ -69,12 +69,20 @@ func TestFeatureGoBuilderHelperProcess(t *testing.T) {
 	os.Exit(0)
 }
 
+// raceExitEnv stops the race detector wait of 1 second when the race-
+// instrumented helper process exits. The race runtime reads GORACE when a
+// process starts, so the test binary that starts the helpers keeps its wait.
+const raceExitEnv = "GORACE=atexit_sleep_ms=0"
+
 // helperGo returns the execContext of a goBuilder that starts the helper
-// process in mode.
+// process in mode, with raceExitEnv as its own environment.
 func helperGo(mode string) func(ctx context.Context, name string, args ...string) *exec.Cmd {
 	return func(ctx context.Context, _ string, args ...string) *exec.Cmd {
 		//nolint:gosec // G204, G702: os.Args[0] is this test binary, the arguments are the test's own values, and no shell runs.
-		return exec.CommandContext(ctx, os.Args[0], append([]string{"-test.run=^TestFeatureGoBuilderHelperProcess$", "--", goHelperArg, mode}, args...)...)
+		cmd := exec.CommandContext(ctx, os.Args[0], append([]string{"-test.run=^TestFeatureGoBuilderHelperProcess$", "--", goHelperArg, mode}, args...)...)
+		cmd.Env = []string{raceExitEnv}
+
+		return cmd
 	}
 }
 
@@ -126,7 +134,7 @@ func TestFeatureGoBuilderBuild(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			want := fmt.Sprintf("PWD=%s\nGOTMPDIR=%s\nGOCACHE=/cache\nARGS=test -c -vet=off -overlay=/o.json -o %s -tags a,b example.com/p\n", dir, goTmp, bin)
+			want := fmt.Sprintf("PWD=%s\nGOTMPDIR=%s\nGOCACHE=/cache\nGORACE=atexit_sleep_ms=0\nARGS=test -c -vet=off -overlay=/o.json -o %s -tags a,b example.com/p\n", dir, goTmp, bin)
 			if string(got) != want {
 				t.Errorf("the go command got\n%s\nwant\n%s", got, want)
 			}

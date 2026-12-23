@@ -21,7 +21,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"sync"
@@ -314,10 +313,10 @@ func (m *mutantExecutor) runTests(ctx context.Context, rootDir string) (mutator.
 	if run.fromRoot {
 		cmd.Dir = rootDir
 	}
-	// exec.Cmd uses the last value of a duplicate variable, so GOTMPDIR and
-	// GOCACHE replace the values in the environment of Gremlins.
-	cmd.Env = append(cmd.Env, os.Environ()...)
-	cmd.Env = append(cmd.Env, fmt.Sprintf("GOTMPDIR=%s", m.wdDealer.WorkDir()), "GOCACHE="+m.buildCache)
+	// The environment of the command factory is the base: a nil Env gives
+	// the environment of Gremlins. exec.Cmd uses the last value of a
+	// duplicate variable, so GOTMPDIR and GOCACHE replace the base values.
+	cmd.Env = append(cmd.Environ(), "GOTMPDIR="+m.wdDealer.WorkDir(), "GOCACHE="+m.buildCache)
 
 	markers := newMarkerWriter(buildFailureMarkers)
 	signals := &signalWriter{}

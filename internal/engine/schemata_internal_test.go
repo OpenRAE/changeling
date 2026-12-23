@@ -244,34 +244,35 @@ func TestFeatureShortReason(t *testing.T) {
 	}
 }
 
-// TestFeatureSchemaEnv checks the environment of a schema test binary: the active
-// mutant once, whatever the environment of Gremlins holds, the overlay after
-// the GOFLAGS of the user, and the GOTMPDIR and GOCACHE of a go test run.
-func TestFeatureSchemaEnv(t *testing.T) {
-	t.Setenv(schemata.MutantEnv, "99")
-	t.Setenv("GOFLAGS", "-mod=mod")
-	d := MutantExecutorDealer{wdDealer: workDirStub("/work"), buildCache: "/cache"}
-	last := func(env []string, key string) (string, int) {
-		value, n := "", 0
-		for _, kv := range env {
-			if v, ok := strings.CutPrefix(kv, key+"="); ok {
-				value, n = v, n+1
-			}
-		}
+// stubWorkDir and stubBuildCache are the GOTMPDIR and the GOCACHE of the
+// environment tests. No command uses them.
+const (
+	stubWorkDir    = "/work"
+	stubBuildCache = "/cache"
+)
 
-		return value, n
-	}
-	env := d.schemaEnv("/o.json", 7)
-	if v, n := last(env, schemata.MutantEnv); v != "7" || n != 1 {
+// TestFeatureSchemaEnv checks the environment of a schema test binary: the active
+// mutant once, whatever the base environment holds, the overlay after the
+// GOFLAGS of the base environment, and the GOTMPDIR and GOCACHE of a go test
+// run. The GOFLAGS of the process do not apply.
+func TestFeatureSchemaEnv(t *testing.T) {
+	t.Setenv("GOFLAGS", "-mod=vendor")
+	d := MutantExecutorDealer{wdDealer: workDirStub(stubWorkDir), buildCache: stubBuildCache}
+	base := []string{schemata.MutantEnv + "=99", "GOFLAGS=-mod=readonly", "GOFLAGS=-mod=mod"}
+	env := d.schemaEnv(base, "/o.json", 7)
+	if v, n := lastEnv(env, schemata.MutantEnv); v != "7" || n != 1 {
 		t.Errorf("%s = %q in %d entries, want 7 in one", schemata.MutantEnv, v, n)
 	}
-	for key, want := range map[string]string{"GOFLAGS": "-mod=mod -overlay=/o.json", "GOTMPDIR": "/work", "GOCACHE": "/cache"} {
-		if v, _ := last(env, key); v != want {
+	for key, want := range map[string]string{"GOFLAGS": "-mod=mod -overlay=/o.json", "GOTMPDIR": stubWorkDir, "GOCACHE": stubBuildCache} {
+		if v, _ := lastEnv(env, key); v != want {
 			t.Errorf("%s = %q, want %q", key, v, want)
 		}
 	}
-	if _, n := last(d.schemaEnv("/o.json", 0), schemata.MutantEnv); n != 0 {
+	if _, n := lastEnv(d.schemaEnv(base, "/o.json", 0), schemata.MutantEnv); n != 0 {
 		t.Error("a null run's environment selects a mutant")
+	}
+	if v, _ := lastEnv(d.schemaEnv([]string{"GOFLAGS="}, "/o.json", 0), "GOFLAGS"); v != "-overlay=/o.json" {
+		t.Errorf("GOFLAGS with an empty base value = %q, want %q", v, "-overlay=/o.json")
 	}
 }
 
@@ -332,11 +333,12 @@ func TestFeatureRunBinaryClassifies(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			d := MutantExecutorDealer{
+				wdDealer:       workDirStub(t.TempDir()),
 				memory:         memoryPlan{limit: 50 << 20, slots: make(chan struct{}, 1)},
 				schemaTimeouts: newTimeoutPlan(tc.timeout, 0, 1, 0, true),
 				execContext:    tc.command,
 			}
-			got, err := d.runBinary(context.Background(), "p", "bin", t.TempDir(), os.Environ(), nil)
+			got, err := d.runBinary(context.Background(), "p", "bin", t.TempDir(), "/o.json", 0, nil)
 			if tc.missing {
 				if err == nil {
 					t.Errorf("runBinary() = %s, nil; want the error of a binary that does not start", got)
@@ -352,6 +354,52 @@ func TestFeatureRunBinaryClassifies(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestFeatureRunBinaryEnv runs a test binary stand-in whose command factory
+// sets its own environment. The binary must get the factory values, no
+// active mutant in a null run, and the schema values last.
+func TestFeatureRunBinaryEnv(t *testing.T) {
+	t.Parallel()
+	var cmd *exec.Cmd
+	d := MutantExecutorDealer{
+		wdDealer:       workDirStub(stubWorkDir),
+		buildCache:     stubBuildCache,
+		memory:         memoryPlan{slots: make(chan struct{}, 1)},
+		schemaTimeouts: newTimeoutPlan(time.Minute, 0, 1, 0, true),
+		execContext: func(ctx context.Context, _ string, _ ...string) *exec.Cmd {
+			//nolint:gosec // G204, G702: os.Args[0] is this test binary, which runs no test, and no shell runs.
+			cmd = exec.CommandContext(ctx, os.Args[0], "-test.run=^$")
+			cmd.Env = []string{raceExitEnv, schemata.MutantEnv + "=99", "GOCACHE=/factory"}
+
+			return cmd
+		},
+	}
+	dir := t.TempDir()
+	if got, err := d.runBinary(context.Background(), "p", "bin", dir, "/o.json", 0, nil); err != nil || got != mutator.Lived {
+		t.Fatalf("runBinary() = %s, %v; want %s, nil", got, err, mutator.Lived)
+	}
+	if _, n := lastEnv(cmd.Env, schemata.MutantEnv); n != 0 {
+		t.Errorf("a null run's environment selects a mutant in %d entries", n)
+	}
+	for key, want := range map[string]string{"GORACE": "atexit_sleep_ms=0", "GOCACHE": stubBuildCache, "GOTMPDIR": stubWorkDir, "PWD": dir} {
+		if got, _ := lastEnv(cmd.Env, key); got != want {
+			t.Errorf("test binary %s = %q, want %q", key, got, want)
+		}
+	}
+}
+
+// lastEnv returns the last value of key in env, which exec.Cmd uses, and
+// the number of entries of key.
+func lastEnv(env []string, key string) (string, int) {
+	value, n := "", 0
+	for _, kv := range env {
+		if v, ok := strings.CutPrefix(kv, key+"="); ok {
+			value, n = v, n+1
+		}
+	}
+
+	return value, n
 }
 
 // shellCommand returns the execContext that runs script with /bin/sh in

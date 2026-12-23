@@ -88,6 +88,11 @@ func TestFeatureSchemaBinaryHelperProcess(t *testing.T) {
 	os.Exit(0)
 }
 
+// raceExitEnv stops the race detector wait of 1 second when a race-
+// instrumented stand-in exits. The race runtime reads GORACE when a process
+// starts, so the test binary that starts the stand-ins keeps its wait.
+const raceExitEnv = "GORACE=atexit_sleep_ms=0"
+
 // helperBinary returns the execContext that starts the test binary stand-in
 // in mode, for a schema run and a null run. For the go test run of a mutant
 // that the schema build does not place, it starts the stand-in in the mode
@@ -100,7 +105,10 @@ func helperBinary(mode string) execContext {
 		}
 
 		//nolint:gosec // G204, G702: os.Args[0] is this test binary, the arguments are the test's own values, and no shell runs.
-		return exec.CommandContext(ctx, os.Args[0], "-test.run=^TestFeatureSchemaBinaryHelperProcess$", "--", binaryHelperArg, run)
+		cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestFeatureSchemaBinaryHelperProcess$", "--", binaryHelperArg, run)
+		cmd.Env = []string{raceExitEnv}
+
+		return cmd
 	}
 }
 

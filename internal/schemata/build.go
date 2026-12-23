@@ -447,10 +447,12 @@ func (g goBuilder) build(ctx context.Context, dir, goTmp, overlay, bin, tags, pk
 	}
 	cmd := command(ctx, "go", args...)
 	cmd.Dir = dir
-	// exec.Cmd uses the last value of a duplicate variable. With an Env,
-	// exec.Cmd does not set PWD: the go command would then find its
-	// directory by its real path, which the overlay must name.
-	cmd.Env = append(os.Environ(), "PWD="+dir, "GOTMPDIR="+goTmp)
+	// The environment of the command factory is the base: a nil Env gives
+	// the environment of Gremlins. exec.Cmd uses the last value of a
+	// duplicate variable. With an Env, exec.Cmd does not set PWD: the go
+	// command would then find its directory by its real path, which the
+	// overlay must name.
+	cmd.Env = append(cmd.Environ(), "PWD="+dir, "GOTMPDIR="+goTmp)
 	if g.cache != "" {
 		cmd.Env = append(cmd.Env, "GOCACHE="+g.cache)
 	}

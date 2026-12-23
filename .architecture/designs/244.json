@@ -1,19 +1,25 @@
 {
   "version": 1,
   "issue": 244,
-  "summary": "Stop the race detector exit wait in each test helper process. The internal/coverage and internal/engine tests start the test binary again as a fake go command. A new test function helperEnv in each package gives the helper environment GO_TEST_PROCESS=1 and GORACE=atexit_sleep_ms=0. The race detector then does not wait 1 second when a helper exits. The test binary that starts the helpers keeps the default wait. Only test files change. No internal dependency, CLI flag, configuration key, JSON report field, or exit code changes.",
+  "summary": "Stop the race detector exit wait in each test helper process. A helper process is the race-instrumented test binary that a test starts again as a stand-in command. GORACE=atexit_sleep_ms=0 in its environment stops the wait of 1 second at exit. The parent test binary keeps its startup settings. PR #55 gave the fake go commands of internal/coverage and internal/engine this value, but the engine executor appends the parent environment after it, so a parent GORACE replaces it. The engine executor, the engine schema test binary run, and the schemata go build now start from exec.Cmd.Environ, as coverage does. An explicit environment of an injected command is the base, a nil environment inherits the parent, and the Gremlins values come last. The schema binary stand-in of internal/engine, the go stand-in of internal/schemata, the helpers of internal/process that exit, and the main helper of cmd/gremlins add the GORACE value. Production commands have a nil environment, so they inherit the parent environment as before. No internal dependency, CLI flag, configuration key, JSON report field, or exit code changes.",
   "changes": [
     {
-      "package": "internal/coverage"
+      "package": "internal/engine"
     },
     {
-      "package": "internal/engine"
+      "package": "internal/schemata"
+    },
+    {
+      "package": "internal/process"
+    },
+    {
+      "package": "cmd/gremlins"
     }
   ],
   "contracts": [],
   "contract_changes": {},
   "policies": [],
-  "trust_boundaries": "The change adds one environment variable to existing test helper subprocesses. It adds no subprocess, download, file write, credential, destination, or provider. Development checks stay local or in existing CI. The other entries restate the unchanged modeled boundaries.",
+  "trust_boundaries": "The change adds no subprocess, download, file write, credential, destination, or provider. A child command gets the environment of its command factory, or the parent environment when the factory sets none, then the Gremlins values. Production factories set none. Development checks stay local or in existing CI. The other entries restate the unchanged modeled boundaries.",
   "conflicts": [],
   "trust_changes": {
     "development_checks": {

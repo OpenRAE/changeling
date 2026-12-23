@@ -44,6 +44,11 @@ const (
 	treeDescendant  = "descendant"
 	// pidParent starts a blocking descendant and writes its process ID.
 	pidParent = "pid-parent"
+	// raceExitEnv stops the race detector wait of 1 second when a race-
+	// instrumented helper exits. The race runtime reads GORACE when a
+	// process starts, so the test binary keeps its wait. A descendant that
+	// a helper starts inherits the value.
+	raceExitEnv = "GORACE=atexit_sleep_ms=0"
 	// inheritOutputEnv makes the descendant hold the output pipe of its parent.
 	inheritOutputEnv = "GO_TEST_PROCESS_INHERIT_OUTPUT"
 	// allocate touches up to allocateTotal bytes, one chunk per millisecond,
@@ -199,7 +204,7 @@ func runAllocate() int {
 func helperCommand(ctx context.Context, role string) *exec.Cmd {
 	// #nosec G204 G702 - The test runs its own binary.
 	cmd := exec.CommandContext(ctx, os.Args[0], helperRun)
-	cmd.Env = append(os.Environ(), helperRoleEnv+"="+role)
+	cmd.Env = append(os.Environ(), raceExitEnv, helperRoleEnv+"="+role)
 
 	return cmd
 }

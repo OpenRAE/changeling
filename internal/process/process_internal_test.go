@@ -30,7 +30,10 @@ import (
 const (
 	// internalRoleEnv selects a helper role of TestMain in process_test.go.
 	internalRoleEnv = "GO_TEST_PROCESS_ROLE"
-	internalWait    = 10 * time.Second
+	// internalRaceExitEnv stops the race detector wait of 1 second when a
+	// race-instrumented helper exits, as raceExitEnv in process_test.go.
+	internalRaceExitEnv = "GORACE=atexit_sleep_ms=0"
+	internalWait        = 10 * time.Second
 )
 
 // TestFeatureStopOutsideTreeReturnsOnlyTheCause checks the stop of a command whose
@@ -92,7 +95,7 @@ func startInternalHelper(t *testing.T, role string) (*exec.Cmd, *os.File) {
 	})
 	// #nosec G204 G702 - The test runs its own binary.
 	cmd := exec.CommandContext(context.Background(), os.Args[0], "-test.run=^$")
-	cmd.Env = append(os.Environ(), internalRoleEnv+"="+role)
+	cmd.Env = append(os.Environ(), internalRaceExitEnv, internalRoleEnv+"="+role)
 	cmd.Stdout = outW
 	startErr := cmd.Start()
 	if err := outW.Close(); err != nil {

@@ -43,7 +43,7 @@ flowchart LR
 | --- | --- |
 | Composition | `cmd/unleash.go`: `runUnleash` validates Gremlins settings; `run` composes coverage, work directories, execution, and reports. |
 | Baseline compiler settings | `internal/coverage/coverage.go`: `downloadModules` and `executeCoverage` use `exec.CommandContext`; an unset `Cmd.Env` inherits the caller environment. |
-| Mutant compiler settings | `internal/engine/executor.go`: `runTests` appends `os.Environ()` and its existing `GOTMPDIR` override; `getTestArgs` supplies no competing `-gcflags`. |
+| Mutant compiler settings | `internal/engine/executor.go`: `runTests` appends its `GOTMPDIR` and `GOCACHE` overrides to `Cmd.Environ()`; `getTestArgs` supplies no competing `-gcflags`. |
 | Lifecycle and resources | `internal/process`: `Run` and `RunBounded` own process groups or Windows jobs, cancellation, pipe waits, and memory observations or limits. |
 | Source copies and routing | `internal/engine/workdir` owns cached module copies and cleanup. The executor retains package routing and integration-mode working directories. |
 | Optional outer containment | `scripts/run-bounded.sh` already forwards `GOFLAGS` through its environment allowlist. ADR 0006 governs the whole-invocation cgroup boundary. |

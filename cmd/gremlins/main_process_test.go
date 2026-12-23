@@ -177,7 +177,9 @@ func mainCommand(t *testing.T, dir string, args ...string) (*exec.Cmd, *bytes.Bu
 // helperEnv returns the environment of the test process without Gremlins
 // overrides, with a Go configuration that cannot use a workspace, another
 // toolchain, or the network, and that uses the build cache of the test
-// process.
+// process. GORACE=atexit_sleep_ms=0 stops the race detector wait of 1 second
+// when the race-instrumented helper exits; the race runtime reads GORACE
+// when a process starts, so the test process keeps its wait.
 func helperEnv() []string {
 	var env []string
 	for _, v := range os.Environ() {
@@ -188,7 +190,7 @@ func helperEnv() []string {
 
 	// exec.Cmd uses the last value of a duplicate variable.
 	return append(env, mainHelperEnv+"=1", "GOWORK=off", "GOTOOLCHAIN=local", "GOPROXY=off", "GOFLAGS=",
-		"GOCACHE="+testBuildCache)
+		"GOCACHE="+testBuildCache, "GORACE=atexit_sleep_ms=0")
 }
 
 // runMain runs main with args in dir and returns its exit code and output.
